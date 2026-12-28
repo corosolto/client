@@ -18,6 +18,7 @@
 | `public/js/efeitos.js` | 541 | 26 |
 | `public/js/granadas.js` | 307 | 18 |
 | `public/js/movimento.js` | 512 | 32 |
+| `public/js/escolhas-da-partida.js` | 134 | 11 |
 | `public/js/corpo-3p.js` | 410 | 13 |
 | `public/js/partida-na-tela.js` | 7 | 1 |
 | `public/js/main.js` | 5811 | 449 |
@@ -85,15 +86,10 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 99 | `NADE_ESTOQUE` | 8 |
 | 107 | `VM_MAT_LEGACY` | 4 |
 | 113 | `DROP_TTL` | 8 |
-| 121 | `ROUNDS_MAX` | 27 |
-| 149 | `CTF_ROUNDS_TO_WIN` | 4 |
-| 154 | `sanitizeRounds` | 4 |
 | 167 | `CTF_MATCH_TIME` | 4 |
 | 163 | `KILLS_PER_PLAYER` | 7 |
 | 170 | `PACE` | 33 |
 | 203 | `PAUSE_ARM_MS` | 3 |
-| 206 | `CHAT_PAUSA_GUARDA_MS` | 9 |
-| 216 | `confirmGate` | 7 |
 | 229 | `MANTLE` | 5 |
 | 354 | `RACK_OLD` | 4 |
 | 358 | `RACK_RETA` | 25 |
@@ -127,15 +123,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 727 | `sorteiaRegra` | 3 |
 | 720 | `rollBotSkill` | 7 |
 | 727 | `botTier` | 4 |
-| 731 | `_cyclePool` | 5 |
-| 736 | `_rosterPool` | 22 |
-| 758 | `_doLado` | 4 |
-| 764 | `_pinnedDefs` | 5 |
-| 769 | `pickMatchRoster` | 22 |
-| 791 | `elencoDaEscolta` | 7 |
-| 798 | `BOT_WEAPON_POOL` | 5 |
-| 803 | `pickMatchWeapons` | 9 |
-| 812 | `aguardarPreloads` | 9 |
 | 833 | `aplicarCenarioVida` | 10 |
 | 759 | `Game` | 3 |
 | 649 | 824 | `constructor()` | 🔴 append-only |
@@ -512,6 +499,22 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 136 | 7300 | `_moveEntity()` |  |
 | 486 | `_losClear()` | 15 |
 | 501 | `_raioBloqueado()` | 11 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>escolhas-da-partida.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 4 | `ROUNDS_TO_WIN` | 8 |
+| 121 | `ROUNDS_MAX` | 27 |
+| 154 | `sanitizeRounds` | 4 |
+| 22 | `roundsDoCenario` | 10 |
+| 216 | `confirmGate` | 7 |
+| 798 | `BOT_WEAPON_POOL` | 5 |
+| 803 | `pickMatchWeapons` | 9 |
+| 812 | `aguardarPreloads` | 9 |
+| 65 | `sorteioDoElenco` | 69 |
 
 </details>
 
