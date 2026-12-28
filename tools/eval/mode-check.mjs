@@ -44,14 +44,14 @@ const ARGS = process.argv.slice(2);
 const MUTANTE = ARGS.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 const DRIVER = ARGS.includes('--mutantes'), META = ARGS.includes('--selftest');
 const JSON_OUT = ARGS.includes('--json');
-const known = ['--json', '--mutantes', '--selftest', '--mutante=sem-backdrop', '--mutante=arena-no-construtor'];
+const known = ['--json', '--mutantes', '--selftest', '--mutante=sem-backdrop', '--mutante=arena-no-construtor', '--mutante=mapa-sem-app'];
 if (new Set(ARGS).size !== ARGS.length || ARGS.some((a) => !known.includes(a))
     || ((DRIVER || META) && ARGS.length !== 1)
     || (!DRIVER && !META && ARGS.length > (MUTANTE ? 2 : 1))) {
   console.error('uso: mode-check [--json] [--mutante=sem-backdrop] | --mutantes | --selftest'); process.exit(2);
 }
-if (MUTANTE === 'arena-no-construtor' && (!JSON_OUT || process.env.MODECHECK_DRIVER_PROV !== MUTANTE)) {
-  console.error('setup: arena-no-construtor exige o driver'); process.exit(2);
+if (['arena-no-construtor', 'mapa-sem-app'].includes(MUTANTE) && (!JSON_OUT || process.env.MODECHECK_DRIVER_PROV !== MUTANTE)) {
+  console.error(`setup: ${MUTANTE} exige o driver`); process.exit(2);
 }
 let SRC = codigoDaPagina();
 if (MUTANTE === 'arena-no-construtor') {
@@ -64,6 +64,14 @@ if (MUTANTE === 'arena-no-construtor') {
   SRC = SRC.slice(0, offset) + 'arena: false,' + SRC.slice(offset + field.length);
   if (SRC === before) throw new Error('setup: arena-no-construtor não aplicado');
   writeSync(2, 'MODECHECK_APPLIED:arena-no-construtor\n');
+}
+/* A escolha de mapa e modo roda como no jogo: módulo estrito que só alcança o estado da página por `app`. */
+let MODULO = readFileSync(path.join(ROOT, 'public', 'js', 'mapas-menu.js'), 'utf8');
+if (MUTANTE === 'mapa-sem-app') {
+  const de = 'app.currentMap = resolveMapId(';
+  if (MODULO.split(de).length !== 2) throw new Error('setup: mapa-sem-app não aplicado');
+  MODULO = MODULO.replace(de, 'currentMap = resolveMapId(');
+  writeSync(2, 'MODECHECK_APPLIED:mapa-sem-app\n');
 }
 const MAPSRC = readFileSync(path.join(ROOT, 'public', 'js', 'maps.js'), 'utf8');
 
@@ -92,18 +100,19 @@ function blocoInicial() {
 
 const INIT = blocoInicial();
 const OPEN_SETUP = bloco(SRC, 'const openSetup = (mode, title, act) =>');
-const SELECT_MODE = bloco(SRC, 'function selectMatchMode(');
+const SELECT_MODE = bloco(MODULO, 'function selectMatchMode(');
 if (!/^let modoEscolhido = .*$/m.test(INIT)) {
   throw new Error('não achei `let modoEscolhido =` no bloco inicial do main.js');
 }
-const GOTO_MAP = bloco(SRC, 'function gotoMap(');
-const MAP_IDX = (SRC.match(/^mapIdx = .*$/m) || [])[0]?.replace('mapIdx', 'let mapIdx');
-if (!MAP_IDX) throw new Error('não achei `mapIdx =` no código da página');
+const GOTO_MAP = bloco(MODULO, 'function gotoMap(');
+const MAP_IDX = (MODULO.match(/^ {2}mapIdx = Math.*$/m) || [])[0]?.replace('mapIdx', 'let mapIdx');
+const APP = bloco(bloco(SRC, 'ligaMapasDoMenu({'), 'app: {').slice('app: '.length);
+if (!MAP_IDX) throw new Error('não achei `mapIdx =` em mapas-menu.js');
 // handler do badge de modo: o corpo do addEventListener('click', ...) dentro do bloco `mm`
 const BADGE = (() => {
-  const i = SRC.indexOf("if (mm) mm.addEventListener('click'");
+  const i = MODULO.indexOf("if (mm) mm.addEventListener('click'");
   if (i < 0) throw new Error('não achei o handler de clique do badge de modo');
-  return bloco(SRC.slice(i), "mm.addEventListener('click'");
+  return bloco(MODULO.slice(i), "mm.addEventListener('click'");
 })();
 // a expressão que vai pro Game: ancorada no objeto REAL `game = new Game({` do main.js
 // (RED da crítica: o primeiro `arena:` solto era o __tpElenco, não o Game). Fail-closed:
@@ -165,24 +174,28 @@ function novoMenu(mapaInicial) {
     const sessao = null;
     let setupTitle = 'SINGLE PLAYER';
     ${INIT}
-    ${MAP_IDX}
-    ${GOTO_MAP}
+    const { gotoMap, badge, idx } = ligaModulo(${APP}, modoObjetivoAtual);
     ${OPEN_SETUP}
-    ${SELECT_MODE}
-    const badge = () => { const mm = $('map-mode'); ${BADGE.replace("mm.addEventListener('click', () =>", 'const _h = () =>')}; return _h(); };
     return {
       // o modo que o Game receberia — expressões literais do startGame
       jogar: () => (${ARENA_EXPR}) ? 'arena' : ((${CTF_EXPR}) ? 'ctf' : 'rounds'),
       contratos: () => { const mapaLancamento = currentMap, modoLancamento = matchMode; const modoEfetivoLancamento = MAPS[mapaLancamento]?.objectiveMode ? 'rounds' : modoLancamento; return ({${Object.entries(CONTRATOS).map(([key, expression]) => JSON.stringify(key)+': ('+expression+')').join(',')}}); },
       modo: () => matchMode,
       mapa: () => currentMap,
-      idx: () => mapIdx,
-      openSetup, gotoMap, badge,
+      idx, openSetup, gotoMap, badge,
     };`;
-  const f = new Function('MAPS', 'MAP_IDS', 'MAPAS_MENU', 'DEFAULT_MAP', 'resolveMapId', 'settings', 'saveSettings',
+  const f = new Function('ligaModulo', 'MAPS', 'MAP_IDS', 'MAPAS_MENU', 'DEFAULT_MAP', 'resolveMapId', 'settings', 'saveSettings',
     '$', 'ui', 'setMapMode', 'setSetupStep', 'markCurrent', 'menuSetup', 'applySetupWall',
     'mapNameEl', 'setMapThumb', 'rebuildMenuBackdrop', 'renderMapScreen', 'loadMenuBackdrop', 'hubNavigate', corpo);
-  return f(MAPS, MAP_IDS, MAP_IDS, DEFAULT_MAP, (id) => (MAPS[id] ? id : DEFAULT_MAP), { map: mapaInicial }, noop,
+  const MODULO_USA = { MAPS, MAPAS_MENU: MAP_IDS, resolveMapId: (id) => (MAPS[id] ? id : DEFAULT_MAP), settings: {}, saveSettings: noop, $: () => el, ui: { click: noop },
+    setMapMode: noop, setSetupStep: noop, mapNameEl: el, setMapThumb: noop, renderMapScreen: noop, loadMenuBackdrop, hubNavigate: noop };
+  const ligaModulo = (app, modoObjetivoAtual) => new Function('app', 'modoObjetivoAtual', ...Object.keys(MODULO_USA), `'use strict';
+    ${MAP_IDX}
+    ${GOTO_MAP}
+    ${SELECT_MODE}
+    const badge = () => { const mm = $('map-mode'); ${BADGE.replace("mm.addEventListener('click', () =>", 'const _h = () =>')}; return _h(); };
+    return { gotoMap, badge, idx: () => mapIdx };`)(app, modoObjetivoAtual, ...Object.values(MODULO_USA));
+  return f(ligaModulo, MAPS, MAP_IDS, MAP_IDS, DEFAULT_MAP, (id) => (MAPS[id] ? id : DEFAULT_MAP), { map: mapaInicial }, noop,
     () => el, { click: noop, hover: noop, back: noop }, noop, noop, noop, el, noop,
     el, noop, noop, noop, loadMenuBackdrop, noop);
 }
@@ -239,8 +252,12 @@ if (DRIVER || META) {
       const r = roda(nome);
       if (!veredito(r, nome)) { console.error('mode driver inválido:', nome || 'baseline', r.status, r.signal, (r.stderr || '').slice(-1000)); process.exit(2); }
     }
+    const semApp = roda('mapa-sem-app');   // aqui a quebra é o veredito: é a que o jogador veria
+    if (semApp.status !== 1 || !semApp.stderr.startsWith('MODECHECK_APPLIED:mapa-sem-app\n') || !semApp.stderr.includes('ReferenceError: currentMap is not defined')) {
+      console.error('mode driver inválido: mapa-sem-app', semApp.status, semApp.signal, (semApp.stderr || '').slice(-1000)); process.exit(2);
+    }
   }
-  console.log('MODECHECK driver: baseline0 + arena-no-construtor MOD2/arena + metadriver PASS');
+  console.log('MODECHECK driver: baseline0 + arena-no-construtor MOD2/arena + mapa-sem-app ReferenceError + metadriver PASS');
   process.exit(0);
 }
 
