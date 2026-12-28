@@ -1,0 +1,43 @@
+{
+  "observador": {
+    "terminou": "captura"
+  },
+  "empate": {
+    "estado": "countdown",
+    "marcas": {
+      "fixture": true
+    }
+  },
+  "fria": {
+    "resumo": {
+      "cfg": {
+        "nonce": "718436",
+        "modo": "fria"
+      }
+    }
+  },
+  "props": {
+    "versao": 1,
+    "erros": [],
+    "custo": {
+      "polls": 1,
+      "total_ms": 1,
+      "max_ms": 1,
+      "media_ms": 1,
+      "parede_total_ms": 0,
+      "parede_max_ms": 0
+    },
+    "contagem": {
+      "porClasse": {
+        "lixeira": 1
+      },
+      "total": 1,
+      "truncado": false,
+      "ausentes": [
+        "casa",
+        "casaAzul",
+        "cenografia"
+      ]
+    }
+  }
+}

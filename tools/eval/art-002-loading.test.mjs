@@ -68,7 +68,8 @@ if (!process.argv[2]) {
   releaseExtras();
   await waitFor(() => grenade._extrasReady && reload._extrasReady, 'shared extras must bind while pilot response is held');
   assert.equal(grenade._upperName, 'grenade_throw', 'pending grenade resumes');
-  assert.equal(reload._upperName, 'reload_rifle', 'pending reload resumes');
+  // na postura nova a recarga é uma camada do porte, não o clipe de cima
+  assert.ok(reload.porte?.recarregando || reload._upperName === 'reload_rifle', 'pending reload resumes');
   const shared = grenade.actions.strafe_right;
   assert.ok(shared, 'shared strafe available');
   grenade.update(1 / 60, 1, true, 3.5, false, 3.5);

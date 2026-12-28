@@ -36,7 +36,7 @@ export function buildUpa(scene, T) {
   const root = new THREE.Group();
   scene.add(root);
 
-  const lam = (opts) => new THREE.MeshLambertMaterial(opts);
+  const lam = (opts) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...opts });
   const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
   const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
@@ -109,10 +109,10 @@ export function buildUpa(scene, T) {
   }
 
   const MAT = {
-    piso: lam({ map: granilite() }), parede: lam({ map: paredeTex() }), paredeAlta: lam({ map: vergaTex() }),
-    teto: lam({ color: 0xc6cac4, map: forroTex() }), maca: lam({ color: 0xf2f5f7 }), aco: lam({ color: 0x9aa0a6 }),
+    piso: lam({ map: granilite(), roughness: 0.24 }), parede: lam({ map: paredeTex() }), paredeAlta: lam({ map: vergaTex() }),
+    teto: lam({ color: 0xc6cac4, map: forroTex() }), maca: lam({ color: 0xf2f5f7, roughness: 0.5 }), aco: lam({ color: 0x9aa0a6, roughness: 0.38, metalness: 0.75 }),
     mesa: lam({ color: 0xc9b896 }), cadeira: lam({ color: 0x2f4a63 }), armario: lam({ color: 0xd6dbe0 }),
-    verde: lam({ color: 0x3f9a86 }), vermelho: lam({ color: 0xc0392b }), vidro: lam({ color: 0x9fd0e6, transparent: true, opacity: 0.4 }),
+    verde: lam({ color: 0x3f9a86 }), vermelho: lam({ color: 0xc0392b }), vidro: lam({ color: 0x9fd0e6, transparent: true, opacity: 0.4, roughness: 0.08 }),
   };
   MAT.parede.userData.uvElevacao = MAT.paredeAlta.userData.uvElevacao = true;
   // 192 px/m: quatro placas de 2/3 m por textura; o passo de 8 m das luminárias cai sempre em encaixe.
@@ -164,8 +164,8 @@ export function buildUpa(scene, T) {
   };
   const signMesh = (w, h, tx2, x, y, z, ry) => {
     const g = new THREE.Group(); const geo = new THREE.PlaneGeometry(w, h);
-    const f = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx2 })); f.position.z = 0.02;
-    const bk = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx2 })); bk.position.z = -0.02; bk.rotation.y = Math.PI;
+    const f = new THREE.Mesh(geo, lam({ map: tx2 })); f.position.z = 0.02;
+    const bk = new THREE.Mesh(geo, lam({ map: tx2 })); bk.position.z = -0.02; bk.rotation.y = Math.PI;
     g.add(f, bk); g.position.set(x, y, z); g.rotation.y = ry; root.add(g); return g;
   };
   // PAREDE ao longo de Z (em x fixo) com VÃOS de porta; verga acima da porta (não barra o player)
@@ -249,7 +249,7 @@ export function buildUpa(scene, T) {
   const cadeiras = (x, z, n, ry = 0) => { if (clinicalProp('upa_longarina', x, z, ry)) return; for (let i = 0; i < n; i++) { const dx = ry ? 0 : (i - (n - 1) / 2) * 0.7, dz = ry ? (i - (n - 1) / 2) * 0.7 : 0; addBox(0.55, 0.45, 0.55, MAT.cadeira, x + dx, 0.15, z + dz, { collide: false }); addBox(0.55, 0.6, 0.08, MAT.cadeira, x + dx, 0.65, z + dz - (ry ? 0 : 0.24), { collide: false, ry }); } col(x, z, ry ? 0.4 : n * 0.35, ry ? n * 0.35 : 0.4, 0.6); };
 
   const cyl = (r, h, mat, x, y, z, o = {}) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, o.seg || 16), mat); m.position.set(x, y + h / 2, z); if (o.rz) m.rotation.z = o.rz; if (o.rx) m.rotation.x = o.rx; m.castShadow = o.cast !== false; m.receiveShadow = true; root.add(m); occluders.push(m); return m; };
-  const MTELA = lam({ color: 0x0d1722 }), GLOW_G = new THREE.MeshBasicMaterial({ color: 0x35e07a }), GLOW_R = new THREE.MeshBasicMaterial({ color: 0xff5555 }), MRODA = lam({ color: 0x15181c });
+  const MTELA = lam({ color: 0x0d1722, roughness: 0.15 }), GLOW_G = new THREE.MeshBasicMaterial({ color: 0x35e07a }), GLOW_R = new THREE.MeshBasicMaterial({ color: 0xff5555 }), MRODA = lam({ color: 0x15181c });
   const caster = (x, z, ry, w, d) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) addBox(0.1, 0.14, 0.1, MRODA, x + sx * w, 0, z + sz * d, { collide: false, ry, cast: false }); };
   // monitor de sinais vitais num carrinho (tela escura + traço de ECG verde)
   const monitor = (x, z, ry = 0) => { const group = clinicalProp('upa_monitor', x, z, ry); if (group) return group; addBox(0.42, 0.9, 0.42, MAT.aco, x, 0.14, z, { ry, name: 'upa-monitor' }); caster(x, z, ry, 0.16, 0.16); addBox(0.5, 0.42, 0.12, MTELA, x, 1.06, z, { collide: false, ry }); addBox(0.4, 0.04, 0.13, GLOW_G, x, 1.09, z, { collide: false, ry }); col(x, z, 0.24, 0.24, 1.3); };
@@ -327,7 +327,7 @@ export function buildUpa(scene, T) {
   const avisos = [['TEMPO DE ESPERA', '8 HORAS'], ['AGUARDE', 'SUA VEZ'], ['SEM MÉDICO', 'DE PLANTÃO'], ['FALTA', 'REMÉDIO']];
   avisos.forEach(([t, s], i) => signMesh(2.6, 1.0, signTex('#e0b81a', '#1a1a1a', t, s, 512, 200), 0, 2.6, [-14, -4, 8, 18][i], (i % 2) ? 0 : Math.PI));
 
-  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
+  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6, roughness: 0.38, metalness: 0.75 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
   const gbox = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
   const gcyl = (r, len, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); return m; };
   function buildGun(kind, x, z, yaw) {

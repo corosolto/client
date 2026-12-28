@@ -15,7 +15,7 @@ import { makeAerialFog } from './bloom.js';   // névoa exponencial + cor por di
 import { detailFor } from './textures.js';   // normal+rough por Sobel (ver lam)
 import { decalIds, paredeAtras, caixaGirada, offsetTinta } from './map_decals.js';   // pool por NOME + raycast de parede
 import { grafitar, esconderSeFaltar } from './graffiti_pass.js';                         // cobertura medida, não coordenada à mão
-import { setMapSky } from './map_sky.js';
+import { setCeuHdri } from './map_sky.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 const QP = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
@@ -1810,10 +1810,6 @@ export function buildFerroVelho(scene, T) {
     // disco solar BAIXO, alinhado com a nova direcional (-46,20,32): é o sol rasante de
     // fim de tarde que justifica as sombras longas e o specular correndo pelo zinco.
     sunSpr.position.set(-92, 40, 64); sunSpr.scale.setScalar(58); root.add(sunSpr);
-    if (T.cloud) for (const [cx, cy, cz, cs] of [[-60, 55, -80, 44], [30, 62, -90, 52], [80, 50, 40, 40], [-80, 58, 60, 46]]) {
-      const cl = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.cloud, transparent: true, fog: false, depthWrite: false, opacity: 0.85 }));
-      cl.position.set(cx, cy, cz); cl.scale.set(cs, cs * 0.42, 1); root.add(cl);
-    }
   }
 
   /* ===== LUZ: FIM DE TARDE (BAR §4.4: "o mais flexível dos quatro; fim de tarde funciona
@@ -1822,7 +1818,6 @@ export function buildFerroVelho(scene, T) {
      O sol saiu de (-24,48,30) — ~55° de elevação, sombra curta, meio-dia disfarçado — para
      ~22° de elevação: a sombra fica ~2,5× mais longa e é ELA que desenha os corredores
      entre as pilhas. Cor mais quente e âmbar; o hemi ganha bounce quente do chão de terra. */
-  setMapSky(scene, T, '/img/textures/sky_ferrovelho.webp', 0xc8b49a);
   // Sol de FIM DE TARDE (08/2026 — clima da referência BECO OESTE): mais baixo (sombras
   // longas atravessando o pátio) e mais quente; hemi acompanha. Era 0xffd39a em (-46,20,32).
   const hemi = new THREE.HemisphereLight(0xffdfb0, 0x5a4530, 0.95); scene.add(hemi);
@@ -1842,7 +1837,7 @@ export function buildFerroVelho(scene, T) {
      (-46,20,32), olhar na direção dele devolve o âmbar de fim de tarde do mapa; olhar de
      costas devolve azul. É exatamente o que a atmosfera faz e é o que dá o topo/fundo que
      a cor fixa não dava. ?nofog=1 / ?fog2=0 / ?fogd=NN. */
-  if (QP.get('nofog') !== '1') scene.fog = makeAerialFog('ferro_velho');
+  setCeuHdri(scene, T, 'ferro', QP.get('nofog') !== '1' ? makeAerialFog('ferro_velho') : null);
   /* POEIRA EM SUSPENSÃO — o pó do pátio pegando o sol rasante. Points com sprite macio,
      additive, sem depthWrite; estático (o mapa não tem hook de update) mas em 3 camadas de
      altura, o que já dá volume. ?dust=0 desliga; em 'low' não entra. */
@@ -1914,10 +1909,21 @@ export function buildFerroVelho(scene, T) {
   };
 
   // ===== waypoints + A* =====
-  const nodes = [], adj = [], STEP = 3.4;
+  let nodes = [], adj = []; const STEP = 3.4;
   const blocked = (x, z, inf) => { for (const c of colliders) { if (x > c.minX - inf && x < c.maxX + inf && z > c.minZ - inf && z < c.maxZ + inf && c.minY < 1.6 && c.maxY > 0.15) return true; } return false; };
-  for (let gx = -HALF_X + 2; gx <= HALF_X - 2; gx += STEP)
-    for (let gz = -HALF_Z + 2; gz <= HALF_Z - 2; gz += STEP)
+  /* Grade EXATA: sem deriva de ponto flutuante — z=34 saía 33,99999999999999 e esse eps
+     decidia a EXISTÊNCIA do nó (-26,6 ; 34). Medida em tools/eval/navmesh-check.mjs. */
+  const grade = (inicio, passo, fim) => {
+    const saida = [];
+    for (let k = 0; ; k++) {
+      const v = Math.round((inicio + k * passo) * 1e6) / 1e6;
+      if (v > fim + 1e-9) break;
+      saida.push(v);
+    }
+    return saida;
+  };
+  for (const gx of grade(-HALF_X + 2, STEP, HALF_X - 2))
+    for (const gz of grade(-HALF_Z + 2, STEP, HALF_Z - 2))
       if (!blocked(gx, gz, 0.5)) nodes.push({ x: gx, y: groundHeightAt(gx, gz), z: gz });
   const segClear = (a, b) => {
     if (Math.abs(a.y - b.y) > 1.2) return false;
@@ -1959,6 +1965,32 @@ export function buildFerroVelho(scene, T) {
       ...[-16.0, -9, -4, 0].map(x => ({ x, z: -22.6, yaw: Math.PI })),
     ],
   };
+
+  /* PODA: o beco oeste é a única coluna de waypoints e três props o selam; 14 dos 294
+     caíam em bolsos que o corpo não alcança (traps: nearestWaypoint + findPath = 1 nó). */
+  /* A bolsa norte (-30 ; 34) é alcançável A PÉ e FICA: a poda só tira o que o corpo não
+     percorre. Medidas: tools/eval/navmesh-check.mjs. */
+  {
+    const n0 = nodes.length, comp = new Int32Array(n0).fill(-1);
+    let nc = 0;
+    for (let s = 0; s < n0; s++) {
+      if (comp[s] >= 0) continue;
+      const fila = [s]; comp[s] = nc;
+      while (fila.length) {
+        const u = fila.pop();
+        for (const v of adj[u]) if (comp[v] < 0) { comp[v] = nc; fila.push(v); }
+      }
+      nc++;
+    }
+    const raizes = new Set();
+    for (const lista of Object.values(spawns)) for (const sp of lista) raizes.add(comp[nearestWaypoint(sp.x, sp.z)]);
+    const manter = [];
+    for (let i = 0; i < n0; i++) if (raizes.has(comp[i])) manter.push(i);
+    const novoIndice = new Map(manter.map((v, k) => [v, k]));
+    const novos = manter.map((i) => nodes[i]);
+    const novaAdj = manter.map((i) => adj[i].filter((v) => novoIndice.has(v)).map((v) => novoIndice.get(v)));
+    nodes = novos; adj = novaAdj;
+  }
   // 4 bandeiras (dono): 1 CENTRAL + as outras ESPAÇADAS, e NENHUMA no respawn (a antiga
   // 'PORTÃO' 0,31 nascia colada no spawn P z33; a 'GALPÃO' -16,-31 atrás do spawn B z-25).
   // Agora: centro + sudoeste (13 m à frente do spawn P) + leste + norte (11 m à frente do B).

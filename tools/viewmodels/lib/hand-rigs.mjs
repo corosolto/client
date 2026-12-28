@@ -203,7 +203,7 @@ export function pintar({ fields, size }, pintura, style, layout = '') {
     }
     if (!exposed && (cuff || handPanel) && style.motif === 'checker') color = (Math.floor(x * 9) + Math.floor(y * 10)) % 2 === 0 ? accent : glove;
     if (!exposed && style.motif === 'star') {
-      if (cuff) { color = sleeve; if (inStar(x, (y + 0.15) * 1.4)) color = accent; }
+      if (cuff) { color = sleeve; if (layout !== 'pistol' && inStar(x, (y + 0.15) * 1.4)) color = accent; }
       if (handPanel && inStar(x, (y - 0.49) * 1.1)) color = accent;
     }
     if (!exposed && !isSleeve && style.motif === 'emo') {

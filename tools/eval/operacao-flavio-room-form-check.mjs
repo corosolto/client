@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-let source = readFileSync(new URL('../../public/js/main.js',import.meta.url),'utf8');
+let source = readFileSync(new URL('../../public/js/lobby-online.js',import.meta.url),'utf8');
 const mutant=process.argv.find(arg=>arg.startsWith('--mutante='))?.split('=')[1];
 const edits={
   'sem-prune':['  for (const id of [...mpMapasEscolhidos]) if (!mpMapaCompativel(id)) mpMapasEscolhidos.delete(id);',''],

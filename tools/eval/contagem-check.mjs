@@ -10,6 +10,7 @@
  *   partidas-exatas | com-cookie | usa-storage | retenta | sem-gate-telemetria | sem-gate-funil
  * Uso: node tools/eval/contagem-check.mjs [--mutante=<nome>] */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const cli = process.argv.slice(2);
@@ -21,7 +22,7 @@ if (mut && !MUTANTES.includes(mut)) { console.error(`mutante desconhecido: ${mut
 
 const ler = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 let fonte = ler('public/js/contagem.js');
-let main = ler('public/js/main.js');
+let main = codigoDaPagina();
 const index = ler('src/pages/index.astro');
 const apibase = ler('public/js/apibase.js');
 const troca = (alvo, velho, novo) => {

@@ -9,10 +9,11 @@
 */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const file = (path) => existsSync(path) ? readFileSync(path, 'utf8') : '';
 const audio = file('public/js/audio.js');
-const game = file('public/js/game.js');
+const game = codigoDoJogo();
 const main = file('public/js/main.js');
 const installer = file('tools/audio/fab-game-local.mjs');
 const generator = file('tools/gen-character-voices.mjs');

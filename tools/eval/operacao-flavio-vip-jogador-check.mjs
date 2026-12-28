@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { Game, CHARACTERS, initTextures, renderer, sfx, seedRandom, pickMatchRoster } from './harness.mjs';
+import { Game, CHARACTERS, initTextures, montaHud, renderer, sfx, seedRandom, pickMatchRoster } from './harness.mjs';
 
 const mutations = {
   'elenco-duplica-senador': {
@@ -128,7 +128,7 @@ const elenco = (lado, personagem) => elencoOperacaoFlavio(
 // Mesmo caminho do main.js offline: roster sorteado + elenco do modo + Game não dedicado.
 function withGame(personagem, run, { online = false } = {}) {
   seedRandom(7);
-  const game = new Game({ renderer, textures: initTextures(renderer), sfx,
+  const game = new Game({ renderer, textures: initTextures(renderer), sfx, montaHud,
     settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 }, playerCharId: personagem,
     playerTeam: 'B', playerFaction: 'B', enemyFaction: 'E', nickname: 'VIP-JOGADOR',
     mapId: 'operacao_flavio', ctf: false, testMode: true, matchRoster: elenco('B', personagem),

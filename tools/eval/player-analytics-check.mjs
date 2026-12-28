@@ -2,8 +2,9 @@
  * à duração se o cliente preservar o mesmo contexto nos três beacons. Fonte pura:
  * rápido o bastante para entrar no check:fast. */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
-const main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+const main = codigoDaPagina();
 const falhas = [];
 const cobra = (ok, msg) => { if (!ok) falhas.push(msg); };
 

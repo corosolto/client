@@ -5,6 +5,7 @@ import { preloadCharacterAssets } from './glbchars.js';
 import { assetUrl } from './data/asseturl.js';
 import { aplicaSombraSol, ehBaixa } from './mapquality.js';
 import { AMB_LOOPS } from './soundscape.js';
+import { setCeuHdri } from './map_sky.js';
 import { detailFor } from './textures.js';
 
 const PROP_ROOT = 'models/props/operacao_decola/';
@@ -232,20 +233,7 @@ export function buildOperacaoFlavio(scene, T = {}) {
   const root = new THREE.Group();
   root.name = 'operacao-flavio';
   scene.add(root);
-  scene.background = new THREE.Color(0x6687a0);
-  scene.fog = new THREE.Fog(0x90a9b4, 138, 252);
-
-  const skyGeo = new THREE.SphereGeometry(240, 24, 12);
-  const skyColors = [];
-  const alto = new THREE.Color(0x294c73), horizonte = new THREE.Color(0xa8bbc1);
-  for (let i = 0; i < skyGeo.attributes.position.count; i++) {
-    const y = skyGeo.attributes.position.getY(i);
-    const cor = horizonte.clone().lerp(alto, THREE.MathUtils.clamp((y + 18) / 176, 0, 1));
-    skyColors.push(cor.r, cor.g, cor.b);
-  }
-  skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(skyColors, 3));
-  const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
-  sky.name = 'ceu-degrade-aeroporto'; sky.raycast = () => {}; root.add(sky);
+  setCeuHdri(scene, T, 'aeroporto', new THREE.Fog(0, 138, 252));
 
   const colliders = [];
   const occluders = [];
