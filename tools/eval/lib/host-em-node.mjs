@@ -34,9 +34,9 @@ function elemento() {
   });
 }
 
-/* `pagina`: os elementos da página existem. `responde(rota, corpo)`: o corpo da resposta do servidor. */
-export async function hostEmNode({ consentido = true, fontes = {}, pagina = false, responde = () => ({}) } = {}) {
-  const chamadas = [], relogio = [], guardado = new Map();
+/* `pagina`: os elementos da página existem. `cofre`: o que o navegador já guardava. `responde(rota, corpo)`: o corpo da resposta do servidor. */
+export async function hostEmNode({ consentido = true, fontes = {}, pagina = false, cofre: salvo = {}, responde = () => ({}) } = {}) {
+  const chamadas = [], relogio = [], guardado = new Map(Object.entries(salvo));
   const cofre = { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, String(v)), removeItem: (k) => guardado.delete(k) };
   const nada = () => {};
   const acha = () => (pagina ? elemento() : null);

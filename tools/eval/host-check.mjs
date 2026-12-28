@@ -12,7 +12,7 @@
      HC7 a tela do ranking diz que está carregando até baixar, e só acusa falha quando o módulo falha
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
      metodo-esquecido | vazia-<seção>, uma por seção do contrato | calada-<gravação>, uma por linha de GRAVA |
-     registrar-indefinido | registrar-local | conta-vazia-no-fim | loja-vazia-no-fim | ranking-esquecido |
+     registrar-indefinido | registrar-local | partida-sem-token | foto-sem-token | conta-vazia-no-fim | loja-vazia-no-fim | ranking-esquecido |
      ranking-na-abertura | ranking-pelo-site | ranking-pela-raiz | ranking-embutido | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
@@ -31,16 +31,17 @@ const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('
 const LINHA_HOST = "<script type=\"module\" src={`/js/host-site.js?v=${V}-${JS_REV}`} is:inline></script>\n";
 const ANCORA_DEPOIS = '<script type="module" src={`/js/gameplay-recorder.js';
 const LUVA = STORE_GLOVES.find((l) => l.ready);
+const DO_JOGADOR = { uid: 'navegador', token: 'token-guardado' };
 /* O que grava ou consulta dado do jogador no servidor: método, como a régua chama, rota e o que o pedido tem de levar. */
 const GRAVA = {
-  registro: ['ranking', 'registrar', ({ ranking }) => ranking.registrar({ nick: 'fulano', redes: { x: 'fulano' }, saveSocials: true, clearSocials: true }), 'register', { uid: 'navegador', nick: 'fulano', socials: { x: 'fulano' }, saveSocials: true, clearSocials: true }],
-  foto: ['ranking', 'enviarFoto', ({ ranking }) => ranking.enviarFoto('fulano', 'imagem'), 'avatar', { uid: 'navegador', nick: 'fulano', image: 'imagem' }],
-  cla: ['ranking', 'cla', ({ ranking }) => ranking.cla(), 'clans', { uid: 'navegador', action: 'me' }],
-  fim: ['ranking', 'partidaTerminou', ({ ranking }) => ranking.partidaTerminou({ kills: 7 }), 'submit-match', { uid: 'navegador', kills: 7 }],
-  saida: ['ranking', 'partidaAbandonada', ({ ranking }) => ranking.partidaAbandonada({ kills: 5 }), 'submit-match', { uid: 'navegador', kills: 5 }],
-  'aba-fechada': ['ranking', 'partidaAbandonada', ({ ranking }) => ranking.partidaAbandonada({ kills: 4 }, { fechando: true }), 'submit-match', { uid: 'navegador', kills: 4 }],
+  registro: ['ranking', 'registrar', ({ ranking }) => ranking.registrar({ nick: 'fulano', redes: { x: 'fulano' }, saveSocials: true, clearSocials: true }), 'register', { ...DO_JOGADOR, nick: 'fulano', socials: { x: 'fulano' }, saveSocials: true, clearSocials: true }],
+  foto: ['ranking', 'enviarFoto', ({ ranking }) => ranking.enviarFoto('fulano', 'imagem'), 'avatar', { ...DO_JOGADOR, nick: 'fulano', image: 'imagem' }],
+  cla: ['ranking', 'cla', ({ ranking }) => ranking.cla(), 'clans', { ...DO_JOGADOR, action: 'me' }],
+  fim: ['ranking', 'partidaTerminou', ({ ranking }) => ranking.partidaTerminou({ kills: 7 }), 'submit-match', { ...DO_JOGADOR, kills: 7 }],
+  saida: ['ranking', 'partidaAbandonada', ({ ranking }) => ranking.partidaAbandonada({ kills: 5 }), 'submit-match', { ...DO_JOGADOR, kills: 5 }],
+  'aba-fechada': ['ranking', 'partidaAbandonada', ({ ranking }) => ranking.partidaAbandonada({ kills: 4 }, { fechando: true }), 'submit-match', { ...DO_JOGADOR, kills: 4 }],
   reenvio: ['ranking', 'reenviar', ({ ranking }, { guardado }) => { guardado.set('awpbr_pending_submit', '{"kills":3}'); return ranking.reenviar(); }, 'submit-match', { kills: 3 }],
-  batida: ['ranking', 'ligar', ({ ranking }, { relogio }) => { const antes = relogio.length; ranking.ligar({ game: {}, registeredNick: 'fulano', testMode: false }); return relogio[antes]?.(); }, 'heartbeat', { uid: 'navegador', nick: 'fulano' }],
+  batida: ['ranking', 'ligar', ({ ranking }, { relogio }) => { const antes = relogio.length; ranking.ligar({ game: {}, registeredNick: 'fulano', testMode: false }); return relogio[antes]?.(); }, 'heartbeat', { ...DO_JOGADOR, nick: 'fulano' }],
   presenca: ['conta', 'presente', ({ conta }) => conta.presente(), 'social', { action: 'presence', uid: 'navegador' }],
   opiniao: ['conta', 'enviarOpiniao', ({ conta }) => conta.enviarOpiniao({ message: 'oi' }), 'feedback', { message: 'oi' }],
   entrada: ['conta', 'iniciar', ({ conta }) => conta.iniciar({ aoAbrir() {}, aoTrocar() {} }), 'social-auth', null],
@@ -58,6 +59,8 @@ const MUTANTES = {
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
   'registrar-indefinido': ['ranking', '  registrar,\n', '  registrar: undefined,\n'],
   'registrar-local': ['ranking', '  registrar,\n', '  registrar: async ({ nick }) => ({ ok: true, nick, local: true }),\n'],
+  'partida-sem-token': ['ranking', '({ uid: getAnonId(), token: getToken(), ...partida })', '({ uid: getAnonId(), ...partida })'],
+  'foto-sem-token': ['ranking', 'nick, token: getToken(), image: imagem', 'nick, image: imagem'],
   'conta-vazia-no-fim': ['conta', "import { api }", "import { HOST_VAZIO } from './host.js';\nimport { api }", "enviarOpiniao: (opiniao) => api('/api/feedback', opiniao),\n", "enviarOpiniao: (opiniao) => api('/api/feedback', opiniao),\n  ...HOST_VAZIO.conta,\n"],
   'loja-vazia-no-fim': ['loja', "import { passeDebugAtivo }", "import { HOST_VAZIO } from './host.js';\nimport { passeDebugAtivo }", '  desequipar: desequiparTretaSkin,\n', '  desequipar: desequiparTretaSkin,\n  ...HOST_VAZIO.loja,\n'],
   'ranking-esquecido': ['ranking', '  reenviar: retryPending,\n', ''],
@@ -153,7 +156,7 @@ cobra('HC2', usos > 0, 'nenhum uso de host encontrado: a régua não sabe medir'
 const loja = { authenticated: true, accountId: 'conta', wallet: { balance: 0 }, inventory: [{ skin_id: LUVA.id }], catalog: [{ id: LUVA.id, slot: 'glove', model_path: LUVA.model, available: true }] };
 const partes = { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao, 'host-ranking.js': fontes.ranking, 'host-conta.js': fontes.conta, 'host-loja.js': fontes.loja, 'host-site.js': fontes.site };
 const abreSite = (opcoes) => hostEmNode({ fontes: partes, ...opcoes }).catch((erro) => { cobra('HC3', false, `host-site.js não executa: ${erro.message}`); return null; });
-const daLoja = await abreSite({ pagina: true, responde: (rota) => (rota === 'treta' ? loja : rota === 'register' ? { ok: true, nick: 'fulano' } : {}) });
+const daLoja = await abreSite({ pagina: true, cofre: { awpbr_token: DO_JOGADOR.token }, responde: (rota) => (rota === 'treta' ? loja : rota === 'register' ? { ok: true, nick: 'fulano' } : {}) });
 if (daLoja) {
   for (const [secao, metodos] of secoes) {
     const mudos = Object.keys(metodos).filter((metodo) => typeof daLoja.host[secao][metodo] !== 'function' || daLoja.host[secao][metodo] === daLoja.HOST_VAZIO[secao][metodo]);
