@@ -13,7 +13,7 @@
    Mutantes: --mutante=retomar-nao-encerra | outra-tela-nao-encerra | partida-ignorada | sessao-ignorada |
      fim-ignorado | troca-nao-se-desfaz | falha-nao-desfaz | falha-solta | sem-aviso | clique-dobrado | so-com-fade | mesma-url |
      painel-ignorado | passo-ignorado | aba-ignorada | rede-ignorada | servidor-ignorado | vigia-segue-na-falha |
-     vigia-segue-no-cancelamento | download-conta-como-parado | download-sem-prazo | vigia-sem-foto.
+     vigia-segue-no-sucesso | vigia-segue-no-cancelamento | download-conta-como-parado | download-sem-prazo | vigia-sem-foto.
    Sem argumento roda a régua e todos eles. */
 import { readFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -36,6 +36,7 @@ const MUTANTES = {
   'aba-ignorada': [", $('main-menu').dataset.hubTab", ''],
   'rede-ignorada': [", $('main-menu').dataset.hubNet", ''],
   'vigia-segue-na-falha': ["switchMode = false; window.__gameLaunch?.ready('menu'); avisaEscolhaFalhou();", 'switchMode = false; avisaEscolhaFalhou();'],
+  'vigia-segue-no-sucesso': ["  show('team-select');\n  window.__gameLaunch?.ready('menu');\n", "  show('team-select');\n"],
   'vigia-segue-no-cancelamento': ["pedidoDeEscolha = null; switchMode = false; window.__gameLaunch?.ready('menu');", 'pedidoDeEscolha = null; switchMode = false;'],
   'download-conta-como-parado': ["Date.now() - inicio < ESCOLHA_PRAZO_MS && 'rede-lenta'", 'false'],
   'download-sem-prazo': ["Date.now() - inicio < ESCOLHA_PRAZO_MS && 'rede-lenta'", "'rede-lenta'"],
@@ -244,6 +245,10 @@ casos.push(async () => {
   p.jogar(); await folga(); p.passa(70000);
   cobra('EA7', p.erroGeral(), 'download que nunca termina: nada avisou em 70 s');
   await p.caiu(); cobra('EA7', p.aviso() && !p.erroGeral(), 'a rede caiu depois do prazo: o erro geral ficou por cima do aviso');
+}, async () => {
+  const p = abrePagina({ emPartida: false });
+  p.jogar(); await folga(); p.passa(70000); await p.baixou();
+  cobra('EA7', p.visivel('team-select') && !p.erroGeral(), 'a resposta chegou depois do prazo: os times abriram por baixo do erro geral');
 }, async () => {
   const p = abrePagina({ emPartida: false });
   p.jogar(); await folga(); p.passa(70000); p.ctx.show('settings-panel');
