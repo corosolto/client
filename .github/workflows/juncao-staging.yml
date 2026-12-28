@@ -13,7 +13,7 @@ permissions:
 
 # Merge novo ESPERA a rodada em andamento, e o GitHub guarda só o último da fila: merges seguidos viram uma rodada.
 concurrency:
-  group: juncao-staging
+  group: juncao-staging-${{ github.ref }}
   cancel-in-progress: false
 
 # Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
@@ -47,17 +47,19 @@ jobs:
         run: bash scripts/ci/instala-ffmpeg.sh
       # O prazo fica abaixo do limite do job para o veredito sair mesmo com passo preso.
       - name: Passos rápidos da junção, sem mutantes
+        id: juncao
         run: |
           set -o pipefail
           npm run --silent check:juncao -- --jobs=4 --prazo=900 --json-out=tools/eval/out/juncao.json | tee "$RUNNER_TEMP/juncao.log"
       - name: Veredito no resumo
         if: ${{ !cancelled() }}
-        run: grep '^juncao ' "$RUNNER_TEMP/juncao.log" | tail -1 >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          { grep '^juncao ' "$RUNNER_TEMP/juncao.log" || echo 'juncao SEM VEREDITO: o job parou antes dos passos; nada foi medido'; } | tail -1 >> "$GITHUB_STEP_SUMMARY"
       - name: Merges desde a última rodada verde
-        if: failure()
+        if: ${{ failure() && steps.juncao.outcome == 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/merges-desde-a-verde.mjs --workflow=juncao-staging.yml --branch=staging --head="$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/ci/merges-desde-a-verde.mjs --workflow=juncao-staging.yml --branch="$GITHUB_REF_NAME" --head="$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tempos dos passos
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

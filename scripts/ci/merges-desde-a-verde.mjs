@@ -19,24 +19,29 @@ export function linha({ sha, commit }) {
 }
 
 export function resumo({ head, verde, commits }) {
-  if (!verde) return `### Junção vermelha em ${head.slice(0, 9)}\n\nNenhuma rodada verde anterior para comparar: não sei listar os suspeitos.\n`;
+  if (!verde) return `### Junção sem rodada verde anterior (${head.slice(0, 9)})\n\nNenhuma rodada verde recente vem antes deste commit: não sei listar os suspeitos.\n`;
   const entradas = entradasDesde(head, commits), titulo = `### Merges desde a última rodada verde (${verde.slice(0, 9)})`;
-  if (!entradas.length) return `${titulo}\n\nNenhum: esta mesma árvore já ficou verde. Suspeite de passo instável ou de serviço externo.\n`;
+  if (verde === head) return `${titulo}\n\nNenhum: esta mesma árvore já ficou verde. Suspeite de passo instável ou de serviço externo.\n`;
   return `${titulo}\n\n${entradas.map(linha).join('\n')}\n`;
 }
 
-/* `api(caminho)` devolve o JSON de uma página. A comparação vem em páginas de 100. */
+/* `api(caminho)` devolve o JSON de uma página. A comparação vem em páginas de 100. Repetir uma rodada velha acha
+   verdes mais novas que ela: só serve a que vem antes do commit. */
 export function consulta({ api, repo, workflow, branch, head }) {
-  const verde = api(`repos/${repo}/actions/workflows/${workflow}/runs?branch=${branch}&status=success&per_page=1`).workflow_runs[0]?.head_sha;
-  if (!verde) return { head, verde: null, commits: [] };
-  const commits = [];
-  for (let pagina = 1, total = 1; commits.length < total; pagina++) {
-    const r = api(`repos/${repo}/compare/${verde}...${head}?per_page=100&page=${pagina}`);
-    total = r.total_commits;
-    if (!r.commits.length) { if (total) throw new Error(`a comparação parou em ${commits.length} de ${total} commits`); break; }
-    commits.push(...r.commits);
+  const verdes = api(`repos/${repo}/actions/workflows/${workflow}/runs?branch=${branch}&status=success&per_page=20`).workflow_runs.map((r) => r.head_sha);
+  if (verdes.includes(head)) return { head, verde: head, commits: [] };
+  const compara = (verde, pagina) => api(`repos/${repo}/compare/${verde}...${head}?per_page=100&page=${pagina}`);
+  for (const verde of new Set(verdes)) {
+    const { status, total_commits: total, commits } = compara(verde, 1);
+    if (status !== 'ahead') continue;
+    for (let pagina = 2; commits.length < total; pagina++) {
+      const mais = compara(verde, pagina).commits;
+      if (!mais.length) throw new Error(`a comparação parou em ${commits.length} de ${total} commits`);
+      commits.push(...mais);
+    }
+    return { head, verde, commits };
   }
-  return { head, verde, commits };
+  return { head, verde: null, commits: [] };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
