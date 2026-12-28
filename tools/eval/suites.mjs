@@ -61,6 +61,7 @@ eval:mutantes-do-diff
 eval:camadas
 eval:game-puro
 eval:boot-sem-partida
+eval:momentos-da-tela
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida

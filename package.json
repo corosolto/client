@@ -425,6 +425,7 @@
     "eval:hud-partida": "node tools/eval/hud-partida-check.mjs && node tools/eval/hud-partida-check.mjs --mutante=main-sem-hud && node tools/eval/hud-partida-check.mjs --mutante=sem-vazio && node tools/eval/hud-partida-check.mjs --mutante=painel-na-arma && node tools/eval/hud-partida-check.mjs --mutante=nome-na-arma && node --test tests/controles-do-painel.test.mjs tests/icones-granada.test.mjs",
     "eval:eventos-partida": "node tools/eval/eventos-partida-check.mjs --mutantes",
     "eval:boot-sem-partida": "node tools/eval/boot-sem-partida-check.mjs --mutantes",
+    "eval:momentos-da-tela": "node tools/eval/momentos-da-tela-check.mjs --mutantes",
     "eval:game-puro": "node tools/eval/game-puro-check.mjs --mutantes",
     "eval:partida-contra": "node tools/eval/partida-contra.mjs",
     "eval:partida-contra:prova": "node tools/eval/partida-contra-check.mjs --mutante=todos",
