@@ -13,7 +13,7 @@ const CODIGO = /\.(?:mjs|js|cjs|ts|astro|py|sh)$/;
 const JS = /\.(?:mjs|js|cjs|ts|astro)$/;
 const IMPORTA = /(?:\bfrom\s*|\bimport\s*\(?\s*|\bnew URL\(\s*)['"`]((?:\.{1,2})?\/[^'"`$]+)['"`]/g;
 const TEM_EXTENSAO = /\.[a-z0-9]{2,5}$/i;
-const VARRE = /\breaddir|\bopendir|\bglob\w*\(|ls-files|os\.walk|\brglob\(|\.iterdir\(/;
+const VARRE = /\breaddir|\bopendir|\bglob\w*\(|ls-files|git grep|os\.walk|\brglob\(|\.iterdir\(/;
 /* Mede o repositório inteiro ou o próprio diff: vale para qualquer PR, e por isso não prova que conhece arquivo nenhum. */
 const MEDE_TUDO = /['"]ls-files['"](?:\s*,\s*['"]-[\w-]+['"])*\s*[\],]\s*[,{)]|\bbase-ref\.mjs['"]|['"]diff['"]\s*,\s*['"]--name/;
 /* Quem mede o site montado (dist ou `astro dev`) depende de tudo o que entra no build. */
@@ -40,7 +40,7 @@ const leitorDeListas = (t) => {
   };
 };
 /* Nomes e pastas que um texto cita. `join(RAIZ, 'public', 'js')` e `public\/js` valem como `public/js`;
-   `['src', 'public/js']` vale também como cada item sozinho. */
+   `['src', 'public/js']` e `git grep x -- src public/js` valem também como cada item sozinho. */
 export function citacoes(texto) {
   const nomes = new Set(), pastas = new Set(), limpo = texto.replace(/\\\//g, '/'), emLista = leitorDeListas(limpo), itens = [];
   const junto = limpo.replace(/([\w@\].-]+)['"`]\s*[,/]\s*['"`](?=[\w@.[-]+['"`/])/g, (tudo, antes, em) => {
@@ -49,6 +49,7 @@ export function citacoes(texto) {
     if (emLista(em)) itens.push(/[^'"`\n]*$/.exec(limpo.slice(Math.max(0, em - 200), em + antes.length))[0], /^[^'"`\n]*/.exec(limpo.slice(depois, depois + 200))[0]);
     return `${antes}/`;
   });
+  for (const m of limpo.matchAll(/\bgit (?:grep|ls-files|ls-tree)\b[^\n]*? -- ([\w./ -]+)/g)) itens.push(...m[1].trim().split(/\s+/));
   const corpo = [junto, ...itens.map((i) => `'${i}'`)].join('\n');
   for (const m of corpo.matchAll(/[\p{L}\p{N}_@.+/[\]-]+/gu)) {
     const cru = m[0], fim = m.index + cru.length, seguinte = corpo.slice(fim, fim + 1);
