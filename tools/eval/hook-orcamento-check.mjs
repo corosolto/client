@@ -13,7 +13,8 @@
        estourar o próprio barra, porque nenhum job do CI o cobre. Os dois tempos saem antes de começar.
    HO5 do que só roda aqui vai a régua; os mutantes dela rodam no push que mexe na régua ou no comando dela.
 
-   HO7 passo sem veredito (78) avisa com o motivo e o push segue; reprovação e runner quebrado barram.
+   HO7 passo sem veredito (78) avisa com o motivo e o push segue; reprovação e runner quebrado barram. Provado
+       também com o .githooks/pre-push de verdade: o resumo dele diz o passo e o porquê, nunca a última linha do log.
    HO8 o runner de verdade aceita o plano que o hook manda.
    HO9 o prazo encerra os processos, netos inclusive, diz o que faltou e que job do CI cobre, e o push segue;
        falha vista antes dele barra; a espera na trava não conta.
@@ -56,6 +57,8 @@ const MUTANTES = {
   'tempo-local-calado': ['HO6', SELECAO, ', em até ${limiteLocal(passo, comMutantes)}s', ''],
   'sem-veredito-barra': ['HO7', SELECAO, "if (r.status !== 78 || !semVeredito.length) status", 'status'],
   'sem-veredito-calado': ['HO7', SELECAO, ' Motivo: ${motivo}', ''],
+  'resumo-sem-aviso': ['HO7', HOOK_SH, `grep '^pre-push: ' "$log" || true`, ':'],
+  'runner-calado': ['HO7', SELECAO, 'if (!existsSync(relatorio)) console.log', 'if (false) console.log'],
   'reprovado-passa': ['HO7', SELECAO, "if (r.status !== 78 || !semVeredito.length) status", 'if (!semVeredito.length) status'],
   'runner-quebrado-passa': ['HO7', SELECAO, 'if (r.status !== 78 || !semVeredito.length) status ||= r.status ?? 78;', 'if (r.status !== 78) status ||= r.status ?? 0;'],
   'gpu-sem-lugar': ['HO4', SELECAO, "  'eval:operacao-flavio:browser-gate': {", "  'eval:operacao-flavio': {"],
@@ -218,6 +221,28 @@ process.exit(executar({ passos: ${JSON.stringify(Object.keys(scriptsFalsos))}, s
     const [verde, preso] = await Promise.all([roda({ syntax: 'exit 1', [local]: 'echo mediu > mediu.txt' }, -1), roda({ [local]: 'node preso.mjs a' }, 60, 4)]);
     cobra('HO6', verde.status === 0 && linhaDe(verde, 'syntax') !== '' && !linhaDe(verde, local) && !verde.saida.includes('não terminou'), `prazo do HOOK vencido corta o HOOK e não corta ${local} (${verde.status})`);
     cobra('HO6', preso.status === 1 && preso.saida.includes(`falhou: ${local} não terminou em 4s`) && preso.netos === 1 && !preso.vivos, `${local} preso além do próprio limite barra (${preso.status}), e nada fica vivo: ${preso.vivos} de ${preso.netos}`);
+  }
+  if (!nome || quer === 'HO7') {
+    const comHook = (scriptsFalsos, estraga = (cwd) => cwd) => new Promise((resolve) => {
+      const cwd = mkdtempSync(path.join(tmp, 'hook-'));
+      for (const pasta of ['tools', '.github']) cpSync(path.join(tmp, pasta), path.join(cwd, pasta), { recursive: true });
+      writeFileSync(path.join(cwd, 'pre-push'), hook);
+      writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ scripts: { ...scripts, ...Object.fromEntries(passos.map((p) => [p, 'true'])), ...scriptsFalsos } }));
+      spawnSync('git', ['init', '-q'], { cwd });
+      estraga(cwd);
+      const filho = spawn('bash', ['pre-push', 'origin', 'x'], { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CSBRASIL_PREPUSH_LOCKED: '1' } });
+      let saida = '';
+      for (const canal of [filho.stdout, filho.stderr]) canal.on('data', (parte) => { saida += parte; });
+      filho.on('close', (status) => resolve({ status, saida }));
+    });
+    const [mudo, quebrado] = await Promise.all([
+      comHook({ syntax: "echo 'proxy caiu'; exit 78" }),
+      comHook({}, (cwd) => writeFileSync(path.join(cwd, 'tools/eval/runner.mjs'), "console.log('pre-push: eval:x levou 36s'); process.exit(78);")),
+    ]);
+    const aviso = mudo.saida.split('\n').find((l) => l.includes('SEM VEREDITO')) ?? '';
+    cobra('HO7', mudo.status === 0 && aviso.includes('syntax NÃO foi medido') && aviso.includes('proxy caiu'), `o hook só com passo sem veredito segue (${mudo.status}) e diz qual e por quê: ${aviso || 'nada'}`);
+    const motivo = quebrado.saida.split('\n').find((l) => l.startsWith('    x ')) ?? '';
+    cobra('HO7', quebrado.status === 1 && /o runner saiu 78 antes de dar resultado/.test(motivo), `o hook com o runner quebrado barra (${quebrado.status}) e diz isso: ${motivo.trim().slice(0, 110) || 'nada'}`);
   }
   if (!nome || quer === 'HO10') {
     const [codigo, texto, infra] = await Promise.all([reprova, "echo \"✗ X1 citou Cannot find package 'y'\"; exit 1", "echo \"Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'y'\"; exit 1"].map((script) => roda({ syntax: script }, 60)));

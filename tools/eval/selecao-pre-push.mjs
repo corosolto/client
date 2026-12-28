@@ -2,7 +2,7 @@
 /* O que o pre-push local roda: a lista fixa do HOOK (suites.mjs), que aos ORCAMENTO_HOOK_S é encerrada e deixa o
  * resto para o CI, e o que o CI não consegue rodar, quando o diff toca o que ele mede, cada um com limite próprio. */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { donoNoCI, lerExcecoes, lerWorkflows } from './ci-sem-dono.mjs';
 import { HOOK, ORCAMENTO_HOOK_S } from './suites.mjs';
@@ -173,6 +173,7 @@ export function executar(selecao, { roda = spawnSync, dir = SAIDA, limiteDe = li
       status ||= 1;
     }
     for (const { passo, motivo } of mudos) console.log(`pre-push: ⚠ SEM VEREDITO, o push segue: ${SO_LOCAL[passo]?.mede ?? passo} NÃO foi medido neste push, e ${SO_LOCAL[passo] ? 'o CI não mede' : 'fica para o CI'}. Repita com npm run ${passo}. Motivo: ${motivo}`);
+    if (!existsSync(relatorio)) console.log(`falhou: o runner saiu ${r.status ?? 'sem código'} antes de dar resultado, em ${doLote.join(', ')}`);
     if (r.status !== 78 || !semVeredito.length) status ||= r.status ?? 78;
   }
   avisarPrazo(cortados);
