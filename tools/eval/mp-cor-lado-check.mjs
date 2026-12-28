@@ -104,7 +104,7 @@ function partida({ def, team, online, espelho = false }) {
   H.seedRandom(12345);
   globalThis.__els = {};
   const g = new Game({
-    renderer: H.renderer, textures, sfx: H.sfx, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
+    renderer: H.renderer, textures, sfx: H.sfx, montaHud: H.montaHud, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: def.id, playerTeam: id.side, playerFaction: id.faction,
     enemyFaction: espelho ? id.faction : id.enemyFac,
     nickname: 'SIM', mapId: 'praca_poderes', ctf: true, testMode: true, onQuit() {}, onMatchEnd() {},
@@ -114,7 +114,7 @@ function partida({ def, team, online, espelho = false }) {
   const L = id.side, O = outro(L);
   // kill feed: o jogador abate um inimigo
   const linhas = [];
-  g.el.killfeed = { prepend: (r) => linhas.push(r), children: { length: 0 }, lastChild: null };
+  g.hud.abates.el = { prepend: (r) => linhas.push(r), children: { length: 0 }, lastChild: null };
   const inimigo = g.combatants.find((c) => c.team === O);
   g._feed(g.player, inimigo, 'ak', false);
   const spans = [...(linhas[0]?.innerHTML || '').matchAll(/background:(#[0-9a-f]{6})2e;color:(#[0-9a-f]{6})/gi)].map((x) => ({ chip: x[1].toLowerCase(), tinta: x[2].toLowerCase() }));
@@ -124,7 +124,7 @@ function partida({ def, team, online, espelho = false }) {
   // radar: um contexto 2D que grava a cor de cada blip (fillRect 4×4)
   const blips = [];
   let fill = null;
-  g.radarCtx = new Proxy({}, {
+  g.hud.radar.ctx = new Proxy({}, {
     get: (t, k) => {
       if (k === 'fillStyle') return fill;
       if (k === 'fillRect') return (x, y, w, h) => { if (w === 4 && h === 4) blips.push(String(fill).toLowerCase()); };

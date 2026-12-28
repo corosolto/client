@@ -60,7 +60,7 @@ chk('GP3', lunetaComNade.scopeCovered && !lunetaComNade.utility && !lunetaComNad
   `luneta coberta vence a utilidade -> ${JSON.stringify(lunetaComNade)}`);
 
 /* ---------- GP4/GP5: alcance do arremesso ----------
-   Reimplanta a balística do _spawnGrenade (game.js) em vez de importar o Game inteiro:
+   Reimplanta a balística do _spawnGrenade (granadas.js) em vez de importar o Game inteiro:
    v = dir*velocidade*f + (0, 3.2*(0,45+0,55f), 0); gravidade 12 m/s² (_updateGrenades). */
 const VEL = { frag: 17, smoke: 15 };
 const GRAV = 12;

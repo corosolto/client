@@ -601,15 +601,16 @@ export function buildMansao(scene, T) {
   // Espelho deslocado do eixo: base escura + lâmina viva (água da water.js, mesma
   // família RC2 do oceano/córrego) — o plano azul chapado foi reprovo do crítico.
   const eixoX=-4.2;
-  addFloor(3.45,13.2,eixoX,24.8,lam({color:0x163f4b,roughness:.5}),-.055);
+  // o gramado fica em -.01: cuba abaixo dele some e a água mostra grama
+  addFloor(3.45,13.2,eixoX,24.8,lam({color:0x163f4b,roughness:.5}),-.002);
   const LAMINA = { segmentos: 4, raso: 0x4eaabd, fundo: 0x16323e, profEscala: .3,
     espumaFaixa: .12, espumaMiolo: .05, profFallback: .25, ampEscala: .05, parent: root };
   const aguaEixo = createWater(scene, T, 'mansao', { nivel: .025, centro: [eixoX, 24.8], tamanho: [3.25, 13.2], ...LAMINA });
   aguaEixo.mesh.userData.nonSolidSurface = true;
   for (const x of [eixoX-1.78,eixoX+1.78]) addBox(.16,.08,13.2,TEX.marble,x,.01,24.8,{ collide:false,cast:false,skirt:false });
   // espelho d'água (retangular, raso): cuba escura sob a lâmina viva
-  addFloor(6, 4, -8, 25, lam({ color: 0x14313d, roughness: .5 }), -.04);
-  const aguaEspelho = createWater(scene, T, 'mansao', { nivel: .02, centro: [-8, 25], tamanho: [6, 4], ...LAMINA });
+  addFloor(4.94, 4, -8.53, 25, lam({ color: 0x14313d, roughness: .5 }), -.002);
+  const aguaEspelho = createWater(scene, T, 'mansao', { nivel: .02, centro: [-8.53, 25], tamanho: [4.94, 4], ...LAMINA });
   aguaEspelho.mesh.userData.nonSolidSurface = true;
   col(-11, -5, -0.5, 0.65, 23, 27);  // topo acima dos pés: _collide realmente expulsa o corpo
   // Árvores mantêm o tronco-colisor, mas as copas deixam de ser cubos.

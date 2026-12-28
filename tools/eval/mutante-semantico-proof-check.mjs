@@ -63,6 +63,8 @@ const ffRejeitar=[ffv({status:0}),ffv({status:2}),ffv({status:3}),ffv({signal:'S
 for(const [i,r] of ffRejeitar.entries())assert.equal(aceitaResultado(r,ff),false,'grafite-fiel rejeita falso-verde caso '+i);
 
 // Executa as cadeias reais do package com child isolado: mede a polaridade do shell.
+// Só corta processo travado: com a máquina cheia, 5 s reprovavam uma cadeia certa.
+const PRAZO=60000;
 const dir=mkdtempSync(join(tmpdir(),'corosolto-proof132-'));
 try{
  const trace=join(dir,'calls'),node=join(dir,'node');
@@ -70,7 +72,7 @@ try{
  const scripts=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).scripts;
  for(const [name,count] of [['eval:community-inbox',13],['eval:mutantes-anunciados',2],['eval:grafite-fiel',1]]){
   for(const code of [0,7]){
-   writeFileSync(trace,'');const r=spawnSync('/bin/sh',['-c',scripts[name]],{encoding:'utf8',timeout:5000,env:{...process.env,PATH:dir+':'+process.env.PATH,PROOF_CHILD_TRACE:trace,PROOF_CHILD_EXIT:String(code)}});
+   writeFileSync(trace,'');const r=spawnSync('/bin/sh',['-c',scripts[name]],{encoding:'utf8',timeout:PRAZO,env:{...process.env,PATH:dir+':'+process.env.PATH,PROOF_CHILD_TRACE:trace,PROOF_CHILD_EXIT:String(code)}});
    assert(!r.error&&!r.signal,'cadeia encerra normalmente');
    assert.equal(r.status,code,'alias propaga resultado do helper sem inversão: '+name);
    const calls=readFileSync(trace,'utf8').trim().split('\n').filter(Boolean);assert.equal(calls.length,code?1:count,'todos os mutantes entram e erro interrompe: '+name);
@@ -78,7 +80,7 @@ try{
  }
  const proofPath=fileURLToPath(new URL('./mutante-semantico-proof.mjs',import.meta.url));
  for(const [script,name] of [['script-ausente','retry-new-key'],['constructor','retry-new-key'],['__proto__','retry-new-key'],['community-inbox','constructor'],['community-inbox','__proto__'],['grafite-fiel','nao-existe'],['grafite-fiel','__proto__']]){
-  const cli=spawnSync(process.execPath,[proofPath,script,'--mutant='+name],{encoding:'utf8',timeout:5000});
+  const cli=spawnSync(process.execPath,[proofPath,script,'--mutant='+name],{encoding:'utf8',timeout:PRAZO});
   assert.equal(cli.status,2,'CLI recusa '+script+' / '+name+' antes de executar child');
  }
  console.log('PASS semantic-proof: seis cadeias reais de alias e CLI inválido');

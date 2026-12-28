@@ -27,7 +27,7 @@ const trials = [
   ['piso-antigo', source.replace('Math.max(0, claro - 0.18)', 'Math.max(0.35, claro - 0.18)'),
     ['ombro: câmera fica antes do prop colado']],
   ['sem-auto-oclusao', source.replace(
-    'const selfOccluded = (this._tpBoomClear ?? boomLen) < 0.38 + cam.near;',
+    'const selfOccluded = Math.min(boomLen, this._tpBoomClear ?? boomLen) < 0.38 + cam.near;',
     'const selfOccluded = false;'), ['ombro: malhas próprias somem só dentro da cápsula']],
   ['raio-sem-volume', source.replace('probe < 5', 'probe < 1'), [...VOLUME, REUSE]],
   ['sem-probe-direito', source.replace('probe === 1 ? 0.12', 'probe === 1 ? 0'),

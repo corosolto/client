@@ -181,16 +181,3 @@ export function addLajesBackdrop(root, { low = false } = {}) {
     disposed = true; mesh.removeFromParent(); geometry.dispose(); material.dispose();
   } };
 }
-
-export function addLajesSkyDome(root) {
-  if (disabled()) return null;
-  const geometry = new THREE.SphereGeometry(330, 32, 20);
-  const material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
-    uniforms: { zenith: { value: new THREE.Color(0x468ab6) }, horizon: { value: new THREE.Color(0xc6d7df) } },
-    vertexShader: 'varying vec3 direction; void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader: 'uniform vec3 zenith;uniform vec3 horizon;varying vec3 direction;void main(){float h=pow(max(normalize(direction).y,0.0),0.65);gl_FragColor=vec4(mix(horizon,zenith,h),1.0);}',
-    toneMapped: false });
-  const mesh = new THREE.Mesh(geometry, material); mesh.name = 'LAJES_SKY_DOME';
-  mesh.renderOrder = -100; mesh.frustumCulled = false; mark(mesh); root.add(mesh);
-  return { dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); } };
-}

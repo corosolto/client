@@ -5,7 +5,7 @@
 // alpha.149 sem CHANGELOG reprovava esta régua em todo PR, main e staging, sem o PR tocar nada dela. Por isso
 // cada perturbação tem de acender erro NOVO em relação à base; a cópia mede SEMPRE com um CHANGELOG
 // desalinhado de propósito (CPR8) para a tolerância nunca esconder o que a régua cobra.
-// Uso: node tools/eval/contagens-pr-check.mjs [--mutante=volatil-vira-estrutural|release-pula-volatil|arch-sem-mascara|mesclar-com-cursor|aceita-marcador|autofix-release|changelog-cego]
+// Uso: node tools/eval/contagens-pr-check.mjs [--mutante=volatil-vira-estrutural|release-pula-volatil|arch-sem-mascara|mesclar-com-cursor|aceita-marcador|autofix-release|changelog-cego|perdido-so-avisa]
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,6 +19,7 @@ const MUTANTES = {
   'mesclar-com-cursor': ['tools/gerado-modo.mjs', '(velha, k) => !usadas.has(k) && re.test(velha)', '(velha, k) => k > Math.max(-1, ...usadas) && re.test(velha)'],
   'aceita-marcador': ['tools/gen-docs.mjs', 'const MARCADOR_CONFLITO = /^(<{7}|>{7})( |$)|^={7}$/m;', 'const MARCADOR_CONFLITO = /(?!)/;'],
   'autofix-release': ['.github/workflows/autofix.yml', 'node tools/gen-docs.mjs   ||', 'node tools/gen-docs.mjs --release ||'],
+  'perdido-so-avisa': ['tools/gen-arch.mjs', 'if (semDono.length) {\n    console.error', 'if (false) {\n    console.error'],
   'changelog-cego': ['tools/gen-docs.mjs', 'if (top !== fatos.versao.pacote)', 'if (false)'],
 };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
@@ -32,7 +33,7 @@ if (MUT) {
 }
 // Mede numa cópia: só os arquivos versionados que os geradores leem, com o conteúdo da árvore.
 const TMP = mkdtempSync(join(tmpdir(), 'contagens-pr-'));
-const LEVA = /^(package\.json|LICENSE|CHANGELOG\.md|README\.md|AGENTS\.md|CONTRIBUTING\.md|mint-assets\.json|skills-lock\.json|public\/js\/.*|public\/vendor\/three\.module\.js|public\/llms\.txt|src\/.*|tools\/[^/]+\.mjs|tools\/eval\/[^/]+\.(mjs|py|md)|docs\/(docs|i18n|issues)\/.*|docs\/package\.json|docs\/docusaurus\.config\.js|\.github\/workflows\/.*|\.claude\/skills\/[^/]+\/SKILL\.md)$/;
+const LEVA = /^(package\.json|LICENSE|CHANGELOG\.md|README\.md|AGENTS\.md|CONTRIBUTING\.md|mint-assets\.json|skills-lock\.json|public\/js\/.*|public\/vendor\/three\.module\.js|public\/llms\.txt|src\/.*|tools\/[^/]+\.mjs|tools\/eval\/[^/]+\.(mjs|py|md)|tools\/eval\/lib\/codigo-do-jogo\.mjs|docs\/(docs|i18n|issues)\/.*|docs\/package\.json|docs\/docusaurus\.config\.js|\.github\/workflows\/.*|\.claude\/skills\/[^/]+\/SKILL\.md)$/;
 const restaurar = () => rmSync(TMP, { recursive: true, force: true });
 for (const sinal of ['SIGINT', 'SIGTERM']) process.on(sinal, () => { restaurar(); process.exit(1); });
 const T = (p) => join(TMP, p);
@@ -106,6 +107,12 @@ try {
   trocar('public/js/game.js', /^/, '  _contagensPr() {\n');
   if (passa('arch')) falhas.push('CPR3 método novo no game.js e o arch:check do PR passou: a lista de símbolos é estrutura');
   voltar('public/js/game.js');
+
+  // ---- método que sai do game.js para um arquivo que a frente dele não declara
+  trocar('public/js/game.js', /^ {2}_tryShoot\(/m, '  _tryShootMudou(');
+  spawnSync('node', [T(GEN.arch)], NA_COPIA);
+  if (passa('arch')) falhas.push('CPR9 `_tryShoot` saiu do game.js, a faixa de ARMAS ficou sem ele e o arch:check passou: foi assim que os bots saíram do índice em 23/12/2026');
+  voltar('public/js/game.js'); voltar('tools/eval/ARCH.md');
 
   // ---- método que muda de lugar: o PR reescreve a linha dele, não o índice inteiro
   trocar('public/js/game.js', (t) => {

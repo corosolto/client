@@ -1,5 +1,5 @@
 {
- "gerado": "2026-11-15T20:08:18.542Z",
+ "gerado": "2026-12-27T08:39:29.143Z",
  "fonte": "tools/eval/char_probe.json (C3.faixaPorPose[0], o pé mais baixo do ciclo; bind = C3.porPose) — via tools/gen-foot-offsets.mjs",
  "nota": "offset em METROS somado ao Y do modelo enquanto o clipe está ativo. offset = -(pé mais baixo do ciclo).",
  "tolerancia": 0.01,
@@ -9,8 +9,7 @@
    "crouchwalk": 0.0182
   },
   "sindicato": {
-   "run": 0.0188,
-   "shoot": -0.0116
+   "shoot": -0.0131
   },
   "mst": {
    "idle": -0.0235
@@ -76,10 +75,10 @@
    "run": 0.0135
   },
   "palhacomal": {
-   "walk": 0.0124,
-   "run": 0.0117,
-   "crouch": -0.0228,
-   "crouchwalk": 0.0123
+   "walk": 0.0159,
+   "run": 0.0157,
+   "crouch": -0.0149,
+   "crouchwalk": 0.0202
   },
   "jozo": {
    "walk": 0.0574,
@@ -99,7 +98,7 @@
    "run": 0.0122
   },
   "padati": {
-   "run": 0.0282
+   "run": 0.0252
   },
   "padata": {
    "idle": -0.0104,
@@ -138,12 +137,10 @@
    "crouch": 0.0112
   },
   "mandrake": {
-   "idle": -0.0167,
-   "run": 0.0107
+   "idle": -0.0189
   },
   "raul": {
-   "walk": 0.0653,
-   "run": 0.0135
+   "walk": 0.0505
   },
   "oakley": {
    "run": 0.014,
@@ -166,6 +163,9 @@
   "ostentacao": {
    "run": 0.0102,
    "crouch": 0.0211
+  },
+  "lobisomem": {
+   "run": 0.0137
   },
   "mariabonita": {
    "run": 0.0114

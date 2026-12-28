@@ -1,4 +1,15 @@
 // GLBs e controlador reais: a volta da recarga contra o mesmo histórico sem recarga.
+//
+// DUAS MEDIDAS, DOIS MOMENTOS:
+//   1. RESÍDUO — a volta da recarga contra o mesmo histórico sem recarga. O laço é
+//      síncrono, então o pack de extras NÃO está carregado: o que se mede aqui é o
+//      overlay procedural da recarga (o mesmo que o jogo roda antes do clipe chegar).
+//   2. CLIPE — o clipe de recarga DE VERDADE, com o pack de extras carregado (com
+//      espera real). O runtime escolhe o clipe pelo TIPO DE ARMA
+//      (public/js/glbchars.js, _startReloadClip): duas mãos -> reload_rifle,
+//      uma mão -> reload_pistol. As fixtures eram só de duas mãos, então
+//      reload_pistol NÃO era exercitado para NENHUM personagem — foi assim que o
+//      nanica entrou no jogo sem o clipe de pistola que todo mundo tem.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const mutant = process.argv.find(x => x.startsWith('--mutante='))?.split('=')[1] || '';
-const mutants = ['residuo', 'apos-tiro', 'apos-corrida', 'nao-finito'];
+const mutants = ['residuo', 'apos-tiro', 'apos-corrida', 'nao-finito', 'recarga-de-uma-mao'];
 assert.ok(!mutant || mutants.includes(mutant), `mutante desconhecido: ${mutant}`);
 if (process.argv.includes('--self-test')) {
   for (const kind of ['', ...mutants]) {
@@ -50,7 +61,12 @@ const once = (before, after) => {
   assert.equal(source.split(before).length, 2, 'mutante deve aplicar uma vez na fonte real');
   source = source.replace(before, after);
 };
-if (mutant) {
+if (mutant === 'recarga-de-uma-mao') {
+  // A arma de uma mão passa a tocar o clipe de duas mãos: o clipe que o corpo
+  // realmente toca muda e a régua tem de notar.
+  once("const name = this.oneHanded && this.weaponId !== 'knife' ? 'reload_pistol' : 'reload_rifle';",
+    "const name = 'reload_rifle';");
+} else if (mutant) {
   const condition = mutant === 'apos-tiro' ? 'this.shooting' : mutant === 'apos-corrida' ? "this._loco === 'run'" : 'true';
   once('reload(dur) {', `reload(dur) { this.__residuoTeste = (${condition});`);
   if (mutant === 'nao-finito') once('this.mixer.update(dt);', 'this.mixer.update(dt); if (this.__residuoTeste && this._reloadDur === 0) this.group.position.x = NaN;');
@@ -93,16 +109,43 @@ for (const [id, weapon] of fixtures) for (const history of ['idle', 'tiro', 'cor
     drift: initial.distanceTo(hand(control)) * 100, mid, duration: measured.ctrl._reloadDur });
   measured.ctrl.mixer.stopAllAction(); control.ctrl.mixer.stopAllAction();
 }
+/* ── 2. O CLIPE DE RECARGA DE VERDADE (pack de extras carregado) ───────────
+   O runtime escolhe o clipe pelo TIPO DE ARMA: duas mãos -> reload_rifle, uma
+   mão -> reload_pistol (public/js/glbchars.js, _startReloadClip). Aqui o pack de
+   extras aterrissa de verdade (com espera real) e o nome do clipe que o corpo
+   tocou é conferido arma por arma — inclusive a de UMA MÃO, que nenhuma fixture
+   antiga exercitava. */
+const { ONE_HANDED } = await import('../../public/js/weapons.js');
+const clipes = [];
+for (const id of ['adjim', 'capitao']) for (const weapon of ['pistol', 'deagle', 'ak']) {
+  const def = CHARACTERS.find(x => x.id === id);
+  const body = G.buildCharacterModel(def, { weaponId: weapon });
+  assert.ok(body?.ctrl, `${id}/${weapon}: corpo real`);
+  body.ctrl.reload(1.2);
+  for (let i = 0; i < 80 && !body.ctrl._upperName; i++) await new Promise(r => setTimeout(r, 25));
+  clipes.push({ id, weapon, umaMao: ONE_HANDED.has(weapon), upper: body.ctrl._upperName });
+  body.ctrl.mixer.stopAllAction();
+}
+const clipeEsperado = (c) => (c.umaMao ? 'reload_pistol' : 'reload_rifle');
+const clipesErrados = clipes.filter(c => c.upper !== clipeEsperado(c));
+const umaMaoComClipe = clipes.filter(c => c.umaMao && c.upper === 'reload_pistol').length;
+
 const finite = row => [row.returned, row.mid, row.drift, row.duration].every(Number.isFinite);
 const failures = rows.filter(row => !finite(row) || row.returned > 2 || row.duration !== 0);
 const max = Math.max(...rows.map(row => row.returned));
 assert.ok(rows.some(row => row.mid > 8), 'recarga move mão no modelo real');
 assert.ok(rows.some(row => row.history === 'tiro' && row.drift > 2), 'controle separa transição do tiro de resíduo da recarga');
-if (mutant) {
+if (mutant === 'recarga-de-uma-mao') {
+  assert.ok(umaMaoComClipe === 0, 'mutante: a arma de uma mão tem de tocar reload_pistol');
+  assert.ok(clipes.some(c => c.umaMao && c.upper === 'reload_rifle'), 'mutante tem de trocar o clipe da arma de uma mão');
+  console.log(`MUTANTE ${mutant} REPROVADO: ${clipesErrados.length}/${clipes.length} clipes errados — ${clipesErrados.map(c => `${c.id}/${c.weapon}: ${c.upper}`).join(', ')}`);
+} else if (mutant) {
   const expected = mutant === 'apos-tiro' ? 'tiro' : mutant === 'apos-corrida' ? 'corrida' : null;
   assert.ok(failures.length > 0 && failures.every(row => row.duration === 0 && (mutant === 'nao-finito' ? !finite(row) : row.returned > 2 && (!expected || row.history === expected))), 'mutante precisa reprovar especificamente retorno2cm/finito no histórico esperado');
   console.log(`MUTANTE ${mutant} REPROVADO: ${failures.length}/${rows.length}, retorno máximo${max.toFixed(2)}cm; timers zerados`);
 } else {
   assert.deepEqual(failures, [], 'retorno2cm em todos os históricos pareados');
-  console.log(`RECARGA PAREADA VERDE: ${rows.length} casos, retorno máximo${max.toFixed(2)}cm; GLB/AnimationMixer reais, texturas brancas sem render`);
+  assert.deepEqual(clipesErrados, [], `clipe de recarga errado para o tipo de arma: ${clipesErrados.map(c => `${c.id}/${c.weapon}: ${c.upper} (esperado ${clipeEsperado(c)})`).join(', ')}`);
+  assert.ok(umaMaoComClipe > 0, 'reload_pistol tem de ser exercitado (arma de uma mão)');
+  console.log(`RECARGA PAREADA VERDE: ${rows.length} casos de resíduo + ${clipes.length} de clipe (${umaMaoComClipe} de uma mão), retorno máximo${max.toFixed(2)}cm; GLB/AnimationMixer reais, texturas brancas sem render`);
 }

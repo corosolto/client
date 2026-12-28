@@ -586,8 +586,14 @@ quente. O kit sobe e esfria o hemisfério (×1,45, céu `0xc3ccd6`, chão `0x6b6
 Nada na cenografia tem colisão nem raycast. Ela lê a planta pelos colisores do mundo: casas =
 caixas ≥ 2,6 m de lado com base ≤ 1,1 m, nas fileiras `|x|` 7,5–19,5 (um corpo por centro; o
 topo é o maior `maxY` das caixas com o mesmo centro); postes = 0,26 m × 9,4 m. `SOBRADOS`,
-`RAMPAS`, `PASS`, `PALAFITAS`, `VARAIS_AUTORAIS`, `BOCAS` e `SACOS_AUTORAIS` são posições copiadas
+`RAMPAS`, `PALAFITAS`, `VARAIS_AUTORAIS`, `BOCAS` e `SACOS_AUTORAIS` são posições copiadas
 de `map_corrego.js`: se a planta mudar, mudam junto.
+
+`PASS` **não** é cópia: a travessia alta é a fonte única em `map_corrego.js` (que a desenha) e a
+cenografia a importa (`import { PASS } from './map_corrego.js'`), para que a folga dos cabos seja
+medida contra o tabuleiro de verdade. Antes era um número digitado nos dois lados (review do
+Palhaço Mal no PR #1578): a planta subia, a régua ficava, e o cabo que batia no tabuleiro
+continuava passando sem nenhum teste reclamar. Régua: `tools/eval/hd-cenografia-falhas-check.mjs`.
 
 O que entra: fios, luminária e nó de fiação nos postes do mapa; postes de concreto com feixe de
 cabos na rua do spawn oeste; cano, relógio e gato nas fachadas; caixa d'água azul sobre tijolo e
@@ -621,7 +627,8 @@ atualizado em `onBeforeRender` sem alocar, porque a escada de qualidade muda o p
 `materialFerroR26` usa a mesma conta para a barra: piso de 1,5 px de largura, porque a barra de
 16 mm a 15 m media 0,7 px e virava pontilhado que faz moiré sobre os degraus.
 
-Travessia alta: tabuleiro a 5,6 m em `|x|` ≤ 5 e rampas até `|x|` 13,6 (z −12,25…−9,75). Todo
+Travessia alta: tabuleiro a 5,6 m em `|x|` ≤ 5 e rampas até `|x|` 13,6 (z −12,25…−9,75) —
+valores lidos de `PASS` em `map_corrego.js`, não redigitados aqui. Todo
 fio tem de passar ≥ 2,6 m acima (`folgaPass`). `CABO_MIN` = 5,0 m é o piso dos cabos entre postes;
 a folga sobre a travessia (5,6 + 2,6) é garantida por `folgaPass`, que encolhe a barriga até
 passar. Com o piso em 7,7 m a cruzeta baixa (8,24) ficava com cabo reto esticado (pose `parede`);

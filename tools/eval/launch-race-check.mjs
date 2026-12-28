@@ -115,11 +115,11 @@
      quedacega    o `catch` volta a limpar a tela sem perguntar de quem é o lançamento
                                                                      -> LR8
      modalfora    só o `fail` escapa da guarda do `catch`            -> LR8
-     modopreferencia  substitui SÓ a declaração extraída modoEfetivoAtual por leitura
-                      direta da preferência (sem mapa de objetivo)   -> LR9 (caso
+     modopreferencia  o nascimento lê a preferência direta, sem olhar se o mapa é
+                      de objetivo                                    -> LR9 (caso
                       operacao_flavio + preferência ctf)
 
-   Nos sete mutantes a LR3 e a LR7b têm que continuar VERDES: são elas que impedem
+   Nos oito mutantes a LR3 e a LR7b têm que continuar VERDES: são elas que impedem
    "consertar" a corrida desligando o lançamento.
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
@@ -160,9 +160,7 @@ const SRC_QUEDA = regiao('launch-race queda');
    linha `const ... = () =>`, fronteira exata até o fim da linha. Âncora ausente/duplicada
    ou forma que deixou de ser const de linha única = INFRAESTRUTURA: para fechado, nunca
    GREEN e nunca conta como mutante morto. O `let matchMode` NÃO é extraído — os helpers
-   leem o binding do sandbox que os cenários controlam. Mutante causal declarado
-   `modopreferencia`: SÓ a leitura de modoEfetivoAtual vira a preferência direta,
-   perdendo exclusivamente o caso objetivo+ctf da LR9. */
+   leem o binding do sandbox que os cenários controlam. */
 const linhaHelper = (prefixo) => {
   const ini = FONTE.indexOf(prefixo);
   if (ini < 0 || FONTE.indexOf(prefixo, ini + 1) >= 0) throw new Error(`INFRA: âncora de helper ausente ou duplicada (${prefixo})`);
@@ -258,7 +256,11 @@ function banco() {
     Object,
     requestAnimationFrame(fn) { fila.push(fn); return fila.length; },
     hideLoading() { chamadas.hideLoading++; },
-    hdPronto() { chamadas.hdPronto++; return Promise.resolve(); },
+    hdPartida: {
+      pronto() { chamadas.hdPronto++; return Promise.resolve(); },
+      libera() {},
+      descarta() {},
+    },
     testMode: false,
     $: () => ({ value: ' ruben ' }),
     nickEl: { value: 'ruben' },
@@ -275,17 +277,19 @@ function banco() {
     MAPS,
     matchMode: 'rounds',
     game: null,
-    hdCtl: null, hdSegura: false,
     /* o nascimento: `Game` é contado, não simulado — o que a LR7 pergunta é SE ele nasce */
     Game: function Game(opcoes) {
       chamadas.nasceu++;
       this.opcoes = opcoes;
+      this.arena = !!opcoes.arena;
+      this.ctf = !this.arena && !!opcoes.ctf;
       this.start = () => { chamadas.start++; };
       this.dispose = () => { chamadas.dispose++; };
       this._requestLock = () => { chamadas.requestLock++; };
     },
     _lstat: { phase: null },
     renderer: null, textures: null, sfx: null, settings: { bots: 4 }, settingsDaPartida: { bots: 4 }, economia: false,
+    montaHud: () => ({}), camera3p: null, miraLente: null,
     TOUCH: false, makeNetcode: null,
     matchRounds: () => 5, ehMapaJavaporcos: () => false,
     recordMatchStats() {},
@@ -333,12 +337,18 @@ function banco() {
     fonteCauda = fonteCauda.replace(new RegExp(GUARDA_CAUDA.source, 'g'), '');
   }
   if (MUT === 'semguardahd') {
-    fonteCauda = fonteCauda.replace(/\n  if \(lancamentoPerdeu\(meuLancamento\)\) return;(?=\n  await hdPronto\(\);)/, '');
+    fonteCauda = fonteCauda.replace(/\n  if \(lancamentoPerdeu\(meuLancamento\)\) return;(?=\n  await hdPartida\.pronto\(\);)/, '');
   }
   if (MUT === 'sempreload') {
     /* MUTANTE: a guarda do preload some INTEIRA (a da cauda fica) — o Game zumbi nascendo
        depois da desconexão, sem nenhum TypeError para delatar. */
     fonteNasc = fonteNasc.replace(GUARDA_CAUDA, '');
+  }
+  if (MUT === 'modopreferencia') {
+    /* MUTANTE: o mapa de objetivo deixa de mandar e a partida nasce com a preferência. */
+    const antes = fonteNasc;
+    fonteNasc = fonteNasc.replace(/(\n\s*ctf: )MAPS\[.*?\]\.objectiveMode \? false : /, '$1');
+    if (fonteNasc === antes) throw new Error('INFRA: modopreferencia não aplicou');
   }
   if (MUT === 'guardafalsa') {
     /* MUTANTE DE CEGUEIRA DA PRÓPRIA RÉGUA: mantém o TOKEN da guarda e mata o efeito dela.
@@ -374,9 +384,10 @@ function banco() {
     estado: sandbox,
     /* O lançamento inteiro visto da cauda: nasce o nº, nasce o Game, e `entre` roda no meio
        dos dois quadros — o instante exato em que a saída, a queda ou a remontagem chegam. */
-    async lancar(entre) {
+    async lancar(entre, nascida = novoGame('partida')) {
       const n = sandbox.novoLancamento();
-      sandbox.game = novoGame('partida');
+      sandbox.mapaLancamento = sandbox.currentMap;   // captura do topo de _startGame
+      sandbox.game = nascida;
       sandbox.__game = sandbox.game;
       let erro = null;
       const p = sandbox.__cauda(n, 'E', 'ruben').catch((e) => { erro = e; });
@@ -539,7 +550,7 @@ function banco() {
       const n = b.estado.novoLancamento();
       b.estado.__nascimento(n, null, 'ruben', 'E', 'E', 'B', 4, { allyDefs: [], enemyDefs: [] }, []);
       const ctfNasc = b.estado.game && b.estado.game.opcoes ? b.estado.game.opcoes.ctf : undefined;
-      const erro = await b.lancar(null);
+      const erro = await b.lancar(null, b.estado.game);
       if (erro) throw erro;
       const ev = b.eventos.find((e) => e.name === 'game_start');
       tracos.push(`${c.mapa}/${c.pref} → mode ${ev ? ev.data.mode : 'sem game_start'} ctf ${ctfNasc} (esperado ${c.esperado}/${c.ctf}) pref após ${b.estado.matchMode}`);

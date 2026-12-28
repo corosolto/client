@@ -24,6 +24,7 @@
              | contexto-novo | csha-livre
    ============================================================================ */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const MUTANTES = ['mp-sem-telemetria', 'sem-trava', 'sem-inicio', 'inicio-na-troca', 'contexto-novo', 'csha-livre', 'consent-guard-removed'];
@@ -34,10 +35,10 @@ const muta = (fonte, de, para) => {
   return novo;
 };
 
-let main = readFileSync('public/js/main.js', 'utf8');
+let main = codigoDaPagina();
 let net = readFileSync('public/js/net.js', 'utf8');
 const astro = readFileSync('src/pages/index.astro', 'utf8');
-if (mut === 'mp-sem-telemetria') main = muta(main, "function mpSair() {\n  try { if (game) { sendTelemetry(); sendMatchEvent('quit'); } }", "function mpSair() {\n  try { if (game) { sendMatchEvent('quit'); } }");
+if (mut === 'mp-sem-telemetria') main = muta(main, "function mpSair() {\n  try { if (app.game) { sendTelemetry(); sendMatchEvent('quit'); } }", "function mpSair() {\n  try { if (app.game) { sendMatchEvent('quit'); } }");
 if (mut === 'sem-trava') main = muta(main, '  telemetrySent = true;   // uma partida', '  // uma partida');
 if (mut === 'sem-inicio') main = muta(main, '  if (!continuaPartida) sendGameStarted();\n', '');
 if (mut === 'inicio-na-troca') main = muta(main, '  if (!continuaPartida) sendGameStarted();', '  sendGameStarted();');

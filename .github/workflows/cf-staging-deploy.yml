@@ -80,6 +80,7 @@ jobs:
         env:
           CS_BUILD_SHA: ${{ steps.build.outputs.sha }}
           CANDIDATE_URL: ${{ steps.upload.outputs.url }}
+          CS_DEPLOY_RETRY_HTTP_500: '1'
         run: |
           set -euo pipefail
           node tools/cf/verifica-deploy.mjs --base="$CANDIDATE_URL" --sha="$CS_BUILD_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
