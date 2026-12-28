@@ -334,7 +334,7 @@ function _flushMarcos() {
   }
 }
 // Convite de login (login-prompt.js) no mesmo pipeline do funil; o consentimento é conferido lá.
-function _loginPromptTrack(step, data) {
+function conviteDeLogin(step, data) {
   if (!analyticsAllowed()) return;
   if (jogo.testMode) return;
   sendJsonKeepalive('/api/funnel', { step, ..._clientSessionContext(), ...data });
@@ -403,5 +403,5 @@ export const medicao = {
   },
   entrouNaSala: (sala) => contagem.entrouNoMp(sala),
   quadrosDeTreino: sendTrainingFrames,
-  conviteDeLogin: _loginPromptTrack,
 };
+export { conviteDeLogin };

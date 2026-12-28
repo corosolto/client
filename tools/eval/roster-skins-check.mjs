@@ -130,7 +130,7 @@ function renderRoster(fonte, currentChar, equipada) {
   const contexto = { document: { createElement: element }, $, CHARACTERS: chars, currentChar, currentTeam: 'E',
     hubRosterLado: 'E', hubRosterCat: null, hubRosterRender: null, settings: { pinnedChars: [], allyBots: 0, enemyBots: 0 },
     personagemTravado: (def) => def.id === 'travado', nivelDoPersonagem: () => 1, podeNoLado: () => true,
-    ladoValido: () => 'E', ladosDe: () => ['E'], tretaSkinsDoArmario: () => equipada ? [{ character: 'livre', equipped: true, name: 'Skin', poster: '' }] : [],
+    ladoValido: () => 'E', ladosDe: () => ['E'], host: { loja: { armario: () => equipada ? [{ character: 'livre', equipped: true, name: 'Skin', poster: '' }] : [] } },
     factionDefinition: () => ({ crest: '' }), urlDoBrasao: () => '', tr: (x) => x, frase: () => '', FACTION_NAME: { E: 'E', B: 'B' },
     PALETA: { E: { base: '' }, B: { base: '' } }, ICONE_CADEADO_PASSE: '',
   };
@@ -141,18 +141,18 @@ function renderRoster(fonte, currentChar, equipada) {
 }
 
 caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de skin, desequipar no personagem base', () => {
-  const importa = fonteMain.split('\n').find((l) => l.includes("from './treta-store.js'"));
-  for (const nome of ['tretaSkinsDoArmario', 'equiparTretaSkin', 'desequiparTretaSkin']) {
-    assert.ok(importa.includes(nome), `main.js não importa ${nome} da loja`);
+  const fonteLojaDoSite = read('public/js/host-loja.js');
+  for (const ligacao of ['armario: tretaSkinsDoArmario,', 'equipar: equiparTretaSkin,', 'desequipar: desequiparTretaSkin,']) {
+    assert.ok(fonteLojaDoSite.includes(ligacao), `host-loja.js não liga ${ligacao}`);
   }
   const inicio = fonteMain.indexOf('function openHubRoster(');
   const fim = fonteMain.indexOf('\nlet currentEnemyFaction', inicio);
   assert.ok(inicio >= 0 && fim > inicio, 'openHubRoster não encontrado no main.js');
   const roster = fonteMain.slice(inicio, fim);
-  assert.ok(/const armario = tretaSkinsDoArmario\(\);/.test(roster), 'openHubRoster não lê o armário');
+  assert.ok(/const armario = host\.loja\.armario\(\);/.test(roster), 'openHubRoster não lê o armário');
   assert.ok(/hub-roster-cell hub-roster-cell--skin/.test(roster), 'não há célula de skin na grade');
-  assert.ok(/skinButton\.onclick = async \(\) => \{[\s\S]{0,200}?equiparTretaSkin\(skin\.id\)/.test(roster), 'clique da skin não equipa a skin');
-  assert.ok(/if \(equipadaAgora && !await desequiparTretaSkin\(\)\) throw new Error/.test(roster), 'clique do personagem base não desequipa a skin equipada');
+  assert.ok(/skinButton\.onclick = async \(\) => \{[\s\S]{0,200}?host\.loja\.equipar\(skin\.id\)/.test(roster), 'clique da skin não equipa a skin');
+  assert.ok(/if \(equipadaAgora && !await host\.loja\.desequipar\(\)\) throw new Error/.test(roster), 'clique do personagem base não desequipa a skin equipada');
   const base = renderRoster(fonteMain, 'livre', false);
   assert.equal(base.find((c) => c.nome === 'Livre').pressed, 'true', 'card base livre não está selecionado');
   assert.equal(base.find((c) => c.nome === 'Travado').pressed, 'false', 'card travado selecionado');
@@ -189,10 +189,11 @@ caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de
   const start=fonteMain.indexOf('function refreshMenuEquipment()');
   const end=fonteMain.indexOf('let hubMapReturnQuick',start);
   assert.ok(start>=0 && end>start,'handler de equipamento ausente');
-  const registration=fonteMain.split('\n').find(line=>line.trimStart().startsWith("document.addEventListener('cs-treta-inventory-change',"));
+  const registration=fonteLojaDoSite.split('\n').find(line=>line.trimStart().startsWith("document.addEventListener('cs-treta-inventory-change',"));
+  assert.ok(/host\.loja\.iniciar\(\{[\s\S]*?aoMudar: refreshMenuEquipment,\n  \}\);/.test(fonteMain),'a loja não recebe o redesenho do menu');
   assert.ok(registration,'evento de equipamento sem inscrição');
   const modal={hidden:false},events=new EventTarget();let renders=0;
-  vm.runInNewContext(fonteMain.slice(start,end)+'\n'+registration,{
+  vm.runInNewContext(fonteMain.slice(start,end)+'\nconst aoMudar=refreshMenuEquipment;\n'+registration,{
     document:events,$:id=>id==='hub-roster-modal'?modal:null,selChar:null,
     syncHomeCharacter:()=>{},hubRosterRender:()=>{renders++;},
   });

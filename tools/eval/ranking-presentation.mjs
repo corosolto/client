@@ -22,7 +22,7 @@ const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textConten
 const tree=n=>[n,...n.children?.flatMap(tree)||[]];
 let source=readFileSync(new URL('public/js/community.js',root),'utf8');
 if(mutant==='no-week-tab'){const changed=source.replace("'week','SEMANAL'","'week','ABA_AUSENTE'");assert.notEqual(changed,source,'weekly mutation did not apply');source=changed;}
-const mainSource=readFileSync(new URL('public/js/main.js',root),'utf8');
+const mainSource=readFileSync(new URL('public/js/host-ranking-tela.js',root),'utf8');
 const importsRanking=source=>/^import\s*\{[^}]*\brankingTable\b[^}]*\}\s*from\s*['"]\.\/ranking-player\.js['"]/m.test(source);
 if(mutant==='no-import')assert(!importsRanking(source.replace(/^import[^\n]*ranking-player[^\n]*\n/m,'')),'import mutation did not apply');
 const body=source.slice(source.indexOf('  async function showRanking(version)'),source.indexOf('  const openTretaQuests',source.indexOf('  async function showRanking(version)')));
@@ -75,9 +75,9 @@ try {
  console.log('PASS weekly tab: API period, selected state, pagination reset, server dates');
  console.log('PASS social renderer: photo, canonical profile, safe socials, both teams');
  const main=mainSource;
- const globalBody=main.slice(main.indexOf('async function renderGlobal(nick)'),main.indexOf('\n}',main.indexOf('async function renderGlobal(nick)'))+2);
+ const globalBody=main.slice(main.indexOf('async function mostraRanking(box, { nick })'),main.indexOf('\n}',main.indexOf('async function mostraRanking(box, { nick })'))+2);
  const box=new Element('div');
- await vm.runInNewContext(`${globalBody}\nrenderGlobal('test')`,{...helpers,document,$:()=>box,api:async()=>({players:[player]})});
+ await vm.runInNewContext(`${globalBody}\nmostraRanking(box, { nick: 'test' })`,{...helpers,document,box,api:async()=>({players:[player]})});
  const homeNodes=tree(box);
  assert(homeNodes.some(n=>n.tag==='img'),'home ranking has no player photo');
  assert(homeNodes.some(n=>n.tag==='a' && n.href==='/u/ruben'),'home ranking has no canonical player link');

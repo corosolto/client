@@ -127,7 +127,7 @@ test('scenario boot does not persist a character choice', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   assert.match(source, /if \(\(typeof cenario === 'undefined' \|\| !cenario\) && !routeCharacterId && !rememberedDef\)/);
-  assert.match(source, /if\(typeof cenario==='undefined'\|\|!cenario\)\{localStorage.setItem\('csbr-home-character',currentChar\);localStorage.setItem\('csbr-home-side',currentTeam\);\}/);
+  assert.match(source, /if \(!cenario\) \{\s+localStorage\.setItem\('csbr-home-character', currentChar\);\s+localStorage\.setItem\('csbr-home-side', currentTeam\);\s+\}/);
 });
 
 test('scenario roster uses match settings and pause camera uses selection', async () => {

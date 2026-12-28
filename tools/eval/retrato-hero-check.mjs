@@ -74,7 +74,7 @@ let main = null;
 if (ini < 0 || fim < ini) falhas.push('RH4 fatia portraitUrl…pvVidToken não achada no main.js — régua cega');
 else {
   main = new vm.Script(`${fonteMain.slice(ini, fim)}\n({portraitUrl,portraitFallbackUrl})`).runInNewContext({
-    VERSION: 'regua', tretaSkinPresentation: () => null, retratoFontes: retratos.retratoFontes,
+    VERSION: 'regua', host: { loja: { apresentaSkin: () => null } }, retratoFontes: retratos.retratoFontes,
   });
 }
 const semHero = ids.filter((id) => !existsSync(join(PUB, 'img/chars-hero', `${id}.webp`)));
