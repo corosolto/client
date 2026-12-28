@@ -60,6 +60,7 @@ eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:camadas
 eval:host
+eval:host:browser
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida

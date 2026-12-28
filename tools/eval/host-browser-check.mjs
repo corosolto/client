@@ -1,0 +1,177 @@
+/* HB1–HB6 — o jogo no navegador, com o host do site e sem host nenhum (docs/adr/0010-host.md).
+     HB1 site: `/` e uma rota do hub abrem com o host do site e um único endereço de host.js
+     HB2 sem host, com /api/* e terceiros bloqueados, a partida solo abre, joga, termina e mostra o
+         resultado, sem erro de página e sem pedir rota fora de TOLERADAS
+     HB3 host-site.js que não baixa: a partida abre do mesmo jeito, sem medição
+     HB4 recusa de privacidade: a partida inteira não manda nada por navegador
+     HB5 a lista offline do service worker leva os quatro módulos do host
+     HB6 permitida, a partida manda os passos de início e fim na ordem
+   Mutantes: --mutante=fetch-direto (HB2) | sem-host (HB1) | sem-consentimento (HB4)
+   Outros: --so=HB2,HB3   --base=<url>   --grava=<arquivo> (eventos da partida, para comparar versões) */
+import { readFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { chromium } from 'playwright';
+import { subirServe } from './lib/serve-eval.mjs';
+import { portaInterna } from './lib/porta-interna.mjs';
+
+const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
+const mut = arg('mutante');
+if (mut && !['fetch-direto', 'sem-host', 'sem-consentimento'].includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
+const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'sem-host': ['HB1'], 'sem-consentimento': ['HB4'] })[mut] || null;
+const GRAVA = arg('grava');
+
+/* Rotas que módulos `online` ainda importados pelo main.js pedem mesmo sem host. Só encolhe, a cada fatia. */
+const TOLERADAS = new Set(['map-plays', 'passe', 'social', 'social-auth', 'treta']);
+const ANONIMAS = new Set(['telemetry', 'match', 'funnel', 'perf', 'pick', 'acquisition', 'presence', 'train-frames']);
+const LINHA_HOST = /<script type="module" src="\/js\/host-site\.js[^>]*><\/script>/;
+const LINHA_CONTAGEM = /<script type="module" async src="\/js\/contagem\.js[^>]*><\/script>/;   // contador da página do site, fora do jogo
+
+const falhas = [];
+const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); console.log(`  ${ok ? 'ok  ' : 'FALHA'} ${id} ${msg}`); };
+const porta = arg('base') ? 0 : await portaInterna();
+const base = arg('base') || `http://127.0.0.1:${porta}`;
+const servidor = porta ? await subirServe(porta, { url: `${base}/` }) : null;
+let navegador;
+
+const troca = (texto, de, para) => {
+  const novo = texto.replace(de, para);
+  if (novo === texto) throw new Error(`fixture não aplicou: ${String(de).slice(0, 60)}`);
+  return novo;
+};
+
+async function mundo({ comHost = true, hostCai = false, bloqueia = false, consentido = true, mexeMain = (s) => s, mexeMedicao = null } = {}) {
+  const contexto = await navegador.newContext({ viewport: { width: 1200, height: 800 } });
+  await contexto.addInitScript((ok) => {
+    localStorage.setItem('cs_lang', 'pt');
+    localStorage.setItem('cs_privacy_v2', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: ok, updatedAt: new Date(0).toISOString() }));
+    if (!localStorage.getItem('awpbr_settings')) localStorage.setItem('awpbr_settings', JSON.stringify({ map: 'piscina_treta', mapPinned: true, rounds: 1, bots: 1, allyBots: 0, enemyBots: 1, quality: 'low', vol: 0 }));
+  }, consentido);
+  const pedidos = [], erros = [], js = [];
+  await contexto.route('**/*', async (rota) => {
+    const pedido = rota.request(), url = new URL(pedido.url());
+    const nossa = url.origin === base;
+    if (url.pathname.startsWith('/api/')) {
+      let corpo = null;
+      try { corpo = JSON.parse(pedido.postData() || 'null'); } catch { corpo = pedido.postData(); }
+      pedidos.push({ rota: url.pathname.slice(5), corpo });
+      return bloqueia ? rota.abort() : rota.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"ok":true,"stored":true}' });
+    }
+    if (url.protocol.startsWith('http') && !nossa) { pedidos.push({ rota: `terceiro:${url.host}`, corpo: null }); return rota.abort(); }
+    if (url.pathname.startsWith('/js/')) js.push(url.pathname + url.search);
+    if (hostCai && url.pathname === '/js/host-site.js') return rota.abort();
+    if (pedido.resourceType() === 'document' && !comHost) {
+      const r = await rota.fetch();
+      return rota.fulfill({ response: r, body: troca(troca(await r.text(), LINHA_HOST, ''), LINHA_CONTAGEM, '') });
+    }
+    if (url.pathname === '/js/main.js') {
+      const r = await rota.fetch();
+      // `?auto` abre a partida sem clicar no menu; aqui ele vale fora da sessão de teste, que não mede nada.
+      return rota.fulfill({ response: r, body: mexeMain(troca(await r.text(), "testMode && params.get('auto')", "params.get('auto')")) });
+    }
+    if (mexeMedicao && url.pathname === '/js/host-medicao.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: mexeMedicao(await r.text()) }); }
+    return rota.continue();
+  });
+  const pagina = await contexto.newPage();
+  pagina.on('pageerror', (e) => erros.push(e.message.split('\n')[0]));
+  return { contexto, pagina, pedidos, erros, js, rotas: () => [...new Set(pedidos.map((p) => p.rota))].sort() };
+}
+const vivo = (m) => m.pagina.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 90_000 });
+const nomeDoHost = (m) => m.pagina.evaluate(async () => (await import('/js/host.js')).host.nome);
+async function jogaAteOFim(m) {
+  await vivo(m);
+  const antes = await m.pagina.evaluate(() => ({ t: window.__game.time, x: window.__game.player.pos.x, z: window.__game.player.pos.z }));
+  await m.pagina.keyboard.down('KeyW'); await m.pagina.waitForTimeout(1200); await m.pagina.keyboard.up('KeyW');
+  const depois = await m.pagina.evaluate(() => ({ t: window.__game.time, x: window.__game.player.pos.x, z: window.__game.player.pos.z }));
+  await m.pagina.evaluate(() => { window.__game.timeLeft = 0; });   // o relógio da rodada zera; o resto é o jogo
+  await m.pagina.waitForFunction(() => !document.getElementById('match-end').classList.contains('hidden'), null, { timeout: 40_000 });
+  return { andou: Math.hypot(depois.x - antes.x, depois.z - antes.z), correu: depois.t - antes.t,
+    titulo: await m.pagina.evaluate(() => document.getElementById('match-title').textContent) };
+}
+
+const casos = {
+  async HB1() {
+    for (const rota of ['/', '/jogar/multiplayer']) {
+      const m = await mundo({ comHost: mut !== 'sem-host' });
+      await m.pagina.goto(base + rota, { waitUntil: 'domcontentloaded' });
+      await m.pagina.waitForFunction(() => window.__CS_MAIN_READY__ === true, null, { timeout: 60_000 });
+      const nome = await nomeDoHost(m);
+      const enderecos = [...new Set(m.js.filter((u) => u.startsWith('/js/host.js')))];
+      cobra('HB1', nome === 'site' && enderecos.length === 1 && m.erros.length === 0, `${rota} abre com o host "${nome}", ${enderecos.length} endereço de host.js, ${m.erros.length} erro(s) ${m.erros.join(' | ')}`);
+      if (rota === '/') {
+        const sw = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
+        const ctx = vm.createContext({ self: { location: new URL(`${base}/sw.js?v=teste`), addEventListener() {} }, URL, Set, Promise, caches: {}, fetch() {} });
+        vm.runInContext(`${sw}\nthis.shellResources = shellResources;`, ctx);
+        const offline = [...ctx.shellResources(await (await fetch(base)).text())].map((u) => new URL(u).pathname + new URL(u).search);
+        for (const nomeJs of ['host.js', 'host-site.js', 'host-medicao.js', 'host-api.js']) {
+          const guardados = [...new Set(offline.filter((u) => u.startsWith(`/js/${nomeJs}?`)))], pedido = m.js.find((u) => u.startsWith(`/js/${nomeJs}`));
+          cobra('HB5', guardados.length === 1 && guardados[0] === pedido, `offline guarda ${nomeJs} no endereço que a página pede (${guardados.length} endereço)`);
+        }
+      }
+      await m.contexto.close();
+    }
+  },
+  async HB2() {
+    const m = await mundo({ comHost: false, bloqueia: true,
+      mexeMain: (s) => (mut === 'fetch-direto' ? troca(s, "host.medicao.contou('game_loaded');", "host.medicao.contou('game_loaded'); fetch('/api/telemetry', { method: 'POST', body: '{}' }).catch(() => {});") : s) });
+    await m.pagina.goto(`${base}/?auto=E,`, { waitUntil: 'domcontentloaded' });
+    const fim = await jogaAteOFim(m);
+    if (arg('foto')) await m.pagina.screenshot({ path: arg('foto') });
+    cobra('HB2', await nomeDoHost(m) === 'vazio', 'a página sem a linha do host roda com o host vazio');
+    cobra('HB2', fim.correu > 0.5 && fim.andou > 0.3 && /VITÓRIA|DERROTA|EMPATE/.test(fim.titulo), `partida solo sem host: andou ${fim.andou.toFixed(1)} m em ${fim.correu.toFixed(1)} s e mostrou "${fim.titulo}"`);
+    cobra('HB2', m.erros.length === 0, `erros de página: ${m.erros.length} ${m.erros.join(' | ')}`);
+    const fora = m.rotas().filter((r) => !TOLERADAS.has(r));
+    cobra('HB2', fora.length === 0, `rotas pedidas fora da lista: ${fora.join(', ') || 'nenhuma'}; toleradas pedidas: ${m.rotas().filter((r) => TOLERADAS.has(r)).join(', ') || 'nenhuma'}`);
+    await m.contexto.close();
+  },
+  async HB3() {
+    const m = await mundo({ hostCai: true });
+    await m.pagina.goto(`${base}/?auto=E,`, { waitUntil: 'domcontentloaded' });
+    await vivo(m);
+    const medidas = m.rotas().filter((r) => ANONIMAS.has(r));
+    cobra('HB3', await nomeDoHost(m) === 'vazio' && m.erros.length === 0 && medidas.length === 0, `host-site.js fora do ar: partida abriu, ${m.erros.length} erro(s), medição ${medidas.join(', ') || 'nenhuma'}`);
+    await m.contexto.close();
+  },
+  async HB4() {
+    const m = await mundo({ consentido: false, mexeMedicao: mut === 'sem-consentimento' ? (s) => s.replaceAll('if (!analyticsAllowed()) return;', '') : null });
+    await m.pagina.goto(`${base}/?auto=E,`, { waitUntil: 'domcontentloaded' });
+    await jogaAteOFim(m);
+    const medidas = m.rotas().filter((r) => ANONIMAS.has(r));
+    cobra('HB4', await nomeDoHost(m) === 'site' && medidas.length === 0, `recusa vale para a partida inteira: medição por navegador ${medidas.join(', ') || 'nenhuma'}`);
+    await m.contexto.close();
+  },
+  async HB6() {
+    const m = await mundo();
+    await m.pagina.goto(`${base}/?auto=E,&utm_source=regua`, { waitUntil: 'domcontentloaded' });
+    await jogaAteOFim(m);
+    if (GRAVA) {   // segunda partida, abandonada: cobre revanche e saída
+      await m.pagina.evaluate(() => document.getElementById('btn-again').click());
+      await m.pagina.waitForFunction(() => window.__game?.state === 'live' && window.__game.time < 60, null, { timeout: 90_000 });
+      await m.pagina.waitForTimeout(6000);
+      for (let i = 0; i < 2; i++) { await m.pagina.evaluate(() => document.getElementById('btn-quit').click()); await m.pagina.waitForTimeout(900); }
+    }
+    await m.pagina.goto('about:blank');
+    const passos = m.pedidos.flatMap(({ rota, corpo }) => (rota === 'funnel' ? [corpo.step] : rota === 'telemetry' ? [corpo.event] : rota === 'match' ? [`match:${corpo.result}`] : []));
+    const quer = ['match_start', 'game_started', 'match_end'];
+    const ordem = quer.map((p) => passos.indexOf(p));
+    cobra('HB6', ordem.every((p, i) => p >= 0 && (!i || p > ordem[i - 1])) && passos.includes('land') && passos.some((p) => /^match:(won|lost)$/.test(p)), `passos enviados: ${passos.join(' › ')}`);
+    if (GRAVA) writeFileSync(GRAVA, JSON.stringify(m.pedidos, null, 1));
+    await m.contexto.close();
+  },
+};
+
+try {
+  navegador = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined,
+    args: [process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--disable-blink-features=AutomationControlled'] });
+  for (const [id, roda] of Object.entries(casos)) {
+    if (SO && !SO.includes(id)) continue;
+    const t0 = Date.now();
+    try { await roda(); } catch (e) {
+      const onde = await navegador.contexts().at(-1)?.pages()[0]?.evaluate(() => { const g = window.__game; return g ? JSON.stringify({ estado: g.state, rodada: g.roundNum, de: g.roundsMax, ctf: !!g.ctf, pausa: g.paused, t: Math.round(g.time), falta: Math.round(g.timeLeft) }) : document.getElementById('load-title')?.textContent; }).catch(() => '?');
+      cobra(id, false, `não terminou: ${e.message.split('\n')[0]} (${onde})`);
+      await navegador.contexts().at(-1)?.close();
+    }
+    console.log(`       ${id} ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  }
+} finally { await navegador?.close(); servidor?.kill(); }
+console.log(falhas.length ? `REPROVADO (${falhas.length})` : 'APROVADO');
+process.exit(falhas.length ? 1 : 0);
