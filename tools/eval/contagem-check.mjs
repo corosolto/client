@@ -7,17 +7,19 @@
  *   · nenhum id, cookie ou storage; fetch keepalive com credentials 'omit'; falha não repete;
  *   · o main.js chama a contagem fora dos gates de consentimento, e esses gates continuam lá.
  * Mutantes (cada um tem de ficar VERMELHO): --mutante=manda-id | duracao-exata |
- *   partidas-exatas | com-cookie | usa-storage | retenta | sem-gate-telemetria | sem-gate-funil
+ *   partidas-exatas | com-cookie | usa-storage | retenta | sem-gate-telemetria | sem-gate-funil |
+ *   contou-mudo | contou-com-gate
  * Uso: node tools/eval/contagem-check.mjs [--mutante=<nome>] */
 import { readFileSync } from 'node:fs';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { hostEmNode } from './lib/host-em-node.mjs';
 
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const cli = process.argv.slice(2);
 if (cli.length > 1 || cli.some((a) => a !== '--prova-main' && !/^--mutante=[a-z-]+$/.test(a))) {
   console.error('argumento desconhecido ou combinação inválida'); process.exit(2);
 }
-const MUTANTES = ['manda-id', 'duracao-exata', 'partidas-exatas', 'com-cookie', 'usa-storage', 'retenta', 'sem-gate-telemetria', 'sem-gate-funil', 'modo-preferido', 'repete-continuacao', 'mp-como-sp'];
+const MUTANTES = ['manda-id', 'duracao-exata', 'partidas-exatas', 'com-cookie', 'usa-storage', 'retenta', 'sem-gate-telemetria', 'sem-gate-funil', 'modo-preferido', 'repete-continuacao', 'mp-como-sp', 'contou-mudo', 'contou-com-gate'];
 if (mut && !MUTANTES.includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 
 const ler = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -57,6 +59,10 @@ if (mut === 'mp-como-sp') {
   main = trocaUnica(main, "continua: continuaPartida, online: !!sessao,", "continua: continuaPartida, online: false,");
   console.log('CT9_MUTACAO_APLICADA:mp-como-sp');
 }
+let medicao = ler('public/js/host-medicao.js');
+const REPASSE = 'contou: (evento) => contagem.evento(evento),';
+if (mut === 'contou-mudo') medicao = trocaUnica(medicao, REPASSE, 'contou: () => {},');
+if (mut === 'contou-com-gate') medicao = trocaUnica(medicao, REPASSE, 'contou: (evento) => { if (analyticsAllowed()) contagem.evento(evento); },');
 
 /* --prova-main: mata a prova executável do CT9 em filhos do MESMO arquivo — baseline verde
  * (status 0) e os 3 mutantes vermelhos (status 1, marcador aplicado, só a própria cláusula).
@@ -245,6 +251,14 @@ async function mundo({ webdriver = false, search = '', fetchFalha = false, agora
   cobra(/^import \{ contagem \} from '\.\/contagem\.js';/m.test(main), 'CT9 host-medicao.js não importa a contagem');
   cobra(/window\.__CS_MAIN_READY__ = true;\nwindow\.__gameLaunch\?\.ready\('boot'\);\nhost\.medicao\.contou\('game_loaded'\);/.test(main), 'CT9 game_loaded não sai no boot pronto');
   cobra(/ready\('entrada'\);\n\s+host\.medicao\.contou\('splash_enter'\);/.test(main), 'CT9 splash_enter não sai ao sair da splash');
+  for (const consentido of [true, false]) {   // o repasse real, do host até a rede: a contagem não depende do consentimento
+    const m = await hostEmNode({ consentido, fontes: { 'contagem.js': fonte, 'host-medicao.js': medicao } });
+    for (const evento of ['game_loaded', 'splash_enter']) {
+      m.host.medicao.contou(evento); m.host.medicao.contou(evento);
+      const saiu = m.chamadas.filter((c) => c.rota === 'count' && c.corpo.event === evento).length;
+      cobra(saiu === 1, `CT9 host.medicao.contou('${evento}') chegou ${saiu}x em /api/count (esperado 1, consentimento ${consentido})`);
+    }
+  }
   /* match_start: prova EXECUTÁVEL do bloco REAL — extrai _startGame (âncora: async function
      até } na coluna 0), a ÚNICA chamada host.medicao.partidaComecou(...), a linha do host-medicao.js que conta e os
      helpers de uma linha modoObjetivoAtual/modoEfetivoAtual, e roda esse código em cenários
