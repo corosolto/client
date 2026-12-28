@@ -26,6 +26,8 @@ const chromium = pw.chromium || pw.default?.chromium;
 const software = process.env.LOBBY_RENDER === 'software';
 // Sem placa a página demora mais: JOGAR levou 37 s no Mac com a máquina carregada, e o teto fica em 240 s.
 const espera = (ms) => ms * (software ? 2 : 1);
+// O mutante só precisa de uma tela com a coluna da direita e de uma baixa: a primeira e a última.
+const telasDe = (mutante) => (mutante ? [TELAS[0], TELAS.at(-1)] : TELAS);
 const recordGpu = (probe) => {
   if (!process.env.LOBBY_GPU_RECEIPT) return;
   const path = process.env.LOBBY_GPU_RECEIPT;
@@ -118,7 +120,7 @@ async function abrirCard(page, toque) {
 /* A · 6 telas: posição, história, saída e as colunas. */
 async function telas(mutante, cap) {
   const e1 = [], e2 = [], e3 = [], e6 = [];
-  await Promise.all(TELAS.map(async ([w, h, toque]) => {
+  await Promise.all(telasDe(mutante).map(async ([w, h, toque]) => {
     const tag = `${w}x${h}`;
     const { page, ctx } = await lobby({ w, h, toque, mutante });
     if (cap) await page.screenshot({ path: `${OUT}/lobby-${tag}.png` });
