@@ -142,6 +142,7 @@
         "procedural-urban-apparel.js",
         "procedural-urban-rigid.js",
         "qualidade-adaptativa.js",
+        "hd_kit.js",
         "relevo.js",
         "luz-direta.js",
         "springs.js",
@@ -188,7 +189,10 @@
         "graffiti_ownership.js",
         "graffiti_pass.js",
         "graffiti_surface.js",
+        "hd_cenografia_corrego.js",
+        "hd_cenografia_lajes.js",
         "hd_cenografia_sertao.js",
+        "hd_detalhes_lajes.js",
         "horizon.js",
         "kit_favela_aberturas.js",
         "kit_favela_bandeira.js",
@@ -244,6 +248,7 @@
         "map_brasilia_hd_vivos.js",
         "map_campomorro.js",
         "map_corrego.js",
+        "map_corrego_hd.js",
         "map_decals.js",
         "map_escadao.js",
         "map_escadao_contour.js",
@@ -434,6 +439,7 @@
         "amazonia_map_preview.js",
         "cenario-link.js",
         "escadao_preview.js",
+        "hd-partida.js",
         "javaporcos_equipe.js",
         "javaporcos_intro.js",
         "javaporcos_novidade.js",
@@ -521,9 +527,6 @@
     ],
     "javaporcos_direcao.js": [
       "página: location"
-    ],
-    "main.js": [
-      "import dinâmico (kitHD[0])"
     ],
     "maps.js": [
       "import dinâmico (`./map_invasao_javaporcos.js?retry=${Date.now()}`)"
