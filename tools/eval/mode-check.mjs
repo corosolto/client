@@ -97,8 +97,8 @@ if (!/^let modoEscolhido = .*$/m.test(INIT)) {
   throw new Error('não achei `let modoEscolhido =` no bloco inicial do main.js');
 }
 const GOTO_MAP = bloco(SRC, 'function gotoMap(');
-const MAP_IDX = (SRC.match(/^let mapIdx = .*$/m) || [])[0];
-if (!MAP_IDX) throw new Error('não achei `let mapIdx =` no main.js');
+const MAP_IDX = (SRC.match(/^mapIdx = .*$/m) || [])[0]?.replace('mapIdx', 'let mapIdx');
+if (!MAP_IDX) throw new Error('não achei `mapIdx =` no código da página');
 // handler do badge de modo: o corpo do addEventListener('click', ...) dentro do bloco `mm`
 const BADGE = (() => {
   const i = SRC.indexOf("if (mm) mm.addEventListener('click'");

@@ -25,6 +25,7 @@
         [--mutante=sem-rotacao|ignora-escolha|salva-link]
    ============================================================================ */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAPS } from './harness.mjs';
@@ -32,7 +33,7 @@ import { MAPS } from './harness.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const MAPSRC = readFileSync(path.join(ROOT, 'public', 'js', 'maps.js'), 'utf8');
-const MAINSRC = readFileSync(path.join(ROOT, 'public', 'js', 'main.js'), 'utf8');
+const MAINSRC = codigoDaPagina();
 
 const mutant = (process.argv.find((arg) => arg.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutant && !['sem-rotacao', 'ignora-escolha', 'salva-link', 'serve-parado'].includes(mutant)) {

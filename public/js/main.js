@@ -1,7 +1,6 @@
 // primeiro import de propósito: o link de cenário perde os outros parâmetros antes de o jogo ler a URL
 import './cenario-link.js';
 import { apresentarJavaporcos } from './javaporcos_intro.js';
-import { sincronizarOpcoesJavaporcos } from './javaporcos_opcoes.js';
 import { equipeJavaporcos } from './javaporcos_equipe.js';
 import { nomeTimeJavaporcos, wallpaperJavaporcos } from './javaporcos_apresentacao.js';
 // Boot, menus, settings, logo, main loop.
@@ -23,7 +22,7 @@ import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCha
 import { preloadFPArms } from './fparms.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';   // fauna do mapa (MAPS[id].ambience)
-import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, resolveMapId, mapaDaSessao, mapasDoMenu, MAPAS_PARADOS, comMapaCarregado, defineSeedHavan } from './maps.js';
+import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, mapaDaSessao, mapasDoMenu, comMapaCarregado, defineSeedHavan } from './maps.js';
 import { PALETA } from './paleta.js';
 import { FACTIONS, faction as factionDefinition } from './factions.js';
 import { urlDoBrasao } from './brasoes_versao.js';
@@ -36,8 +35,8 @@ import { montaHud } from './hud-partida.js';
 import { economiaLigada } from './economia-partida.js';
 import { urlDeSaidaDoCenario } from './cenarios.js';
 import { VERSION } from './version.js';
-import { bindMapPreview, stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
-import { mapPreviewPoster as escadaoMapPreviewPoster, bindMapPreviews, stopMapPreview } from './escadao_preview.js';
+import { stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
+import { mapPreviewPoster as escadaoMapPreviewPoster, stopMapPreview } from './escadao_preview.js';
 const mapPreviewPoster = (id, version) => escadaoMapPreviewPoster(id, `${version}${previewRevision(id)}`);
 import { LANG, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
 import { enableLightBloom } from './bloom.js';
@@ -49,11 +48,12 @@ const FACTION_NAME = { ...Object.fromEntries(FACTIONS.map((f) => [f.id, f.name.t
 import { resolveInspectionScreen } from './screenquery.js';
 import { LoadingCharacterStage } from './loading3d.js';
 import { criaMusicaDoMenu } from './musica-menu.js';
-import { createMapPreview, VIDEO_MAPS } from './map_preview.js';
 /* Multiplayer. O game.js NÃO importa nada disto: o netcode é injetado por aqui
    (`new Game({ mpFactory, net })`), e sem sessão de rede nenhuma linha dele executa. */
 import { resolvePlayerSide, ladoOnline } from './net.js';
 import { makeNetcode } from './netgame.js';
+import { ligaMapasDoMenu, apontaMapa, gotoMap, matchRounds, setMapMode, renderMapScreen, MAP_DESC, WPN_MODE_LABEL } from './mapas-menu.js';
+import { catsDe } from './mapcat.js';
 import { ligaLobbyOnline, abrirMultiplayer, mpSessao, rosterDoServidor, mpEncerrarSessao, escolhaSpAntesDoMp } from './lobby-online.js';
 
 /* ---------------- settings & nickname ---------------- */
@@ -2536,489 +2536,17 @@ async function submitFeedbackFor(prefix) {
   else falha(res?.error === 'rate_limited' ? tr('calma — muitos envios, tenta daqui a pouco') : tr('não deu pra enviar agora, tenta de novo mais tarde'), null);
 }
 $('fb-send').onclick = () => submitFeedbackFor('fb');
-// carrossel de mapas: setas ‹ › trocam o mapa E o fundo 3D do menu + thumbnail real do mapa
-const mapNameEl = $('map-name');
-const mapThumb = $('map-thumb');
-const mapPreviewHost = $('map-preview');
-const mapPreview = mapPreviewHost ? createMapPreview(mapPreviewHost, {
-  id: currentMap, version: VERSION, isActive: () => $('menu-setup').classList.contains('open'),
-}) : null;
-let mapCardPreviews = [];
-if (mapThumb) {
-  mapThumb.decoding = 'async';   // decode fora da thread principal
-  mapThumb.onload = () => { mapThumb.style.opacity = '1'; };
-  mapThumb.onerror = () => { mapThumb.style.opacity = '0'; };   // sem captura ainda → some limpo
-}
-function setMapThumb() {
-  if (!mapThumb) return;
-  mapPreview?.setMap(currentMap);
-  mapThumb.style.opacity = '0';
-  mapThumb.src = mapPreviewPoster(currentMap, VERSION);
-  bindMapPreview(mapThumb.parentElement, currentMap);
-  mapThumb.alt = MAPS[currentMap].name;
-}
-// Badge de modo + pontinhos de posição: o carrossel não dizia onde o jogador estava
-// (quantos mapas existem, qual é este) nem que Havan/Ferro Velho SÃO CTF por natureza.
-// Rótulos dos modos de arma em UM lugar (WPN_MODES lá embaixo é derivado daqui): a
-// ficha do cartaz e o dropdown têm que dizer a mesma coisa com as mesmas palavras.
-const WPN_MODE_LABEL = { all: 'TODAS', pistols: 'SÓ PISTOLAS', knife: 'SÓ FACA', awp: 'SÓ AWP' };
-function matchRounds() {
-  if (ehMapaJavaporcos(currentMap)) return 1;
-  if (!modoObjetivoAtual() && matchMode === 'arena') return 1;
-  // Effective mode owns its own round setting.
-  const modo = modoEfetivoAtual();   // objetivo ativo = rounds (não herda ctfRounds por preferência escondida)
-  const fallback = modo === 'ctf' ? 3 : 5;
-  return sanitizeRounds(modo === 'ctf' ? settings.ctfRounds : settings.rounds) || fallback;
-}
-// Ficha da partida IMPRESSA NO CARTAZ (modo · formato · armas). O dono pediu "maior dimensão
-// pro mapa" com "nome, modo, bots" — então o resumo mora sobre a arte, e não numa coluna
-// de formulário ao lado dela.
-const hubSels = [];
-function syncHubSels() { for (const s of hubSels) s.sync(); }
-function setMapMeta() {
-  sfx.setGameMode(ehMapaJavaporcos(currentMap) ? 'horde' : '');
-  const el = $('map-meta'); if (!el) return;
-  const modo = modoObjetivoAtual() ? resumoObjetivoAtual()
-    : matchMode === 'arena' ? `${tr('VIRA-CASACA')} · ${tr('PARTIDA ÚNICA')}`
-    : frase(matchMode === 'ctf' ? 'ctfMelhorDeN' : 'melhorDeN', matchRounds());
-  el.textContent = ehMapaJavaporcos(currentMap)
-    ? `${modo} · ${equipeJavaporcos(settings).javaporcos.defensores} DEFENSORES (VOCÊ + BOTS) × JAVAPORCOS`
-    : frase('resumoPartida', modo, 1 + settings.allyBots, settings.enemyBots, tr(WPN_MODE_LABEL[settings.wpnMode || 'all'] || 'TODAS'));
-  syncHubSels();
-}
-function setMapMode() {
-  const objetivo = modoObjetivoAtual();
-  const m = $('map-mode');
-  if (m) {
-    m.textContent = objetivo ? rotuloObjetivoAtual() : modeLabel();
-    m.dataset.mode = objetivo || (matchMode === 'arena' ? 'arena' : matchMode);
-    m.disabled = !!objetivo;
-  }
-  const d = $('map-dots');
-  if (d) d.innerHTML = MAPAS_MENU.map((_, i) => `<i class="${i === mapIdx ? 'on' : ''}"></i>`).join('');
-  if (HUB_ENABLED) {
-    $('hub-mode-rounds').setAttribute('aria-pressed', String(!objetivo && matchMode === 'rounds'));
-    $('hub-mode-ctf').setAttribute('aria-pressed', String(!objetivo && matchMode === 'ctf'));
-    $('hub-mode-rounds').disabled = !!objetivo;
-    $('hub-mode-ctf').disabled = !!objetivo;
-    $('hub-mode-rounds').querySelector('small').textContent = objetivo ? rotuloObjetivoAtual() : `MELHOR DE ${settings.rounds || 5}`;
-    $('hub-mode-ctf').querySelector('small').textContent = objetivo ? 'INDISPONÍVEL NESTE MAPA' : `MELHOR DE ${settings.ctfRounds || 3}`;
-    $('hub-rounds-value').textContent = !objetivo && matchMode === 'arena' ? tr('ÚNICA') : String(matchRounds());
-    $('hub-mode-arena').setAttribute('aria-pressed', String(!objetivo && matchMode === 'arena'));
-    $('hub-mode-arena').disabled = !!objetivo;
-    $('hub-rounds').disabled = !!objetivo || matchMode === 'arena';
-  }
-  setMapMeta();
-}
-// O badge percorre os três modos locais. Mapas só definem o padrão inicial; a escolha
-// explícita do jogador continua estável ao trocar de mapa.
-function selectMatchMode(mode, sound = true) {
-  if (modoObjetivoAtual() || !['rounds', 'ctf', 'arena'].includes(mode)) return;
-  matchMode = mode;
-  modoEscolhido = true;
-  setupTitle = mode === 'arena' ? 'VIRA-CASACA' : (mode === 'ctf' ? 'CAPTURE THE FLAG' : 'MATA-MATA');
-  if (sound) ui.click();
-  setMapMode();
-  setSetupStep('match');
-  renderMapScreen();
-}
-{
-  const mm = $('map-mode');
-  if (mm) mm.addEventListener('click', () => {
-    if (modoObjetivoAtual()) return;
-    const modos = ['rounds', 'ctf', 'arena'];
-    selectMatchMode(modos[(modos.indexOf(matchMode) + 1) % modos.length]);
-  });
-}
-if (HUB_ENABLED) {
-  $('hub-mode-rounds').onclick = () => selectMatchMode('rounds');
-  $('hub-mode-ctf').onclick = () => selectMatchMode('ctf');
-  $('hub-mode-arena').onclick = () => selectMatchMode('arena');
-  $('hub-rounds').onclick = () => {
-    /* ciclo pelos ÍMPARES de 1–15 (o "melhor de N" usual); os pares ficam pro select da
-       tela de mapa. Do valor atual, salta pro próximo ímpar MAIOR (valor par vindo do
-       select não volta pro 1 à toa) e fecha a volta em 1. */
-    const atual = matchRounds();
-    const next = [1, 3, 5, 7, 9, 11, 13, 15].find((n) => n > atual) ?? 1;
-    settings[modoEfetivoAtual() === 'ctf' ? 'ctfRounds' : 'rounds'] = next;
-    saveSettings(); ui.click(); setMapMode(); renderMapScreen();
-  };
-}
-let mapIdx = Math.max(0, MAPAS_MENU.indexOf(currentMap));
-function gotoMap(i, updateRoute = true) {
-  mapIdx = (i + MAPAS_MENU.length) % MAPAS_MENU.length;
-  currentMap = resolveMapId(MAPAS_MENU[mapIdx]);
-  settings.map = currentMap; settings.mapPinned = true; saveSettings();   // escolha explícita sai da rotação
-  mapNameEl.textContent = MAPS[currentMap].name;
-  setMapThumb();
-  // Mapas objetivos só substituem o modo efetivo enquanto estão ativos. A escolha explícita
-  // fica preservada para o jogador reencontrá-la ao voltar a um mapa de rounds/CTF.
-  if (!modoObjetivoAtual() && !modoEscolhido) matchMode = MAPS[currentMap].ctfMode ? 'ctf' : 'rounds';
-  setMapMode();
-  void loadMenuBackdrop();
-  renderMapScreen();   // se a tela cheia estiver aberta, ela acompanha o carrossel
-  if (updateRoute) hubNavigate({ map: currentMap });
-}
-function stepMap(dir, ids = MAPAS_MENU) {
-  const pool = ids.length ? ids : MAPAS_MENU;
-  const nextId = pool[(Math.max(0, pool.indexOf(currentMap)) + dir + pool.length) % pool.length];
-  ui.click(); gotoMap(MAPAS_MENU.indexOf(nextId));
-}
-mapNameEl.textContent = MAPS[currentMap].name;
-setMapThumb();
-setMapMode();
-$('map-prev').onclick = () => stepMap(-1);
-$('map-next').onclick = () => stepMap(1);
-[$('map-prev'), $('map-next')].forEach(b => b && (b.onmouseenter = () => ui.hover()));
-
-/* ---------------- map screen (escolha de mapa em tela cheia) ----------------
-   Abre pelo cartaz do mapa no setup. Lê o MESMO estado do carrossel (currentMap/mapIdx) —
-   trocar aqui troca lá, e vice-versa. CONTINUAR segue o fluxo normal (nick → facção). */
-const MAP_DESC = {
-  amazonia: 'Comunidade ribeirinha: palafitas com interiores, janelas de cobertura e travessias sobre o igarapé.',
-  praca_poderes: 'O coração do poder vira arena: rampas do Planalto, espelho d\'água e linhas de tiro longas entre os ministérios.',
-  piscina_treta: 'Salão fechado, eco de tiro e briga de faca no raso. Quem controla a borda controla o round.',
-  loja_h: 'Estacionamento de megastore: corredores de vaga, mezanino de sniper e a estátua te olhando atirar.',
-  ferro_velho: 'Um ferro velho gigantesco onde tudo pode ser arma e toda sombra pode esconder um traira.',
-  quebrada: 'Rua de baile: muros baixos, beco cego e o paredão marcando o compasso do round.',
-  posto_treta: 'Posto de combustível na beira da BR: loja de conveniência, bombas de cobertura e treta no fluorescente.',
-  atacadao_treta: 'Galpão de atacado em guerra: gôndolas apertadas, caixas de cobertura e o estacionamento disputado carrinho por carrinho.',
-  campomorro: 'Campo de várzea cercado pelo morro: oito becos, arquibancada com torcida e galpão do baile.',
-  parque_treta: 'Um parque de diversões em guerra de confete: carrossel no centro, roda-gigante, castelo colorido e três rotas de ataque.',
-  velho_oeste: 'Duelo na cidade empoeirada: saloon, banco, carroças e tumbleweeds cruzando três rotas entre casas de madeira.',
-  distrito_rural: 'Defenda fazendas e depósitos de ração. Entre nos celeiros e procure abrigo nas coberturas.',
-  vila_da_mata: 'Defenda uma vila de casas portuguesas. Explore a praça, os sobrados e as ruelas da encosta.',
-  invasao_javaporcos: 'Dispute a cidade contra bandos que saem da mata por seis frentes. Retome setores, explore o pasto e mantenha seu time vivo. Escolha defesa contra a horda ou três times em disputa.',
-  operacao_flavio: 'Escolte Flávio pelo escritório, corredor de segurança e hangar até o avião antes que o aeroporto seja bloqueado.',
-  penitenciaria: 'Rebelião no pátio: celas abertas, concreto gasto, guaritas e barricadas policiais entre três rotas de confronto.',
-  upa_24h: 'Pronto-socorro lotado: salas de verdade, corredor em cruz e treta no fluorescente — 100% interno.',
-  obras_prefeitura: 'Canteiro de obra eterna: terreno ondulado, buracos de escavação, tapumes e a treta do desvio de verba.',
-};
-/* Catálogo de mapas (categoria/autoria/data): fonte única em mapcat.js — o servidor do
-   multiplayer importa a MESMA tabela para as rotações das salas oficiais. */
-import { MAP_CATS, MAP_AUTOR, MAP_DATA, CAT_DESC, AUTOR_CASA, catsDe, autorDe, oficialDe } from './mapcat.js';
-let mapCategory = 'TODOS';
-let mapAutorFiltro = 'TODOS';
-function autoresDeComunidade() {
-  return [...new Set(MAPAS_MENU.filter((id) => catsDe(id).includes('COMUNIDADE')).map(autorDe))].sort();
-}
-/* Quantas vezes cada mapa foi escolhido, do contador que o /api/pick alimenta desde
-   06/08 (picks_daily). Chega TARDE, por rede, e pode nunca chegar: a tela abre sem ele,
-   e quando chega redesenha. Nada aqui pode depender do número existir. */
-let mapPlays = {};
-const playsDe = (id) => mapPlays[id] || 0;
-void window.__CS_LANG_READY__.then(() => host.mapas.partidasPorMapa())
-  .then((partidas) => {
-    if (!partidas || typeof partidas !== 'object') return;
-    mapPlays = partidas;
-    if (!$('map-screen')?.classList.contains('hidden')) renderMapScreen();
-  })
-  .catch(() => { /* a tela fica sem a estatística, e é só isso */ });
-function visibleMapIds() {
-  /* TODOS = o acervo inteiro, ordenado do mais jogado pro menos (empate: ordem do catálogo,
-     que é estável — `sort` sem desempate deixava a lista dançar entre renders).
-     OFICIAIS e COMUNIDADE são recortes por categoria e mantêm a ordem do catálogo. */
-  if (mapCategory === 'TODOS') {
-    return MAPAS_MENU.slice().sort((a, b) => playsDe(b) - playsDe(a) || MAPAS_MENU.indexOf(a) - MAPAS_MENU.indexOf(b));
-  }
-  if (mapCategory === 'OFICIAIS') return MAPAS_MENU.filter((id) => !catsDe(id).includes('COMUNIDADE'));
-  return MAPAS_MENU.filter((id) => catsDe(id).includes(mapCategory));
-}
-function renderMapScreen() {
-  stopMapPreviews();
-  stopMapPreview();
-  const img = $('ms-bg-img'); if (!img) return;
-  /* O mapa em foco manda na aba: se não pertence à aba atual, troca pra aba que o contém.
-     Trocas manuais de aba já re-ancoram o mapa antes, então isto não briga com elas. */
-  if (!visibleMapIds().includes(currentMap)) {
-    mapCategory = catsDe(currentMap).includes('COMUNIDADE') ? 'COMUNIDADE' : 'OFICIAIS';
-  }
-  const continuar = $('ms-continue')?.querySelector('span');
-  if (continuar) continuar.textContent = frase('continuarSetup');
-  img.decoding = 'async';   // decode fora da thread principal — não trava a UI da tela de mapas
-  img.src = mapPreviewPoster(currentMap, VERSION);
-  /* O palco é o MESMO wallpaper do menu principal, não esta preview: a foto do mapa em
-     foco já está no card selecionado, e em tela cheia ela brigava com a grade. O `src`
-     acima continua sendo escrito porque é dele que a sonda de tela lê o mapa em foco. */
-  const palco = document.querySelector('#map-screen .ms-bg');
-  if (palco) { palco.style.setProperty('--wall', HOME_WALL); palco.style.setProperty('--wall-3x2', HOME_WALL_3X2); }
-  $('ms-name').textContent = MAPS[currentMap].name;
-  // separadores da ficha em verde (referência 04): texto continua o mesmo do cartaz
-  $('ms-meta').innerHTML = ($('map-meta').textContent || '').split('·').join('<span class="ms-sep">·</span>');
-  $('ms-desc').textContent = tr(MAP_DESC[currentMap] || '');
-  syncMapOptions();
-  const cats = catsDe(currentMap);
-  const catEl = $('ms-cat');
-  catEl.innerHTML = cats.map((c) => `<span data-cat="${c}">${tr(c)}</span>`).join('<span class="ms-sep">·</span>');
-  const byline = $('ms-byline');
-  /* Crachá EM OBRAS: sem ele o mapa parado fica indistinguível do jogável na oficina. */
-  const parado = MAPAS_PARADOS.has(currentMap);
-  if (byline) byline.innerHTML = `${tr('por')} <strong>${autorDe(currentMap)}</strong> · ${MAP_DATA[currentMap] || ''}` +
-    (oficialDe(currentMap) ? ` <span class="ms-badge-oficial">${tr('OFICIAL')}</span>` : ` <span class="ms-badge-comunidade">${tr('COMUNIDADE')}</span>`) +
-    (parado ? ` <span class="ms-badge-parado">${tr('EM OBRAS')}</span>` : '');
-  const desc = $('ms-cat-desc');
-  if (desc) desc.textContent = CAT_DESC[mapCategory] ? tr(CAT_DESC[mapCategory]) : '';
-  $('ms-count').textContent = `${tr('MAPA')} ${MAPAS_MENU.indexOf(currentMap) + 1} ${tr('DE')} ${MAPAS_MENU.length}`;
-  /* Estatística de partidas: só aparece quando o número EXISTE. Escrever "0 PARTIDAS"
-     num mapa que ninguém mediu é afirmar o que não se sabe — sem o contador, o crachá some. */
-  const plays = $('ms-plays');
-  if (plays) {
-    const n = playsDe(currentMap);
-    plays.hidden = !n;
-    plays.textContent = n ? `${n.toLocaleString('pt-BR')} ${tr(n === 1 ? 'PARTIDA' : 'PARTIDAS')}` : '';
-  }
-  const shown = visibleMapIds();
-  mapCardPreviews.forEach(preview => preview.dispose());
-  mapCardPreviews = [];
-  $('ms-strip').style.setProperty('--map-count', shown.length);
-  $('ms-strip').innerHTML = shown.map((id) =>
-      `<button class="ms-thumb${id === currentMap ? ' on' : ''}" data-id="${id}" aria-pressed="${id === currentMap}" type="button">` +
-      `<span class="ms-thumb-media"><img class="ms-thumb-img" loading="lazy" decoding="async" src="${mapPreviewPoster(id, VERSION)}" alt=""></span>` +
-      `<span class="ms-thumb-copy"><span class="ms-thumb-name">${MAPS[id].name}</span>` +
-      `<span class="ms-thumb-sub"><span class="ms-thumb-cat" data-cat="${catsDe(id)[0]}">${catsDe(id).map((c) => tr(c)).join('·')}</span>` +
-      (playsDe(id) ? `<span class="ms-thumb-plays">${playsDe(id).toLocaleString('pt-BR')}</span>` : '') +
-      `</span></span>` +
-      `${id === currentMap ? '<i class="ms-diamond" aria-hidden="true"></i>' : ''}</button>`).join('');
-  document.querySelectorAll('.ms-tab').forEach((tab) => {
-    const on = tab.dataset.cat === mapCategory;
-    tab.classList.toggle('on', on);
-    tab.setAttribute('aria-selected', on);
-  });
-  // A tira é uma grid que mostra TODOS os mapas de uma vez (sem scroll nem página). Os "dots"
-  // de paginação eram falsos — marcavam páginas que não existem. Removidos.
-  $('ms-dashes').innerHTML = '';
-  $('ms-strip').querySelectorAll('.ms-thumb').forEach(b => {
-    const stopOtherPreview = () => b.dataset.id === 'escadao' ? stopMapPreviews() : stopMapPreview();
-    b.addEventListener('pointerenter', stopOtherPreview);
-    b.addEventListener('focusin', stopOtherPreview);
-    bindMapPreview(b, b.dataset.id);
-    b.onclick = () => { ui.click(); gotoMap(MAPAS_MENU.indexOf(b.dataset.id)); };
-    b.onmouseenter = () => ui.hover();
-    if (VIDEO_MAPS.has(b.dataset.id)) mapCardPreviews.push(createMapPreview(b, {
-      id: b.dataset.id, version: VERSION, media: b.querySelector('.ms-thumb-media'),
-    }));
-  });
-  bindMapPreviews($('ms-strip'));
-  requestAnimationFrame(() => $('ms-strip').querySelector('.ms-thumb.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
-}
-mapPreviewHost.title = HUB_ENABLED ? 'Trocar mapa' : tr('Ver mapa em tela cheia');
-mapPreviewHost.onclick = () => {
-  ui.click();
-  if (HUB_ENABLED) openHubMap();
-  else { renderMapScreen(); show('map-screen'); }
-};
-$('ms-back').onclick = () => { ui.back(); show('main-menu'); };
-$('ms-prev').onclick = () => stepMap(-1, visibleMapIds());
-$('ms-next').onclick = () => stepMap(1, visibleMapIds());
-document.querySelectorAll('.ms-tab').forEach((tab) => {
-  tab.onclick = () => {
-    ui.click(); mapCategory = tab.dataset.cat || 'TODOS';
-    const first = visibleMapIds()[0];
-    if (first && !visibleMapIds().includes(currentMap)) gotoMap(MAPAS_MENU.indexOf(first));
-    else renderMapScreen();
-  };
+ligaMapasDoMenu({
+  MAPAS_MENU, HUB_ENABLED, settings, saveSettings, sfx, ui, show, menuSetup, mapPreviewPoster, hubNavigate, openHubMap,
+  setSetupStep, loadMenuBackdrop, homeWall: () => [HOME_WALL, HOME_WALL_3X2],
+  modoObjetivoAtual, rotuloObjetivoAtual, resumoObjetivoAtual, modoEfetivoAtual, modeLabel,
+  app: {
+    get currentMap() { return currentMap; }, set currentMap(v) { currentMap = v; },
+    get matchMode() { return matchMode; }, set matchMode(v) { matchMode = v; },
+    set modoEscolhido(v) { modoEscolhido = v; }, get modoEscolhido() { return modoEscolhido; },
+    set setupTitle(v) { setupTitle = v; },
+  },
 });
-// CONTINUAR = o JOGAR de sempre: ele decide o próximo passo (perfil se falta nick, facção se não)
-$('ms-continue').onclick = () => { show('main-menu'); $('btn-jogar').click(); };
-// ← → trocam de mapa com a tela cheia aberta (ESC fecha — ver o handler de ESC do menu)
-addEventListener('keydown', (e) => {
-  if ($('map-screen').classList.contains('hidden')) return;
-  if (e.key === 'ArrowLeft') { e.preventDefault(); stepMap(-1, visibleMapIds()); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); stepMap(1, visibleMapIds()); }
-});
-const wpnSel = { value: settings.wpnMode || 'all' };
-// dropdown de modo de armas: renders REAIS de /img/weapons (o dono reprovou os glifos)
-const _wpnImg = (id) => `<img class="dd-ico" src="/img/weapons/${id}.webp" alt="" width="44" height="17" loading="lazy">`;
-const WPN_ICONS = {
-  all: `<span class="dd-ico-all">${_wpnImg('ak')}${_wpnImg('pistol')}</span>`,
-  pistols: _wpnImg('pistol'),
-  knife: _wpnImg('knife'),
-  awp: _wpnImg('awp'),
-};
-const WPN_MODES = Object.entries(WPN_MODE_LABEL).map(([id, label]) => ({ id, label }));
-const wpnDdBtn = $('wpn-dd-btn'), wpnDdList = $('wpn-dd-list'), wpnDdLabel = $('wpn-dd-label');
-function wpnLabel(id) {
-  const m = WPN_MODES.find(m => m.id === id);
-  wpnDdLabel.innerHTML = `<span class="dd-cur">${WPN_ICONS[id]}<span>${tr(m ? m.label : id)}</span></span>`;
-}
-wpnDdList.innerHTML = WPN_MODES.map(m =>
-  `<button class="dd-item" data-id="${m.id}" type="button">${WPN_ICONS[m.id]}<span>${tr(m.label)}</span></button>`).join('');
-wpnLabel(wpnSel.value);
-/* Dropdowns custom (mesma cara do de armas — o <select> nativo abria o menu default do
-   navegador, fora do estilo do resto do setup). Cada botão fecha os IRMÃOS antes de
-   abrir o seu: são três listas soltas na mesma faixa. */
-const FECHAR_DDS = (menosBtn) => {
-  for (const [b, l] of [[wpnDdBtn, wpnDdList], [allyDdBtn, allyDdList], [enemyDdBtn, enemyDdList]]) {
-    if (b !== menosBtn) { l?.classList.add('hidden'); b?.classList.remove('open'); }
-  }
-};
-wpnDdBtn.onclick = e => { e.stopPropagation(); FECHAR_DDS(wpnDdBtn); wpnDdList.classList.toggle('hidden'); wpnDdBtn.classList.toggle('open'); };
-document.addEventListener('click', () => { for (const [b, l] of [[wpnDdBtn, wpnDdList], [allyDdBtn, allyDdList], [enemyDdBtn, enemyDdList]]) { l?.classList.add('hidden'); b?.classList.remove('open'); } });
-wpnDdList.querySelectorAll('.dd-item').forEach(b => b.onclick = () => {
-  settings.wpnMode = b.dataset.id; saveSettings();
-  wpnLabel(settings.wpnMode); setMapMeta(); sfx.uiClick();
-});
-/* FORMATO DA PARTIDA: dois dropdowns no lugar do "N vs N" único — bots do SEU lado
-   (0 = SOLO) e bots INIMIGOS. 1v4, solo vs 8, 5v5… o jogador monta. */
-const allyDdBtn = $('ally-dd-btn'), allyDdList = $('ally-dd-list'), allyDdLabel = $('ally-dd-label');
-const enemyDdBtn = $('enemy-dd-btn'), enemyDdList = $('enemy-dd-list'), enemyDdLabel = $('enemy-dd-label');
-const botsLabel = (n) => (n === 0 ? tr('SOLO') : `${n} BOT${n > 1 ? 'S' : ''}`);
-const ddFormato = (btn, list, labelEl, aplicar) => {
-  if (!(btn && list && labelEl)) return;
-  labelEl.innerHTML = `<span class="dd-cur"><span>${botsLabel(aplicar.get())}</span></span>`;
-  list.innerHTML = aplicar.range.map(n =>
-    `<button class="dd-item" data-n="${n}" type="button"><span>${botsLabel(n)}</span></button>`).join('');
-  btn.onclick = e => { e.stopPropagation(); FECHAR_DDS(btn); list.classList.toggle('hidden'); btn.classList.toggle('open'); };
-  document.addEventListener('click', () => { list.classList.add('hidden'); btn.classList.remove('open'); });
-  list.querySelectorAll('.dd-item').forEach(b => b.onclick = () => {
-    aplicar.set(+b.dataset.n); saveSettings();
-    labelEl.innerHTML = `<span class="dd-cur"><span>${botsLabel(aplicar.get())}</span></span>`;
-    setMapMeta(); syncMapOptions(); sfx.uiClick();
-  });
-};
-ddFormato(allyDdBtn, allyDdList, allyDdLabel, {
-  range: [0, 1, 2, 3, 4, 5, 6, 7],
-  get: () => settings.allyBots, set: (n) => { settings.allyBots = n; },
-});
-ddFormato(enemyDdBtn, enemyDdList, enemyDdLabel, {
-  range: [1, 2, 3, 4, 5, 6, 7, 8],
-  get: () => settings.enemyBots, set: (n) => { settings.enemyBots = n; },
-});
-const msWpnMode = $('ms-wpn-mode'), msAlly = $('ms-ally-bots'), msEnemy = $('ms-enemy-bots'), msRounds = $('ms-rounds');
-/* ROUNDS 1–15 e FORMATO (bots por lado): options nascem AQUI, não no astro — o diff-select
-   já usa o mesmo padrão. O valor salvo manda; se veio de save antigo, o clamp do boot garante. */
-if (msRounds) for (let n = 1; n <= ROUNDS_CUSTOM_MAX; n++) { const o = document.createElement('option'); o.value = String(n); o.textContent = String(n); msRounds.appendChild(o); }
-if (msAlly) for (let n = 0; n <= 7; n++) { const o = document.createElement('option'); o.value = String(n); o.textContent = botsLabel(n); msAlly.appendChild(o); }
-if (msEnemy) for (let n = 1; n <= 8; n++) { const o = document.createElement('option'); o.value = String(n); o.textContent = botsLabel(n); msEnemy.appendChild(o); }
-function syncMapOptions() {
-  const horda = ehMapaJavaporcos(currentMap);
-  sincronizarOpcoesJavaporcos($('ms-match-options'), horda, settings, () => {saveSettings(); setMapMeta();});
-  if (msRounds?.parentElement) msRounds.parentElement.hidden = horda;
-  if (msEnemy?.parentElement) msEnemy.parentElement.hidden = horda;
-  if (msAlly?.parentElement) msAlly.parentElement.hidden = horda;
-  if (msWpnMode) msWpnMode.value = settings.wpnMode || 'all';
-  if (msAlly) msAlly.value = String(settings.allyBots);
-  if (msEnemy) msEnemy.value = String(settings.enemyBots);
-  if (msRounds) msRounds.value = String(matchRounds());
-}
-if (msWpnMode) msWpnMode.onchange = () => {
-  settings.wpnMode = msWpnMode.value; saveSettings(); wpnLabel(settings.wpnMode); setMapMeta(); renderMapScreen(); sfx.uiClick();
-};
-if (msAlly) msAlly.onchange = () => {
-  settings.allyBots = Math.max(0, Math.min(7, msAlly.value | 0)); saveSettings();
-  allyDdLabel.innerHTML = `<span class="dd-cur"><span>${botsLabel(settings.allyBots)}</span></span>`;
-  setMapMeta(); renderMapScreen(); sfx.uiClick();
-};
-if (msEnemy) msEnemy.onchange = () => {
-  settings.enemyBots = Math.max(1, Math.min(8, msEnemy.value | 0)); saveSettings();
-  enemyDdLabel.innerHTML = `<span class="dd-cur"><span>${botsLabel(settings.enemyBots)}</span></span>`;
-  setMapMeta(); renderMapScreen(); sfx.uiClick();
-};
-if (msRounds) msRounds.onchange = () => {
-  if (!modoObjetivoAtual() && matchMode === 'arena') { msRounds.value = '1'; return; }
-  settings[modoEfetivoAtual() === 'ctf' ? 'ctfRounds' : 'rounds'] = sanitizeRounds(msRounds.value) || (modoEfetivoAtual() === 'ctf' ? 3 : 5);
-  saveSettings(); setMapMeta(); setMapMode(); renderMapScreen(); sfx.uiClick();   // setMapMode: o chip de ROUNDS do setup acompanha o select
-};
-const diffSel = $('diff-select');
-syncMapOptions();
-/* Home: cada opção da partida é um select que abre, na cara do card de ROUNDS (dono, 13/10).
-   Delegam aos controles de sempre; régua: tools/eval/home-selects-browser.mjs. */
-function montarHubSels() {
-  const host = $('hub-sels');
-  if (!host) return;
-  const fechar = (menos) => { for (const s of hubSels) if (s !== menos) s.abrir(false); };
-  const montar = (id, rotulo, opcoes, atual, escolher) => {
-    const box = document.createElement('div'); box.className = 'hub-sel'; box.id = `hub-sel-${id}`;
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'hub-sel-btn';
-    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = `<small>${tr(rotulo)}</small><strong></strong>`;
-    const lista = document.createElement('div'); lista.className = 'hub-sel-list'; lista.hidden = true; lista.id = `hub-sel-${id}-lista`; btn.setAttribute('aria-controls', lista.id);
-    lista.setAttribute('role', 'listbox'); lista.setAttribute('aria-label', tr(rotulo));
-    box.append(btn, lista); host.appendChild(box);
-    const sel = {
-      sync() {
-        const horda = ehMapaJavaporcos(currentMap);
-        box.hidden = horda && (id === 'inimigos' || id === 'rounds');
-        btn.disabled = horda && id === 'modo';
-        btn.querySelector('small').textContent = tr(horda && id === 'time' ? 'DEFENSORES' : rotulo);
-        lista.setAttribute('aria-label', tr(horda && id === 'time' ? 'DEFENSORES' : rotulo));
-        if (box.hidden || btn.disabled) sel.abrir(false);
-        const v = atual(), op = opcoes().find((o) => o.v === v);
-        btn.querySelector('strong').textContent = op ? op.t : v;
-      },
-      abrir(on) {
-        lista.hidden = !on; btn.setAttribute('aria-expanded', String(on));
-        if (!on) return;
-        const v = atual();
-        lista.replaceChildren(...opcoes().map((o) => {
-          const b = document.createElement('button'); b.type = 'button'; b.className = 'hub-sel-opt';
-          b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(o.v === v)); b.dataset.v = o.v;
-          if (o.img) { const im = document.createElement('img'); im.src = o.img; im.alt = ''; im.loading = 'lazy'; b.appendChild(im); }
-          b.append(o.t);
-          b.onclick = (e) => { e.stopPropagation(); sel.abrir(false); if (o.v !== atual()) escolher(o.v); else ui.click(); btn.focus(); };
-          return b;
-        }));
-        /* A lista sai do #menu-setup (que rola e cortava) e mora no body, presa ao botão;
-           no celular vira folha na base da tela. */
-        if (lista.parentElement !== document.body) document.body.appendChild(lista);
-        const r = btn.getBoundingClientRect(), folha = matchMedia('(max-width: 760px)').matches;
-        lista.classList.toggle('folha', folha);
-        lista.style.minWidth = `${r.width}px`;
-        lista.style.bottom = `${Math.round(innerHeight - r.top + 4)}px`;
-        lista.style.left = `${Math.round(Math.max(14, Math.min(r.left, innerWidth - 14 - Math.max(r.width, lista.offsetWidth))))}px`;
-        (lista.querySelector('[aria-selected="true"]') || lista.firstChild)?.focus();
-      },
-    };
-    btn.onclick = (e) => { e.stopPropagation(); fechar(sel); ui.click(); sel.abrir(lista.hidden); };
-    // Foco que sai para outro elemento fecha; relatedTarget nulo é clique, e o clique fora já fecha.
-    const sair = (e) => { const a = e.relatedTarget; if (!lista.hidden && a && !box.contains(a) && !lista.contains(a)) sel.abrir(false); };
-    box.addEventListener('focusout', sair); lista.addEventListener('focusout', sair);
-    lista.onkeydown = box.onkeydown = (e) => {
-      if (e.key === 'Escape' && !lista.hidden) { e.preventDefault(); e.stopPropagation(); sel.abrir(false); btn.focus(); return; }
-      if (lista.hidden || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
-      e.preventDefault();
-      const ops = [...lista.children], i = ops.indexOf(document.activeElement);
-      ops[(i + (e.key === 'ArrowDown' ? 1 : -1) + ops.length) % ops.length]?.focus();
-    };
-    hubSels.push(sel);
-  };
-  const faixa = (de, ate, rot) => Array.from({ length: ate - de + 1 }, (_, k) => ({ v: String(de + k), t: rot(de + k) }));
-  montar('mapa', 'MAPA', () => MAPAS_MENU.map((id) => ({ v: id, t: MAPS[id].name, img: mapPreviewPoster(id, VERSION) })),
-    () => currentMap, (v) => { ui.click(); gotoMap(MAPAS_MENU.indexOf(v)); });
-  montar('modo', 'MODO', () => modoObjetivoAtual()
-    ? [{ v: ehMapaJavaporcos(currentMap) ? 'horde' : 'rounds', t: ehMapaJavaporcos(currentMap) ? 'CAÇA AO JAVAPORCO' : tr('ESCOLTA') }]
-    : [{ v: 'rounds', t: tr('MATA-MATA') }, { v: 'ctf', t: tr('CAPTURA') }, { v: 'arena', t: tr('VIRA-CASACA') }],
-    () => ehMapaJavaporcos(currentMap) ? 'horde' : modoEfetivoAtual(),
-    (v) => { if (!modoObjetivoAtual()) $(`hub-mode-${v}`)?.click(); });
-  montar('armas', 'ARMAS', () => WPN_MODES.map((m) => ({ v: m.id, t: tr(m.label) })),
-    () => settings.wpnMode || 'all', (v) => { msWpnMode.value = v; msWpnMode.onchange(); });
-  montar('time', 'SEU TIME', () => ehMapaJavaporcos(currentMap) ? faixa(4,8,n=>`${n} · VOCÊ + BOTS`) : faixa(0, 7, botsLabel),
-    () => String(ehMapaJavaporcos(currentMap) ? equipeJavaporcos(settings).javaporcos.defensores : settings.allyBots), (v) => {
-      if (ehMapaJavaporcos(currentMap)) {
-        settings.javaporcos = {...settings.javaporcos,defensores:Number(v)};
-        saveSettings(); syncMapOptions(); setMapMeta(); ui.click();
-      } else { msAlly.value = v; msAlly.onchange(); }
-    });
-  montar('inimigos', 'INIMIGOS', () => faixa(1, 8, botsLabel), () => String(settings.enemyBots), (v) => { msEnemy.value = v; msEnemy.onchange(); });
-  montar('rounds', 'ROUNDS', () => faixa(1, ROUNDS_CUSTOM_MAX, String), () => String(matchRounds()), (v) => { msRounds.value = v; msRounds.onchange(); });
-  document.addEventListener('click', () => fechar(null));
-  addEventListener('resize', () => fechar(null));
-  menuSetup.addEventListener('scroll', () => fechar(null), { passive: true });
-  syncHubSels();
-}
-if (HUB_ENABLED) montarHubSels();
-/* Treta Pop (public/js/tp/modos.js): lê o estado da partida e troca o mapa pela mesma máquina do menu. */
-if (document.documentElement.dataset.ui === 'v3') window.__tpModos = {
-  mapas: () => MAPAS_MENU.map((id) => ({ id, nome: MAPS[id].name, poster: mapPreviewPoster(id, VERSION), cats: catsDe(id), data: MAP_DATA[id] || '', desc: tr(MAP_DESC[id] || ''), parado: MAPAS_PARADOS.has(id), horda: ehMapaJavaporcos(id) })),
-  estado: () => ({ mapa: currentMap, modo: modoEfetivoAtual(), objetivo: modoObjetivoAtual(), armas: settings.wpnMode || 'all', aliados: settings.allyBots, inimigos: settings.enemyBots, rounds: matchRounds(), dificuldade: settings.difficulty || 'normal', escalados: [...settings.pinnedChars], javaporcos: {...settings.javaporcos} }),
-  opcoesJavaporcos: (host, mudou) => sincronizarOpcoesJavaporcos(host, ehMapaJavaporcos(currentMap), settings, () => { saveSettings(); syncMapOptions(); setMapMeta(); mudou?.(); }),
-  irMapa: (id) => { if (MAPAS_MENU.includes(id)) gotoMap(MAPAS_MENU.indexOf(id)); },
-};
-if (diffSel) {
-  [['easy', 'FÁCIL'], ['normal', 'NORMAL'], ['hard', 'DIFÍCIL'], ['insane', 'INSANO']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; diffSel.appendChild(o); });
-  diffSel.value = settings.difficulty || 'normal';
-  diffSel.onchange = () => { settings.difficulty = diffSel.value; saveSettings(); sfx.uiClick(); };
-}
 $('btn-howto').onclick = () => { sfx.uiClick(); howtoReturn = 'main-menu'; show('howto-panel'); };
 $('howto-back').onclick = () => { ui.back(); markCurrent(null); const r = howtoReturn; howtoReturn = 'main-menu'; show(r); };
 $('btn-settings').onclick = () => { sfx.uiClick(); settingsReturn = 'main-menu'; show('settings-panel'); };
@@ -3792,7 +3320,7 @@ async function openInspectionScreen(target) {
   /* `?tela=…&map=` é uma SEGUNDA porta para o mapa e precisa da mesma guarda do `?map=`:
      sem ela o mapa parado abria pela tela de inspeção (medido no smoke de 25/09). */
   if (target.map) currentMap = mapaDaSessao({ urlMap: target.map, oficina });
-  mapIdx = Math.max(0, MAPAS_MENU.indexOf(currentMap));
+  apontaMapa(Math.max(0, MAPAS_MENU.indexOf(currentMap)));
 
   if (target.screen === 'menu') { show('main-menu'); return; }
   if (target.screen === 'maps') { renderMapScreen(); show('map-screen'); return; }
@@ -3848,7 +3376,7 @@ ligaLobbyOnline({
     get currentTeam() { return currentTeam; }, set currentTeam(v) { currentTeam = v; },
     get currentFaction() { return currentFaction; }, set currentFaction(v) { currentFaction = v; },
     get currentEnemyFaction() { return currentEnemyFaction; }, set currentEnemyFaction(v) { currentEnemyFaction = v; },
-    get mapIdx() { return mapIdx; }, set mapIdx(v) { mapIdx = v; },
+    set mapIdx(v) { apontaMapa(v); },
     get registeredNick() { return registeredNick; }, set registeredNick(v) { registeredNick = v; },
     get game() { return game; },
   },

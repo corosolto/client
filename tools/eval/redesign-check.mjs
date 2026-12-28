@@ -302,8 +302,8 @@ css = muta('mapa-palco-sem-wallpaper', css,    // o borrão do wallpaper some: v
   '.ms-bg::before{inset:-24px;z-index:0;background-size:cover;filter:blur(18px) brightness(.48) saturate(.72)}',
   '.ms-bg::before{inset:-24px;z-index:0;background-size:auto;filter:none}');
 main = muta('mapa-palco-wall-do-setup', main,  // volta a divergir do menu principal
-  "palco.style.setProperty('--wall', HOME_WALL)",
-  "palco.style.setProperty('--wall', SETUP_WALL)");
+  'homeWall: () => [HOME_WALL, HOME_WALL_3X2]',
+  'homeWall: () => [SETUP_WALL, HOME_WALL_3X2]');
 main = muta('mapa-plays-inventado', main,      // zero vira "0 partidas" em vez de sumir
   '    plays.hidden = !n;',
   '    plays.hidden = false;');
@@ -704,7 +704,7 @@ const mapaReferencia = /const shown = visibleMapIds\(\);/.test(funcMap)
   && /const catsDe = \(id\) => MAP_CATS\[id\] \|\| \['ARENA'\];/.test(mapcat)
   /* main.js consome do catálogo em vez de guardar uma segunda cópia: duas tabelas fariam a
      sala oficial do multiplayer sortear um mapa que a tela chama de comunidade. */
-  && /import \{[^}]*MAP_CATS[^}]*\} from '\.\/mapcat\.js';/.test(main)
+  && /import \{[^}]*MAP_DATA[^}]*catsDe[^}]*\} from '\.\/mapcat\.js';/.test(main)
   /* TODOS voltou a ser o acervo INTEIRO (21/08) e ordena por partidas jogadas; OFICIAIS
      virou aba própria. Sem o desempate por índice a lista dança entre renders. */
   /* A lista do MENU é MAPAS_MENU (= mapasDoMenu(oficina)), não MAP_IDS. MAP_IDS continua
@@ -771,7 +771,7 @@ const mapaReferencia = /const shown = visibleMapIds\(\);/.test(funcMap)
   && /\.ms-bg::after\{[^}]*background-size:contain/.test(css)
   && /\.ms-bg::before,\.ms-bg::after\{background-image:var\(--wall-3x2,var\(--wall\)\)/.test(css)
   && /\.ms-bg img\{display:none\}/.test(css)
-  && /palco\.style\.setProperty\('--wall', HOME_WALL\)[\s\S]{0,80}'--wall-3x2', HOME_WALL_3X2/.test(funcMap)
+  && /\[parede, parede3x2\] = homeWall\(\);[\s\S]{0,60}'--wall', parede\)[\s\S]{0,60}'--wall-3x2', parede3x2/.test(funcMap) && /homeWall: \(\) => \[HOME_WALL, HOME_WALL_3X2\]/.test(main)
   && /\.ms-scrim\{[^}]*linear-gradient\(90deg[^}]*linear-gradient\(0deg/.test(css)
   && !/class="ms-rail/.test(funcMap);
 const dict = (i18n.match(/const DICT = \{([\s\S]*?)\n\};/) || [])[1] || '';
