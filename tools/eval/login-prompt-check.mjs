@@ -37,9 +37,9 @@ const MUTANTES = {
   'sem-sessao': ['login-prompt', '  if(seen)return false;\n', ''],
   'sem-intervalo': ['login-prompt', '  if(record && record.matches<LOGIN_PROMPT_MATCHES && now-record.dismissedAt<LOGIN_PROMPT_COOLDOWN_MS)return false;\n', ''],
   'empilha': ['login-prompt', "    if(document.querySelector('dialog[open]'))return;", ''],
-  'sem-perfil': ['main', "onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado)", "onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala'))"],
-  'sem-onready': ['main', 'onReady:ready=>initLoginPrompt(', 'onReady:ready=>void('],
-  'sem-contagem': ['main', '  if (!continuaPartida) noteLoginPromptMatch();', ''],
+  'sem-perfil': ['main', "const semConvite = Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado);", "const semConvite = Boolean(cenario || inspectionScreen || testMode || params.get('sala'));"],
+  'sem-onready': ['host', 'onReady: (pronto) => initLoginPrompt(', 'onReady: (pronto) => void('],
+  'sem-contagem': ['main', '  if (!continuaPartida) host.conta.contouPartida();', ''],
   'telemetria-sem-consentimento': ['login-prompt', '  if(!analyticsAllowed())return;\n  try{track(step,data);}', '  try{track(step,data);}'],
   'sem-recuperacao-convidado': ['login-prompt', "if(e.message==='guest_invalid'){", 'if(false){'],
   'bonus-fixo': ['login-prompt', '  const bonus=campaign?.signup_bonus;', '  const bonus=1000;'],
@@ -64,9 +64,10 @@ const caso = async (id, nome, fn) => {
 
 const fontePrompt = muta('login-prompt', read('public/js/login-prompt.js'));
 const fonteMain = muta('main', read('public/js/main.js'));
+const fonteHost = muta('host', read('public/js/host-conta.js'));
 const fonteConta = muta('conta', read('public/js/account-entry.js'));
 const fonteLoja = muta('loja', read('public/js/treta-store.js'));
-const ROTA = { 'login-prompt': 'login-prompt', main: 'main', conta: 'account-entry', loja: 'treta-store' };
+const ROTA = { 'login-prompt': 'login-prompt', main: 'main', host: 'host-conta', conta: 'account-entry', loja: 'treta-store' };
 
 /* ---------- parte rápida: o módulo real num vm ---------- */
 function carrega({ consent = null, search = '', embedded = false, menuHidden = false, session = new Map(), store = new Map() } = {}) {
@@ -188,7 +189,7 @@ await caso('LP15', 'prova antiga do convidado cai automaticamente para login sem
   assert.equal(storage.get('awpbr_stats'),'{"kills":3}');
 });
 await caso('LP10', 'perfil compartilhado (/u/<perfil>, que é o hub, e o link antigo ?perfil=) pula o convite', () => {
-  const skip = fonteMain.match(/onReady:ready=>initLoginPrompt\(\{\.\.\.ready,skip:Boolean\((.*?)\),track:/)?.[1] || '';
+  const skip = fonteMain.match(/^  const semConvite = Boolean\((.*)\);$/m)?.[1] || '';
   assert(skip.includes('perfilCompartilhado'), `skip do convite: ${skip || 'não achado'}`);
   const decl = fonteMain.match(/^const perfilCompartilhado = ([^\n]*);$/m)?.[1] || '';
   assert(decl.includes("params.get('perfil')") && decl.includes('estadoDaUrl(location.href)?.perfil'), `perfilCompartilhado: ${decl || 'não achado'}`);
@@ -196,11 +197,11 @@ await caso('LP10', 'perfil compartilhado (/u/<perfil>, que é o hub, e o link an
 });
 await caso('LP9', 'fiação: partida começada conta, partida terminada arma o convite, mesmo pipeline do funil', () => {
   const ini = fonteMain.indexOf('async function _startGame('), fim = fonteMain.indexOf('\n}\n', ini);
-  assert(/if \(!continuaPartida\) noteLoginPromptMatch\(\);/.test(fonteMain.slice(ini, fim)), '_startGame não conta a partida');
+  assert(/if \(!continuaPartida\) host\.conta\.contouPartida\(\);/.test(fonteMain.slice(ini, fim)) && /contouPartida: noteLoginPromptMatch,/.test(fonteHost), '_startGame não conta a partida');
   const rec = fonteMain.indexOf('async function recordMatchStats(');
   assert(rec > 0 && /document\.dispatchEvent\(new CustomEvent\('cs-match-end', \{ detail: \{ mode: mpSessao \? 'multiplayer' : 'singleplayer' \} \}\)\)/.test(fonteMain.slice(rec, rec + 200)), 'fim de partida não avisa');
   assert(/document\.addEventListener\('cs-match-end',e=>\{\n\s+ended=true;/.test(fontePrompt), 'convite não escuta o fim da partida');
-  assert(/onReady:ready=>initLoginPrompt\(\{\.\.\.ready,skip:Boolean\(cenario \|\| inspectionScreen \|\| testMode \|\| params\.get\('sala'\) \|\| perfilCompartilhado\)/.test(fonteMain), 'convite não pendurado no onReady da conta');
+  assert(/onReady: \(pronto\) => initLoginPrompt\(\{ \.\.\.pronto, skip: semConvite, track: conviteDeLogin \}\)/.test(fonteHost) && /host\.conta\.iniciar\(\{\n    semConvite,/.test(fonteMain), 'convite não pendurado no onReady da conta');
 });
 await caso('LP11', 'passo de entrada não abre sozinho para visitante (com ou sem nick); abre para link expirado e conta sem nick', () => {
   const linha = fonteConta.match(/const wantsPrompt=\(\)=>[^;]*;/)?.[0];
@@ -323,7 +324,7 @@ if (BROWSER) {
     await ctx.route('**/api/funnel', (r) => { try { funil.push(JSON.parse(r.request().postData() || '{}')); } catch {} return r.fulfill({ json: { ok: true, stored: false } }); });
     if (MUT) {
       const [alvo] = MUTANTES[MUT];
-      const fonte = { 'login-prompt': fontePrompt, main: fonteMain, conta: fonteConta, loja: fonteLoja }[alvo];
+      const fonte = { 'login-prompt': fontePrompt, main: fonteMain, host: fonteHost, conta: fonteConta, loja: fonteLoja }[alvo];
       await ctx.route(`**/js/${ROTA[alvo]}.js*`, (rota) => rota.fulfill({ status: 200, body: fonte, contentType: 'text/javascript' }));
     }
     const page = await ctx.newPage();

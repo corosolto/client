@@ -126,6 +126,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { HOST_VAZIO } from '../../public/js/host.js';
 import { MAPS } from '../../public/js/maps.js';   // registro real leve (único import: shot_surfaces); sem carregaMapa, sem main
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -266,10 +267,8 @@ function banco() {
     nickEl: { value: 'ruben' },
     NICK_KEY: 'nick',
     localStorage: { setItem() {}, getItem: () => null },
-    socials: [],
-    getToken: () => null,
-    getAnonId: () => 'anon',
-    api: () => Promise.resolve(null),
+    host: HOST_VAZIO,
+    cartao: { redes: () => [] },
     updateAvatarVisibility() {},
     renderPlayerPlate() {},
     va: (_tipo, ev) => eventos.push(ev),

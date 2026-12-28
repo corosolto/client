@@ -69,9 +69,9 @@ try {
   }
   const start = main.indexOf('const routeChar =');
   const end = main.indexOf('function returnPreviewToSelection');
-  /* Ouvinte do passe (#1294): `document.addEventListener(PASSE_EVENTO, <função>)`. A função só
+  /* Ouvinte do passe (#1294): `host.passe.iniciar({ …, aoMudar: <função> })`. A função só
      redesenha; trocar currentChar ali apagaria a escolha antes do inventário responder. */
-  const handlerName = main.match(/document\.addEventListener\(PASSE_EVENTO,\s*([A-Za-z_$][\w$]*)\)/)?.[1];
+  const handlerName = main.match(/host\.passe\.iniciar\(\{[^}]*aoMudar:\s*([A-Za-z_$][\w$]*)/)?.[1];
   const handlerAt = handlerName ? main.search(new RegExp(`function ${handlerName}\\s*\\(`)) : -1;
   assert(start >= 0 && end > start && handlerAt >= 0, 'ciclo de preferência não encontrado');
   let depth = 0, handlerEnd = main.indexOf('{', handlerAt);

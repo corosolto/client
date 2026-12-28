@@ -27,6 +27,9 @@ export const ALVOS = [
   '.vercel/output/static/ui-v3-kit.html',
   'dist/client/img/reticle-pu.png',
   '.vercel/output/static/img/reticle-pu.png',
+  // Fonte das telas e página do jogo sozinho: a entrada publicada é a do site, que já as leva dentro.
+  'dist/client/jogo',
+  '.vercel/output/static/jogo',
 ];
 
 function tamanho(dir) {

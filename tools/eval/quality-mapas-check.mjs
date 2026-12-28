@@ -89,7 +89,7 @@ cobra(semOrcamento.length === 0,
 // QMAP4 · a leitura da preferência não volta a ser copiada em cada mapa
 const copias = [];
 for (const [f, s] of fonte) {
-  if (f === 'mapquality.js' || f === 'main.js' || f === 'game.js') continue;
+  if (f === 'mapquality.js' || f === 'main.js' || f === 'ajustes.js' || f === 'game.js') continue;
   if (/awpbr_settings/.test(s) && /quality/.test(s)) copias.push(f);
 }
 /* CATRACA, não meta: 14 arquivos ainda leem a preferência do storage por conta própria. Baixar

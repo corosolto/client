@@ -1,7 +1,7 @@
 /* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
-import { ligarCompartilhar } from './compartilhar.js';
-import { contagem } from './contagem.js';
+import { host } from './host.js';
+import { getSessionId, getToken } from './host-api.js';
 import { clientUuid, getAnonId } from './client-id.js';
 import { CHARACTERS, charWeapon, podeNoLado } from './characters.js';
 import { preloadCharacterAssets, GLB_CHARS } from './glbchars.js';
@@ -23,18 +23,16 @@ import { planoPreload, segundosAteVirada, textoProximo } from './mp-proximo.js';
    personagem e a partida em curso. */
 let app,
   MAPAS_MENU, setMapMode, syncHomeCharacter, personagemLivre, FACTION_NAME, portraitFallbackUrl,
-  portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
+  portraitUrl, nickEl, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
-  POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent, descartaJogo, baixaPartida;
+  POINTER_COARSE, abrirTrocaOnline, limpaContextoPartida, soltarPartida, descartaJogo, baixaPartida;
 export function ligaLobbyOnline(pagina) {
   ({
     app,
     MAPAS_MENU, setMapMode, syncHomeCharacter, personagemLivre, FACTION_NAME, portraitFallbackUrl,
-    portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu,
+    portraitUrl, nickEl, ui, oficina, cenario, quitToMenu,
     HUB_ENABLED, show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx,
-    MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext,
-    soltarPartida, sendMatchEvent, descartaJogo, baixaPartida,
+    MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, limpaContextoPartida, soltarPartida, descartaJogo, baixaPartida,
   } = pagina);
   const painel = mpEl('mp-panel');
   if (painel) new MutationObserver(() => { if (painel.classList.contains('hidden')) mpLargarEntrada(); }).observe(painel, { attributeFilter: ['class'] });
@@ -143,11 +141,11 @@ async function obterMpTicket(action, no = mpNoAtual) {
   const token = getToken();
   const nick = (nickEl.value || '').trim();
   if (nick && mpTicketIdentityUid !== uid) {
-    const reg = await api('/api/register', { uid, nick, token });
+    const reg = await host.ranking.registrar({ nick });
     if (reg?.ok) {
       mpTicketIdentityUid = uid;
       if (reg.nick) app.registeredNick = reg.nick;
-    } else if (reg?.error) app.rankingBloqueado = String(reg.message || reg.error);
+    }
   }
   const r = await fetch(apiUrl('/api/mp-ticket'), {
     method: 'POST', headers: { 'content-type': 'application/json' },
@@ -461,7 +459,7 @@ function mpModalSalaCriada(sala, senha = '') {
   };
   /* WhatsApp: `wa.me/?text=` abre o app no celular e o WhatsApp Web no computador, com a
      mensagem pronta e o link dentro — sem pedir número, a pessoa escolhe o grupo lá. */
-  ligarCompartilhar(mpEl('mp-modal-compartilhar'), () => ({ titulo: 'Sala no CORO SOLTO', texto: `Entra na minha sala ${sala.convite} no CORO SOLTO.`, url: linkDeConvite(sala.convite) }));
+  host.social.compartilharSala(mpEl('mp-modal-compartilhar'), { convite: sala.convite, url: linkDeConvite(sala.convite) });
   const zap = mpEl('mp-modal-zap');
   if (zap) {
     zap.href = `https://wa.me/?text=${encodeURIComponent(frase('conviteZap', linkDeConvite(sala.convite)))}`;
@@ -754,7 +752,7 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
   if (MAPS[welcome.map]) app.currentMap = welcome.map;
   app.matchMode = welcome.ctf ? 'ctf' : 'rounds';
   app.modoEscolhido = true;
-  contagem.entrouNoMp({ map: app.currentMap, mode: app.matchMode });
+  host.medicao.entrouNaSala({ map: app.currentMap, mode: app.matchMode });
   net.onClose = () => mpDesconectou();
   net.onSlot = async (m) => {
     if (mpSessao?.net === net) mpSessao.chat?.aoMudarSlot(m);
@@ -902,12 +900,12 @@ function mpDesconectou() {
   const team = sessao.net?._lastTeam || 'auto';
   /* A instância local termina aqui mesmo quando o servidor preserva o slot para reconexão.
    * Conta este trecho antes de descartar o jogo; uma reconexão cria a próxima sessão local. */
-  try { sendTelemetry(); } catch { /* diagnóstico não bloqueia a reconexão */ }
+  try { host.medicao.partidaFechada(); } catch { /* diagnóstico não bloqueia a reconexão */ }
   mpPararContagemProximo();
   sessao.chat?.destruir();
   mpSessao = null;
   mpDevolverEscolhaSp();
-  clearTelemetryGameContext();
+  limpaContextoPartida();
   mpFecharBarraSpec();
   try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
@@ -928,7 +926,7 @@ async function mpTentarReconectar(sala, no, team) {
   mpReconectando = false;
   if (fim !== 'prazo') return;
   /* saiu de todas — agora sim o quit de telemetria e a mensagem honesta */
-  try { sendTelemetry(); sendMatchEvent('quit'); } catch { /* diagnóstico não bloqueia */ }
+  try { host.medicao.partidaFechada(); host.medicao.partidaAbandonada({ contaNoFunil: false }); } catch { /* diagnóstico não bloqueia */ }
   abrirMultiplayer().then(() => mpErro('A conexão com o servidor caiu. Entre de novo.'));
 }
 
@@ -985,9 +983,9 @@ export function mpEncerrarSessao() {
 /* Sair da partida online. Fecha o socket ANTES de derrubar o jogo: o servidor precisa
    liberar o corpo (senão fica um manequim segurando vaga até o heartbeat derrubar). */
 function mpSair() {
-  try { if (app.game) { sendTelemetry(); sendMatchEvent('quit'); } } catch { /* diagnóstico não bloqueia a saída */ }
+  try { if (app.game) { host.medicao.partidaFechada(); host.medicao.partidaAbandonada({ contaNoFunil: false }); } } catch { /* diagnóstico não bloqueia a saída */ }
   mpEncerrarSessao();
-  clearTelemetryGameContext();
+  limpaContextoPartida();
   try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }

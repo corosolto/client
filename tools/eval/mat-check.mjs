@@ -55,7 +55,7 @@ const lineOf = (src, idx) => src.slice(0, idx).split('\n').length;
    1. A TRANSFORMAÇÃO DE MATERIAL DE CADA CAMINHO, LIDA DO JOGO
    O mesmo GLB entra em três lugares diferentes do código:
      VM   game.js `mountRw` -> `fixVmMaterials(rw)`      (1ª pessoa)
-     CHÃO game.js, troca do pickup + `_dropWeapon`       (arma no chão)
+     CHÃO itens-no-chao.js, troca do pickup + `_armaCaiu` (arma no chão)
      TP   glbchars.js, mount da arma no boneco           (3ª pessoa)
    Aqui a gente não RE-ESCREVE o que cada um faz: recorta o trecho do arquivo e,
    no caso do VM, EXECUTA o corpo sobre um material-sonda. Assim o número que sai
@@ -379,7 +379,7 @@ const mfDeclarado = glb[0].materiais[0].metallicFactor;
 const rfDeclarado = glb[0].materiais[0].roughnessFactor;
 
 const vmPath = medeCaminhoVM(mfDeclarado, rfDeclarado);
-const chaoPickup = mutacoesDeMaterial(GAME_JS, 'const rw = weaponModel(pk.weapon);', 8, 'game.js');
+const chaoPickup = mutacoesDeMaterial(readFileSync(path.join(JS, 'itens-no-chao.js'), 'utf8'), 'const rw = weaponModel(pk.weapon);', 8, 'itens-no-chao.js');
 const chaoDrop = mutacoesDeMaterial(GAME_JS, 'const mesh = weaponModel(weapon) || buildRifle();', 10, 'game.js');
 const tpMount = mutacoesDeMaterial(GLBCHARS_JS, "const gun = weaponModel(opts.weaponId || 'awp') || buildRifle();", 30, 'glbchars.js');
 

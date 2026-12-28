@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { HOST_VAZIO } from '../../../public/js/host.js';
 
 const ler = (nome) => readFileSync(new URL(`../../../public/js/${nome}`, import.meta.url), 'utf8');
 const MAIN = ler('main.js');
+const PAPEIS = ler('papeis-de-parede.js').replace(/^import .*$/gm, '').replace(/^export (?!\{)/gm, '');
 export const LOBBY = ler('lobby-online.js');
 const trecho = (fonte, de, ate, inclui = false) => {
   const i = fonte.indexOf(de), f = fonte.indexOf(ate, i + de.length);
@@ -25,19 +27,20 @@ export function abertura({ celular }, muda = (t) => t) {
   const ctx = vm.createContext({
     MOBILE_AUTO: celular, menuBackdropSettled: cenario, moduleSequencingReady: cenario, VERSION: '1', console: { warn: nada },
     _splashSetReady: () => ordem.push('splash'), importa: (arquivo) => { ordem.push(arquivo); return segura(arquivo); },
-    fetch: () => segura('lista'), $: () => no, document: { querySelector: () => no },
+    fetch: () => segura('lista'), document: { getElementById: () => no, querySelector: () => no },
     getComputedStyle: (_no, parte) => ({ display: parte === '::after' ? 'none' : 'block', backgroundImage: 'linear-gradient(red, blue), url("/img/papel.webp")' }),
     Image: class { set src(url) { imagens.push(this); this.url = url; } },
-    WALLS: ['/img/a.webp'], LOADING_WALLS: ['/img/b.webp'], _wallVisit: 0, _wallK: 0, applySplashWallpaper: nada, refreshWallpapers: nada,
+    localStorage: { getItem: () => null, setItem: nada }, startVisibleRotation: nada, wallpaperJavaporcos: nada,
   });
   vm.runInContext([
+    PAPEIS,
     trecho(fonte, 'let _partidaDescendo = null;', '\n/* RÉGUA:boot-module-sequencing início'),
     trecho(fonte, 'const papeisSorteados = ', 'then(adiantaPartida);', true),
   ].join('\n').replaceAll("import('./", "importa('./"), ctx);
   return { ordem, solta, imagens };
 }
 
-const CONTEUDO = { './game.js': 'Game', './hud-partida.js': 'montaHud', './netgame.js': 'makeNetcode' };
+const CONTEUDO = { './partida-na-tela.js': 'Game', './hud-partida.js': 'montaHud', './netgame.js': 'makeNetcode' };
 
 /* `muda` estraga o main.js; `lobby` estraga o lobby-online.js. `sockets` guarda cada sessão aberta. */
 export function lancador(muda = (t) => t, lobby = (t) => t) {
@@ -60,14 +63,14 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
   const ouvintes = {}, trava = {};
   const ctx = vm.createContext({
     importa, console: { log: nada, warn: nada, error: nada }, AbortController, URLSearchParams, setTimeout, clearInterval,
-    game: null, cenario: null, currentMap: 'praca_poderes', matchMode: 'rounds', mpSessao: null, telemetryGameContext: {},
+    game: null, cenario: null, currentMap: 'praca_poderes', matchMode: 'rounds', mpSessao: null, contextoPartida: {}, host: HOST_VAZIO,
     MAPS: { praca_poderes: {}, ferro_velho: {} }, matchRounds: () => 5, sanitizeRounds: Number, _lstat: { loaded: 0, pedacos: 0, phase: null },
     ehMapaJavaporcos: () => false, testMode: true, continuaPartida: false, navOnly: false, params: new URLSearchParams(),
     settings: {}, settingsDaPartida: {}, renderer: null, textures: null, sfx: { stopRound: nada }, camera3p: null, miraLente: null,
     playerSkinId: null, playerEyewearId: null, playerGloveId: null, playerWeaponSkins: {}, playerKnifeSkinId: null, side: 'E', faction: 'E', enemyFac: 'B',
     $: () => ({ value: '' }), TOUCH: false, matchRoster: null, matchWeapons: null, economia: false,
     recordMatchStats: nada, trainingEnabled: () => false, sendTrainingFrames: nada, location: { search: '' },
-    hideLoading: () => telas.push('sem carregamento'), clearTelemetryGameContext: nada, mpEncerrarSessao: nada,
+    hideLoading: () => telas.push('sem carregamento'), limpaContextoPartida: nada, mpEncerrarSessao: nada,
     show: (id) => { telas.push(id); painel.classList[id === 'mp-panel' ? 'remove' : 'add']('hidden'); },
     document: { pointerLockElement: null, fullscreenElement: null, getElementById: () => painel, querySelector: () => null, addEventListener: (tipo, f) => { ouvintes[tipo] = f; } },
     MutationObserver: class { constructor(f) { this.f = f; } observe() { vigias.push(this.f); } },
@@ -78,7 +81,7 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
     // o que o lobby usa em volta da entrada
     CHARACTERS: [{ id: 'a', team: 'E' }], contagem: { entrouNoMp: nada }, mpTimerLista: 0, tr: (t) => t, frase: (t) => t,
     mpNoAtual: { nome: 'Teste', ping: 1, online: true, url: 'wss://teste/ws' }, mpErro: (texto, denovo) => avisos.push({ texto, denovo }), mpEl: () => painel,
-    obterMpTicket: async () => { await trava.ticket; return 'ticket'; }, montarChatSala: () => null, noServeMapaParado: () => false, sendTelemetry: nada, sendMatchEvent: nada,
+    obterMpTicket: async () => { await trava.ticket; return 'ticket'; }, montarChatSala: () => null, noServeMapaParado: () => false,
     mpGuardarEscolhaSp: nada, mpDevolverEscolhaSp: nada, mpPararContagemProximo: nada, mpFecharBarraSpec: nada, mpLimparIdentidade: nada,
     mpAtualizarBarraSpec: nada, mpMostrarIdentidade: nada, mpPedirPersonagemPreferido: nada, transitionSlot: nada, mpPreCarregarProximo: nada,
     insistirNaReconexao: async ({ entrar }) => { await entrar(); return 'na-sala'; },

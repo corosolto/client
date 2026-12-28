@@ -46,6 +46,8 @@
      LW11 arquivo que ainda baixa (pedaços chegando, nenhum terminado) renova; quando
           os pedaços param, a falha vem no teto seguinte
      LW12 o leitor real do Three e o do som contam cada pedaço recebido
+     LW13 quem larga o lançamento (menu, queda de rede) não recebe o aviso depois; o
+          lançamento velho que termina não desarma o novo, que travado ainda falha
 
    uso: node tools/eval/launch-watchdog-check.mjs [--mutante=<nome> [--espera-reprovar]]
      sovivo       predicado de partida volta a `state === 'live'` na ordem original -> LW2/LW4
@@ -60,6 +62,8 @@
      sempedacos   o predicado volta a olhar só arquivo terminado               -> LW11
      threesurdo   o leitor do Three deixa de contar                            -> LW12
      somsurdo     o som deixa de contar                                       -> LW12
+     largasolto   soltar a partida deixa o temporizador andando                -> LW13
+     velhodesarma o lançamento velho, ao terminar, desarma o novo              -> LW13
 
    Em TODAS as mutações, a cláusula antivacuidade correspondente tem que continuar
    VERDE: é ela que impede "consertar" o falso positivo desligando a detecção real.
@@ -183,6 +187,7 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   };
   if (mutante === 'telafica') fonteLanc = troca(fonteLanc, "if (tela) tela.classList.add('hidden');", '');
   if (mutante === 'mascara') fonteLanc = troca(fonteLanc, "source === 'launch-watchdog' ? etapa : null", 'etapa');
+  if (mutante === 'velhodesarma') fonteLanc = troca(fonteLanc, 'if (abriu === false) return;', 'if (abriu === false) this.expirou = null;');
   if (mutante === 'semoculto') {
     /* MUTANTE: devolve o defeito (1) — o tique deixa de perguntar pela aba oculta. */
     fonteLanc = fonteLanc.replace(/if \(self\.ocultou[^\n]*\n/, '\n');
@@ -239,6 +244,7 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   };
 
   return {
+    sandbox: ctx,
     arma() { sandbox.__arma(estado.lstat); },
     /* DOM do menu: `#main-menu` presente e VISÍVEL, `#hub-quick` oculto. É exatamente o
        estado de quem está dentro do hub sem o compositor de confirmação aberto (#671). */
@@ -434,13 +440,56 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   (aberto[0] === 2 && aberto[1] === 1 && chamou === 2 && bytes === 30 && bytesSom === 30 && usa ? ok : nok)('LW12', 'cada pedaço recebido conta antes de o arquivo terminar', d);
 }
 
+/* LW13 — o `startGame`, a saída pelo menu e a queda de rede de verdade; só a carga fica na mão da régua. */
+{
+  const main = fs.readFileSync(MAIN, 'utf8'), lobby = fs.readFileSync(path.join(RAIZ, 'public/js/lobby-online.js'), 'utf8');
+  const funcao = (fonte, nome) => {
+    const i = fonte.indexOf(`function ${nome}(`), f = fonte.indexOf('\n}\n', i);
+    if (i < 0 || f < 0) throw new Error(`LW13 não achou ${nome}`);
+    return fonte.slice(i, f + 3);
+  };
+  const cena = async (historia) => {
+    const b = banco(), cargas = [], s = b.sandbox;
+    let solta = regiao(MAIN, 'launch-race');
+    if (MUT === 'largasolto') solta = solta.replace(/\n[^\n]*abandona[^\n]*/, '');
+    if (MUT === 'largasolto' && solta === regiao(MAIN, 'launch-race')) { console.error('mutante largasolto não aplicou'); process.exit(2); }
+    b.estadoDoJogo(null);
+    Object.assign(s, {
+      AbortController, game: null, cenario: null, switchMode: false, mpSessao: null, _lstat: { loaded: 0, pedacos: 0 }, currentMap: 'x',
+      app: { game: null }, hdPartida: { descarta() {} }, sfx: { stopRound() {} }, hideLoading() {}, show() {}, mpEncerrarSessao() {}, limpaContextoPartida() {}, host: { medicao: { partidaFechada() {} } },
+      mpDevolverEscolhaSp() {}, mpLimparIdentidade() {}, mpFecharBarraSpec() {}, mpTentarReconectar() {}, mpPararContagemProximo() {}, mpReconectando: false,
+      _startGame: () => new Promise((chega, cai) => { cargas.push({ chega, cai }); }),
+    });
+    vm.runInContext([solta, `async ${funcao(main, 'startGame')}`, funcao(main, 'quitToMenu'), funcao(lobby, 'mpDesconectou')].join('\n'), s);
+    await historia({ ...b, cargas, joga: () => { void s.startGame('E', 'a', 'B'); }, sai: () => s.quitToMenu(), cai: () => { s.mpSessao = {}; s.mpDesconectou(); }, respira: () => new Promise((r) => setImmediate(r)) });
+    return b.falhas.map((f) => f.msg);
+  };
+  const casos = {
+    'sair durante a espera': [0, async (c) => { c.joga(); c.avanca(5_000); c.sai(); c.avanca(120_000); }],
+    'queda de rede durante a espera': [0, async (c) => { c.joga(); c.avanca(5_000); c.cai(); c.avanca(120_000); }],
+    'sair e lançar de novo, e o novo trava': [1, async (c) => { c.joga(); c.avanca(5_000); c.sai(); c.joga(); c.cargas[0].chega(); await c.respira(); c.avanca(120_000); }],
+    'sair e lançar de novo, e o novo abre': [0, async (c) => { c.joga(); c.avanca(5_000); c.sai(); c.joga(); c.cargas[0].chega(); await c.respira(); c.avanca(30_000); c.cargas[1].chega(); await c.respira(); c.avanca(120_000); }],
+    'sem sair, travado': [1, async (c) => { c.joga(); c.avanca(120_000); }],
+    'a carga quebra': [1, async (c) => { c.joga(); c.cargas[0].cai(new Error('peça quebrada')); await c.respira(); c.avanca(120_000); }],
+  };
+  const placar = [];
+  let certa = true;
+  for (const [nome, [quantas, historia]] of Object.entries(casos)) {
+    const vistas = await cena(historia);
+    const bate = vistas.length === quantas && vistas.every((m) => m.startsWith('Falha ao abrir partida: '));
+    certa &&= bate;
+    placar.push(`${bate ? '✓' : '✗'} ${nome}: ${vistas.length} de ${quantas}${bate ? '' : ` [${vistas.join(' | ')}]`}`);
+  }
+  (certa ? ok : nok)('LW13', 'lançamento largado não avisa depois, e o novo continua vigiado', placar.join('\n   '));
+}
+
 console.log(`\n${linhas.join('\n\n')}\n`);
 if (MUT) console.log(`mutante aplicado: --mutante=${MUT}\n`);
 console.log(falhas.length === 0
-  ? 'PASSA (launch-watchdog-check) — 12/12 cláusulas'
+  ? 'PASSA (launch-watchdog-check) — 13/13 cláusulas'
   : `REPROVA (launch-watchdog-check) — ${falhas.join(', ')}`);
 if (ESPERA) {
-  const alvo = { sementrada: 'LW9', temporeal: 'LW2', telafica: 'LW10', mascara: 'LW10', sempedacos: 'LW11', threesurdo: 'LW12', somsurdo: 'LW12' }[MUT] || '';
+  const alvo = { sementrada: 'LW9', temporeal: 'LW2', telafica: 'LW10', mascara: 'LW10', sempedacos: 'LW11', threesurdo: 'LW12', somsurdo: 'LW12', largasolto: 'LW13', velhodesarma: 'LW13' }[MUT] || '';
   const mordeu = alvo && falhas.length === 1 && falhas[0] === alvo;
   console.log(`${mordeu ? 'MORDE' : 'CEGO '} ${alvo || 'mutante sem alvo'} (${MUT || 'ausente'})`);
   process.exit(mordeu ? 0 : 1);
