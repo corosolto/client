@@ -2003,7 +2003,7 @@ function avisaEscolhaFalhou() {
   aviso.id = 'escolha-falhou'; aviso.type = 'button'; aviso.className = 'btn';
   aviso.textContent = tr('A escolha de personagem não carregou. Tentar de novo');
   aviso.onclick = () => { if (game) { sfx.uiClick(); game.onRequestSwitch(); } else $('btn-jogar').onclick(); };
-  if (game) document.querySelector('#pause-menu .pause-actions').append(aviso); else $('btn-jogar').after(aviso);
+  if (game) document.querySelector('#pause-menu .pause-actions').append(aviso); else $('btn-jogar').parentElement.after(aviso);
 }
 $('btn-resume').onclick = () => { sfx.uiClick(); game?.resume(); };
 $('btn-pause-settings').onclick = () => { sfx.uiClick(); abreAjustes('pause-menu'); };
