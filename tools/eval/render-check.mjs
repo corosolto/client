@@ -11,9 +11,11 @@
            e com o jogador colado na parede a arma continua na frente dela
      REN5  girando a câmera, o cenário borra e o personagem não
      REN6  com a luneta no olho a arma sai de foco, e o que se vê pela lente e em volta não muda
+     REN7  linha escura de 1 ponto contra céu claro e neutro, na borda do quadro, sai sem cor: vermelho e azul ficam a até 6
+           de 255 do verde. Em 27/12 fio e antena saíam roxos na Quebrada: a lente desviava o vermelho e o azul
    Mutantes: sem-varying -> REN1 · sem-preparo, telhado-de-vidro, lente-apagada e poeira-apagada -> REN2 · parede-lisa,
    sem-contato, ceu-na-poca, agua-parada e base-solta -> REN3 · grava-onde-le e arma-na-parede -> REN4 · borra-gente -> REN5 ·
-   sem-foco, lente-borrada e profundidade-solta -> REN6.
+   sem-foco, lente-borrada e profundidade-solta -> REN6 · franja-antiga -> REN7.
    O mutante mede só a regra que ele derruba. USO: npm run eval:render (medição e mutantes; CASOS=webgl2 roda um caso só)
    node tools/eval/render-check.mjs [--mutante=<nome> | --mutantes [--lote=1/4]] */
 import { execSync } from 'node:child_process';
@@ -40,6 +42,7 @@ const MUTANTES = {
   'sem-foco': { cai: 'REN6', rota: POS, antes: 'if ( uFoco.w > 0.001 ) col = desfoca( col );', depois: '' },
   'profundidade-solta': { cai: 'REN6', rota: POS, antes: 'rt.dispose();   //', depois: '//' },
   'lente-borrada': { cai: 'REN6', rota: POS, antes: 'float foraDaLente( vec2 uv ) { return', depois: 'float foraDaLente( vec2 uv ) { return 1.0; return' },
+  'franja-antiga': { cai: 'REN7', rota: POS, antes: 'vec3 hdr = max( texture2D( tDiffuse, vUv ).rgb, vec3( 0.0 ) );', depois: 'vec2 desvio = d * 0.0016 * r2; vec3 hdr = max( vec3( texture2D( tDiffuse, vUv + desvio ).r, texture2D( tDiffuse, vUv ).g, texture2D( tDiffuse, vUv - desvio ).b ), vec3( 0.0 ) );' },
 };
 /* `--mutante=a` roda um, `--mutantes` roda todos e `--lote=2/4` a segunda de quatro partes. Nenhum pedido = a medição. */
 const UM = opcao('mutante'), [lote, lotes] = (opcao('lote') || '1/1').split('/').map(Number);
@@ -91,6 +94,16 @@ async function mede(caso, MUT = '') {
       const o = { webgl2: r.capabilities.isWebGL2, temLuz: !!lg, pos: !!compositorDe(s), degraus: {} }, dpr = r.getPixelRatio(), cheio = DEGRAUS[0];
       const aplica = (d, base) => { r.setPixelRatio(base * d.dpr); ajustaPos({ msaa: d.msaa, ssao: d.ssao, aa: d.aa, charmask: d.charmask, temporal: d.temporal }); };
       if (quer('REN4', 'escada')) for (const base of [1, 2]) for (const d of DEGRAUS) { aplica(d, base); o.degraus[`${d.nome} ×${base}`] = +media(firme(6)).toFixed(1); }
+      /* O passe final do próprio jogo, com uma grade de linhas escuras no lugar da cena: só o que ele pinta por conta própria aparece. */
+      const lente = compositorDe(s)?._composite;
+      if (quer('REN7') && lente) {
+        const { DataTexture, LinearFilter, WebGLRenderTarget } = await import('three'), L = 1536, A = 1024, cena = new Uint8Array(L * A * 4).fill(230), linha = (x, y) => x % 32 === 9 || y % 32 === 9; for (let y = 0; y < A; y++) for (let x = 0; x < L; x++) if (linha(x, y)) cena.fill(6, (y * L + x) * 4, (y * L + x) * 4 + 3);
+        const foto = new DataTexture(cena, L, A), alvo = new WebGLRenderTarget(L, A), u = lente.uniforms, antes = [u.uTom.value.x, u.uOlho.value, u.uLens.value.z], tela = lente.renderToScreen, px = new Uint8Array(L * A * 4); foto.minFilter = foto.magFilter = LinearFilter; foto.needsUpdate = true;
+        u.uTom.value.x = u.uOlho.value = u.uLens.value.z = 0; lente.renderToScreen = false; lente.render(r, alvo, { texture: foto }); r.readRenderTargetPixels(alvo, 0, 0, L, A, px); [u.uTom.value.x, u.uOlho.value, u.uLens.value.z] = antes; lente.renderToScreen = tela; r.setRenderTarget(null); foto.dispose(); alvo.dispose();
+        let cor = 0, claro = 0, escuro = 255; for (let y = 0; y < A; y++) for (let x = 0; x < L; x++) { if (x > L * 0.1 && x < L * 0.9 && y > A * 0.1 && y < A * 0.9) continue; const i = (y * L + x) * 4; cor = Math.max(cor, Math.abs(px[i] - px[i + 1]), Math.abs(px[i + 2] - px[i + 1])); claro = Math.max(claro, px[i + 1]); escuro = Math.min(escuro, px[i + 1]); }
+        o.franja = { cor, claro, escuro };
+      }
+      if (so?.cai === 'REN7') return { ...o, arma: {}, ruins: [], programas: 0 };
       /* Colado na parede: a arma tem de cobrir os mesmos pontos em todo degrau. */
       const { Raycaster } = await import('three'), raio = new Raycaster(c.position.clone(), c.getWorldDirection(new V()), 0.1, 60), muro = raio.intersectObjects(g.world.occluders, true)[0];
       c.position.copy(muro.point).addScaledVector(raio.ray.direction, -0.22); c.updateMatrixWorld(true); o.arma = {};
@@ -158,7 +171,8 @@ async function mede(caso, MUT = '') {
       ['REN1', !v.ruins.length && v.programas > 10 && v.webgl2 === (caso === 'webgl2'), `${v.ruins.length} de ${v.programas} programas reprovados${v.ruins.length ? `: ${v.ruins.slice(0, 3).join(' | ')}` : ''}`],
     ];
     if (caso === 'webgl1') return [...res, ['REN2', !v.temLuz, 'sem WebGL2 o jogo abre no render antigo']];
-    if (so?.cai === 'REN1' || so?.cai === 'REN4') return res.filter(([id]) => id === so.cai);
+    if (caso === 'webgl2') res.push(['REN7', !!v.franja && v.franja.cor <= 6 && v.franja.claro - v.franja.escuro > 100, v.franja ? `linha escura na borda do quadro a ${v.franja.cor} de 255 do cinza, com ${v.franja.claro} no céu e ${v.franja.escuro} na linha` : 'sem o passe final']);
+    if (['REN1', 'REN4', 'REN7'].includes(so?.cai)) return res.filter(([id]) => id === so.cai);
     const mediu = (peca) => !so || !so.peca || so.peca === peca, mudas = Object.entries(v.pecas || {}).filter(([, [d, z]]) => d < 0.03 || d < z * 2);
     return [...res,
       ['REN2', luz.pronto && v.pontos.every((n) => n > 8) && v.dentro < v.fora * 0.75 && v.lente > 1.2 && Math.abs(v.poeira - 1) < 0.01, `assada na abertura: ${luz.pronto ? 'sim' : 'não'}; claridade ${v.dentro?.toFixed(2)} embaixo de telhado e ${v.fora?.toFixed(2)} na rua (${v.pontos.join(' e ')} pontos); luneta ${v.lente?.toFixed(2)}x a cena sem luz assada; poeira ${v.poeira?.toFixed(2)}`],
