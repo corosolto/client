@@ -1,5 +1,5 @@
 // Gerado de public/js/characters.js por scripts/site-catalog.mjs.
-// Não edite: rode node scripts/site-catalog.mjs após alterar CHARACTERS.
+// Não edite: rode npm run gen:catalogo após alterar CHARACTERS.
 import { FACTIONS } from '../../public/js/factions.js';
 
 export interface Personagem {
