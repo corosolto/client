@@ -46,6 +46,7 @@
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { exigeAcervo } from './lib/acervo-de-grafite.mjs';
 
 const BASE = process.env.BASE;
 if (!BASE) { console.error('BASE ausente: aponte para o SEU servidor (ex.: node tools/eval/serve.mjs 4510 & BASE=http://127.0.0.1:4510 npm run eval:grafite:ar). Sem padrão de propósito: localhost:8123 costuma ser o servidor de outra sessão, com outra árvore.'); process.exit(2); }
@@ -89,6 +90,7 @@ const TETO = {
   mansao: { noAr: 0, sobre: 0 },
 };
 
+await exigeAcervo(BASE);
 const gRoot = execSync('npm root -g').toString().trim();
 const _pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
 const chromium = _pw.chromium || _pw.default?.chromium;
