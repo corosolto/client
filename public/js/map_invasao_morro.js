@@ -28,9 +28,9 @@ export function buildInvasaoMorro(scene, T) {
   const adota = (m, segura) => { if (!segura) m.userData.nonSolidSurface = true; root.add(m); if (segura) occluders.push(m); };
 
   const planta = plantaDoMapa({ groundHeightAt, colliders, bounds: LIMITES }), tinta = costuraDoKit({ planta, gasto: 0.6 }), t = pincel();
-  ergueMorro(t, chao); espalhaObjetos(t, chao);
+  const miudos = ergueMorro(t, chao); espalhaObjetos(t, chao);
   t.malhas(tinta, (m) => { const [segura, sombra] = TIPOS[m.userData.tipo]; m.castShadow = sombra; m.receiveShadow = true; recursos.push(m.geometry); adota(m, segura); });
-  recursos.push(tinta, planta.tex);
+  recursos.push(tinta, planta.tex); for (const m of miudos) { recursos.push(m.geometry, m.material); adota(m, false); }
   const [longe, doFundo] = ergueFundo(planta); recursos.push(...doFundo); for (const m of longe) adota(m, false);
 
   const marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });

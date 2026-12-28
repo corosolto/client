@@ -24,14 +24,14 @@ export function bancada(t, P, piso, sorte) {
       const [[a, w, volta], [c, d]] = m.eixos; t.quad(tipo, pts.map((p) => P(...p)), cor, { pe: piso, sorte: m.sorte, u: pts.map((p) => (volta ? a + w - p[m.x] : p[m.x] - a)), w, v: pts.map((p) => p[m.y] - c), d, n: m.normal && pts.map((p) => gira(m.normal(p))) }); return b;
     },
     caixa(u, v, h, w, d, a, cor, tipo = 'detalhe', fundo = true) { return b.casca([[u - w / 2, reto(v - d / 2, v + d / 2, h, h + a)], [u + w / 2, reto(v - d / 2, v + d / 2, h, h + a)]], cor, tipo, fundo); },
-    /* Seções [u, [[v, h], ...]] no sentido anti-horário de quem olha de +u. `cor` pode mudar por aresta da seção. */
+    /* Seções [u, [[v, h], ...]] no sentido anti-horário de quem olha de +u. `cor` pode mudar por aresta da seção; `pontas` 'inicio' ou 'fim' fecha só uma. */
     casca(secoes, cor, tipo = 'solido', pontas = true, normal = undefined) {
       const tinta = typeof cor === 'function' ? cor : () => cor;
       for (let k = 0; k + 1 < secoes.length; k++) {
         const [u0, a] = secoes[k], [u1, z] = secoes[k + 1], n = a.length;
         for (let i = 0; i < n; i++) { const j = (i + 1) % n, c = tinta(i); if (c) b.face([[u1, ...z[i]], [u0, ...a[i]], [u0, ...a[j]], [u1, ...z[j]]], c, tipo, normal && { normal }); }
       }
-      if (pontas) { const [u0, a] = secoes[0], [u1, z] = secoes.at(-1), c = tinta(-1); b.face([...a].reverse().map((p) => [u0, ...p]), c, tipo, normal && { normal }); b.face(z.map((p) => [u1, ...p]), c, tipo, normal && { normal }); }
+      if (pontas) { const [u0, a] = secoes[0], [u1, z] = secoes.at(-1), c = tinta(-1), x = normal && { normal }; if (pontas !== 'fim') b.face([...a].reverse().map((p) => [u0, ...p]), c, tipo, x); if (pontas !== 'inicio') b.face(z.map((p) => [u1, ...p]), c, tipo, x); }
       return b;
     },
     /* Haste de quatro lados do ponto `a` ao ponto `z`, com grossura em cada ponta. Serve de perna, travessa e tronco. */

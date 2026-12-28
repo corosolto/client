@@ -49,8 +49,8 @@ function sinuca(b) {
 function areia(b, sorte) {
   const s = (i) => sorteDe(sorte * 7 + i, i * 2.3) - 0.5, fatia = (v, w, h, a) => [[v - w * 0.4, h], [v + w * 0.4, h], [v + w / 2, h + a * 0.5], [v + w * 0.26, h + a], [v - w * 0.26, h + a], [v - w / 2, h + a * 0.5]];
   for (const [f, n, A] of [[0, 4, 0.36], [1, 4, 0.35], [2, 3, 0.34]]) for (const lado of [-1, 1]) for (let i = 0; i < n; i++) {
-    const w = f ? 0.6 : 0.63, k = f * 20 + i * 2 + (lado + 1) / 2, u = (i - (n - 1) / 2) * w + s(k) * 0.05, v = lado * (0.22 - f * 0.03) + s(k + 5) * 0.03, h = [0, 0.33, 0.67][f], L = w * 0.55, tinta = s(k + 11) > 0 ? saco : sacoVelho, cor = (q) => (q === 0 || (f < 2 && q === (lado > 0 ? 5 : 1)) ? null : tinta);
-    b.casca([[u - L, fatia(v, 0.3, h + 0.08, A * 0.55)], [u - L * 0.72, fatia(v, 0.45, h, A)], [u + L * 0.72, fatia(v, 0.45, h, A * 0.96)], [u + L, fatia(v, 0.3, h + 0.08, A * 0.55)]], cor, 'solido', true, ([a, c, z]) => [(a - u) * 0.9, (c - v) * 1.5, (z - h - A * 0.42) * 2]);
+    const w = f ? 0.6 : 0.63, k = f * 20 + i * 2 + (lado + 1) / 2, u = (i - (n - 1) / 2) * w + s(k) * 0.05, v = lado * (0.22 - f * 0.03) + s(k + 5) * 0.03, h = [0, 0.33, 0.67][f], L = w * 0.55, tinta = s(k + 11) > 0 ? saco : sacoVelho, dentro = lado > 0 ? 5 : 1, meio = i > 0 && i < n - 1, cor = (q) => (q === 0 || (f < 2 && meio && q === dentro) || (!f && meio && (q === 3 || q === (lado > 0 ? 4 : 2))) ? null : tinta);
+    b.casca([[u - L, fatia(v, 0.3, h + 0.08, A * 0.55)], [u - L * 0.72, fatia(v, 0.45, h, A)], [u + L * 0.72, fatia(v, 0.45, h, A * 0.96)], [u + L, fatia(v, 0.3, h + 0.08, A * 0.55)]], cor, 'solido', i ? i === n - 1 && 'fim' : 'inicio', ([a, c, z]) => [(a - u) * 0.9, (c - v) * 1.5, (z - h - A * 0.42) * 2]);
   }
 }
 

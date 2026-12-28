@@ -47,11 +47,12 @@ export function pincel() {
       if (base) self.tampo(tipo, p, z0, tom(cor, 0.7), true, { sorte });
     },
     caixa(tipo, x0, x1, y0, y1, z0, z1, cor, extra) { self.prisma(tipo, [x0, y0, x1, y0, x1, y1, x0, y1], z0, z1, cor, extra); },
-    cilindro(tipo, x, y, z, r, alto, cor, { r2 = r, lados = 12, topo = true, base = false } = {}) {
+    cilindro(tipo, x, y, z, r, alto, cor, { r2 = r, lados = 12, topo = true, base = false, redondo = false } = {}) {
       const [cx, cz] = noTerreno(x, y), v = (i, q, h) => { const t = i / lados * Math.PI * 2; return [cx + Math.cos(t) * q, h, cz - Math.sin(t) * q]; }, w = Math.PI * 2 * r, sorte = sorteDe(x, y);
+      const lisa = (i) => { const a = i / lados * Math.PI * 2, l = Math.hypot(alto, r - r2); return [Math.cos(a) * alto / l, (r - r2) / l, -Math.sin(a) * alto / l]; };
       for (let i = 0; i < lados; i++) {
         const u0 = w * i / lados, u1 = w * (i + 1) / lados;
-        self.quad(tipo, [v(i, r, z), v(i + 1, r, z), v(i + 1, r2, z + alto), v(i, r2, z + alto)], cor, { u: [u0, u1, u1, u0], w, sorte });
+        self.quad(tipo, [v(i, r, z), v(i + 1, r, z), v(i + 1, r2, z + alto), v(i, r2, z + alto)], cor, { u: [u0, u1, u1, u0], w, sorte, n: redondo ? [lisa(i), lisa(i + 1), lisa(i + 1), lisa(i)] : undefined });
         if (topo) self.quad(tipo, [[cx, z + alto, cz], v(i, r2, z + alto), v(i + 1, r2, z + alto)], cor, { sorte });
         if (base) self.quad(tipo, [[cx, z, cz], v(i + 1, r, z), v(i, r, z)], tom(cor, 0.7), { sorte });
       }

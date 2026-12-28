@@ -65,6 +65,10 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
 - Carro e perua ficam em `map_invasao_morro_carros.js`, sem marca e com a placa em branco.
 - As casas de fora da arena têm vão, laje e reboco sorteados por casa, e a serra da baía é pedra e mata no material
   (`map_invasao_morro_longe.js`).
+- Fio, varal, antena, ferragem, ar-condicionado, relógio de luz e cano são as peças do kit favela, escolhidas em
+  `map_invasao_morro_miudos.js`: só entram onde a planta tem parede ou laje. O varal vai de parede a parede sobre a rua, ou fica
+  em laje aonde ninguém chega. M18 confere o apoio e M19, a altura livre: 2,3 m para a peça e 2,4 m para o fio.
+- O zinco tem beira, caibro e pau até a telha.
 
 ## Linhas de visão
 

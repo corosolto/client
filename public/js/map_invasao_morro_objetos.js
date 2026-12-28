@@ -33,7 +33,7 @@ export function espalhaObjetos(t, { alturaNaPlanta }) {
   for (const [tipo, lugar, x, y, graus, z] of OBJETOS) {
     t.naFaixa(y);
     const piso = z ?? alturaNaPlanta(x, y), sorte = sorteDe(x, y);
-    if (tipo === 'tanque') { caixaDagua(t, x, y, piso); continue; }
+    if (tipo === 'tanque') { caixaDagua(t, x, y, piso, 0.75, 20); continue; }
     const [cx, cz] = noTerreno(x, y), ry = giroEm(x, y, graus), c = Math.cos(ry), s = Math.sin(ry), g = graus * Math.PI / 180;
     /* Na ladeira o objeto deita junto com a rua. */
     const inclina = (dx, dy) => Math.max(-0.3, Math.min(0.3, (alturaNaPlanta(x + dx, y + dy) - alturaNaPlanta(x - dx, y - dy)) / 1.6)), [ix, iy] = lugar === 'rua-do-blindado' ? [inclina(0.8, 0), inclina(0, 0.8)] : [0, 0];

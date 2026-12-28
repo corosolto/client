@@ -17,6 +17,8 @@
  *   M15 rotas     de cada base, o caminho dos robôs até a outra usa as três subidas
  *   M16 olhar     quem nasce olha para uma subida, com 8 m de caminho livre na frente
  *   M17 número    nenhuma malha leva número quebrado para a placa: um só deixa a tela preta
+ *   M18 apoio     fio, varal, antena e peça de parede encostam em malha visível a até 8 cm, medido por lib/kit-apoio.mjs
+ *   M19 livre     sobre piso, peça miúda passa a 2,3 m ou sai no máximo 30 cm da parede; fio passa a 2,4 m e não corta parede
  *
  * M3, M4 e o degrau e a rampa de M7 são a régua da ficha aprovada em 25/12/2026. M4 mede como a planta foi medida: corpo de
  * 0,38 m, 5,35 m/s, malha de 0,4 m e corda esticada (lib/malha-fina.mjs), do meio de uma base ao meio da outra.
@@ -27,13 +29,14 @@
  *   node tools/eval/invasao-morro-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { malhaFina } from './lib/malha-fina.mjs';
+import { longeDaPeca, pontosDe, semApoio } from './lib/kit-apoio.mjs';
 const [{ LIMITES, ESCADAS, RUA, noTerreno, naPlanta }, { BANDEIRAS, NASCIMENTOS, TRILHAS }, { MAPAS_PARADOS, MAP_IDS_JOGAVEIS }, { navegacao }] = await Promise.all(['map_invasao_morro_planta', 'map_invasao_morro_jogo', 'maps', 'map_navegacao'].map((n) => import(`../../public/js/${n}.js`)));
 
 const ID = 'invasao_morro', REFERENCIA = 'praca_poderes', OLHO = 1.62, VELOCIDADE = 5.35, DT = 1 / 60;
-const VISADA_MAX = 85, TEMPO = { escadaria: [23, 27], rua: [32, 37], becos: [32, 37] }, VANTAGEM = [1, 3], ANEL_LIVRE = 0.8, LETRAS_MAX = 24, DEGRAU_MAX = 0.3, RAMPA_MAX = 33, ESCADA_MAX = 35.9, DESENHO_MAX = 0.12, LIVRE_MIN = 8, TETO_MALHAS = 36, TETO_TRIANGULOS = 88000, PULO = 1.1, EXPOSTO_MAX = 0.1, SUBIDA_MIN = 0.1;
+const VISADA_MAX = 85, TEMPO = { escadaria: [23, 27], rua: [32, 37], becos: [32, 37] }, VANTAGEM = [1, 3], ANEL_LIVRE = 0.8, LETRAS_MAX = 24, DEGRAU_MAX = 0.3, RAMPA_MAX = 33, ESCADA_MAX = 35.9, DESENHO_MAX = 0.12, LIVRE_MIN = 8, TETO_MALHAS = 36, TETO_TRIANGULOS = 88000, PULO = 1.1, EXPOSTO_MAX = 0.1, SUBIDA_MIN = 0.1, PECAS_MIN = 40, PONTAS_MIN = 120, PECA_LIVRE = 2.3, FIO_LIVRE = 2.4, SAI_MAX = 0.3;
 const MUTANTES = {
   'nascer-preso': 'M1', 'aresta-entre-pisos': 'M1', 'beco-fechado': 'M1', 'nascer-exposto': 'M2', 'visada-aberta': 'M3', 'bases-perto': 'M4', 'bandeira-puxada': 'M4', 'menos-armas': 'M5', 'pegada-gorda': 'M6', 'parede-sumida': 'M6',
-  'chao-afundado': 'M7', 'degrau-alto': 'M7', 'muro-na-escada': 'M8', 'bandeira-no-muro': 'M9', 'nomes-compridos': 'M10', 'malha-pesada': 'M11', 'fosso': 'M12', 'braco-no-telhado': 'M12', 'sem-tapume': 'M13', 'solto-no-jogo': 'M14', 'so-o-mais-curto': 'M15', 'nascer-virado': 'M16', 'cor-quebrada': 'M17',
+  'chao-afundado': 'M7', 'degrau-alto': 'M7', 'muro-na-escada': 'M8', 'bandeira-no-muro': 'M9', 'nomes-compridos': 'M10', 'malha-pesada': 'M11', 'fosso': 'M12', 'braco-no-telhado': 'M12', 'sem-tapume': 'M13', 'solto-no-jogo': 'M14', 'so-o-mais-curto': 'M15', 'nascer-virado': 'M16', 'cor-quebrada': 'M17', 'peca-solta': 'M18', 'roupa-baixa': 'M19', 'fio-na-parede': 'M19',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (process.argv.includes('--mutantes')) { console.log(Object.keys(MUTANTES).join('\n')); process.exit(0); }
@@ -183,6 +186,21 @@ if (mede('M16')) {
 if (MUTANTE === 'cor-quebrada') malhas[0].geometry.attributes.color.array[0] = NaN;
 const quebradas = malhas.flatMap((m) => Object.entries(m.geometry.attributes).filter(([, c]) => !c.array.every(Number.isFinite)).map(([nome]) => `${m.name} ${nome}`));
 cobra('M17', !quebradas.length, `${malhas.length} malhas; ${quebradas.length} com número quebrado${lista(quebradas)}`);
+
+/* ---------- M18 e M19 ---------- */
+if (mede('M18', 'M19')) {
+  const pecas = malhas.find((m) => m.name === 'invasao-miudos'), fita = malhas.find((m) => m.name === 'invasao-fios'), anda = (m, eixo, d) => { const q = m.geometry.attributes.position; mutou(q?.count, m.name); for (let k = 0; k < q.count; k++) q.setComponent(k, eixo, q.getComponent(k, eixo) + d); m.geometry.computeBoundingSphere(); };
+  if (MUTANTE === 'peca-solta') { anda(pecas, 1, 0.5); for (const q of pecas.userData.pecas) for (const a of q.apoios) a[1] += 0.5; }
+  if (MUTANTE === 'roupa-baixa') anda(pecas, 1, -1.2); if (MUTANTE === 'fio-na-parede') anda(fita, 0, 5);
+  const p = pontosDe({ pecas, fita }), onde = (q) => `${q.peca} (${planta({ x: q[0], z: q[2] })}) a ${q[1].toFixed(1)} m`, soltos = [...semApoio(THREE, [W.root], p.pecas, { ignora: (m) => m === pecas || m === fita }), ...semApoio(THREE, [W.root], p.fios, { ignora: (m) => m === fita }), ...longeDaPeca(THREE, pecas, p.pecas)];
+  cobra('M18', pecas.userData.pecas.length >= PECAS_MIN && p.fios.length >= PONTAS_MIN && !soltos.length, `${pecas.userData.pecas.length} peças, ${p.pecas.length} apoios e ${p.fios.length} pontas de fio; ${soltos.length} sem apoio${lista([...new Set(soltos.map(onde))])}`);
+  const duras = malhas.filter((m) => /-(solido|enfeite|chao)$/.test(m.name)), R = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3(), corta = (de, rumo, ate) => { R.set(de, rumo); R.far = ate; return R.intersectObjects(duras, false).length > 0; };
+  const folga = (q) => { const l = W.pisosEm(q.x, q.z).filter((h) => h < q.y + 0.05); return l.length ? q.y - Math.max(...l) : Infinity; }, ruins = new Set(), rumos = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => new THREE.Vector3(x, 0, z)), v = pecas.geometry.attributes.position; let menor = Infinity;
+  for (let k = 0; k < v.count; k++) { const h = folga(a.fromBufferAttribute(v, k)); if (h >= PECA_LIVRE || rumos.some((d) => corta(b.copy(a).addScaledVector(d, -0.02), d, SAI_MAX + 0.02))) continue; ruins.add(`peça (${planta(a)}) a ${h.toFixed(1)} m do piso`); }
+  const f = fita.geometry.attributes.position, porFio = f.count / (p.fios.length / 2);
+  for (let k = 0; k + 3 < f.count; k += 2) { if (k % porFio === porFio - 2) continue; const h = folga(a.fromBufferAttribute(f, k)); b.fromBufferAttribute(f, k + 2).sub(a); const L = b.length(), ponta = k % porFio === 0 || k % porFio === porFio - 4; if (k % porFio) { menor = Math.min(menor, h); if (h < FIO_LIVRE) ruins.add(`fio (${planta(a)}) a ${h.toFixed(1)} m do piso`); } if (!ponta && corta(a, b.normalize(), L)) ruins.add(`fio corta parede em (${planta(a)})`); }
+  cobra('M19', !ruins.size, `o fio mais baixo passa a ${menor.toFixed(1)} m do piso (mínimo ${FIO_LIVRE} m); ${ruins.size} fora${lista([...ruins])}`);
+}
 cobra('M14', MAPAS_PARADOS.has(ID) && !(MUTANTE === 'solto-no-jogo' ? [...MAP_IDS_JOGAVEIS, ID] : MAP_IDS_JOGAVEIS).includes(ID), 'na oficina, fora da lista do jogador');
 
 /* ---------- M15 ---------- */
