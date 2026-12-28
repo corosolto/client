@@ -459,6 +459,21 @@ Para ver a conta do seu branch: `node tools/eval/lotes-do-diff.mjs --base=origin
 condição `passos_fora` com o próprio nome; sem ela, ele roda sempre que o lote roda. Quem garante a
 escolha é o `npm run eval:lotes-do-diff`.
 
+## Depois do merge: a junção
+
+Cada PR é testado sozinho, e a staging costuma andar entre o teste e o merge. O workflow
+`juncao-staging` roda na staging depois de cada merge os passos node rápidos do pr-fast, sem mutantes,
+num job só. Merge que chega durante uma rodada espera, e vários seguidos viram uma rodada. **Ele só
+avisa:** não segura merge, não comenta e não abre issue. Quando reprova, o resumo do run lista os merges
+desde a última rodada verde.
+
+Para rodar a mesma coisa na sua máquina: `npm run check:juncao -- --jobs=6`. Sai 0 só com todos os
+passos medidos e verdes, 1 se algum reprovou e 78 se algum ficou sem medir. Passo novo entra sozinho. Os
+lentos ficam em `tools/eval/passos-lentos.json`, atualizado com
+`node tools/eval/juncao.mjs --anota=<relatório>`; o relatório é o artefato `juncao-tempos-*` do run ou o
+`tools/eval/out/juncao.json` da sua rodada. Navegador, passo lento e mutante continuam com a bateria
+completa do PR do `staging` para a `main`. Quem garante isso é o `npm run eval:juncao`.
+
 ## Rodar o quality gate
 
 ```bash
