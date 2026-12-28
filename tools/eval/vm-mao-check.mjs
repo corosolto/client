@@ -3,7 +3,8 @@
    rasgos do guarda-mão da G3; MA3 os cinco dedos encostam em cada granada, sem entrar nela;
    MA4 a correção some quando a mão solta a arma e o dedo não estica; MA5 cada granada usa a própria pega;
    MA6 a ponta do dedo aparece abaixo do receptor e não fura o fundo do arco; MA7 os dedos da mão de apoio
-   passam por cima do guarda-mão sem tampar a linha da mira; MA8 o polegar da G3 dobra sobre o dedo médio.
+   passam por cima do guarda-mão sem tampar a linha da mira; MA8 o polegar da G3 dobra sobre o dedo médio;
+   MA9 as pontas dos dedos de apoio deitam sobre a arma em vez de sobrar do lado de fora.
    Tudo passa pelo carregador real, com a pose e a pele medidas nos GLB servidos (vm-mao-censo.json):
      node tools/eval/vm-mao-check.mjs [--mutantes]
      node tools/eval/vm-mao-check.mjs --glb=<pasta>     (mede os pacotes inteiros, sem o censo)
@@ -30,6 +31,9 @@ const ALTURA_MM = { m4: [-128.5, -145], md97: [-128.5, -145], akm: [-110, -124],
    parar MIRA_MM abaixo da linha da mira. Antes ela ficava de 16 a 27 mm abaixo do topo, escondida atrás da arma. */
 const TOPO_MM = { m4: -34, md97: -34, m400: -46, mp5: -17, carbine: -12 };
 const MIRA_MM = -3;
+// Centro das pontas até o plano da mira, no censo: meio caminho entre a dobrada e a esticada na mesma altura
+// (18,6 e 25,3 na m4; 11,3 e 17,3 na m400; 17,5 e 25,0 na mp5; 28,1 e 31,4 na carbine). PEGA-1P.md.
+const LADO_MM = { m4: 22, md97: 22, m400: 14.3, mp5: 21.2, carbine: 29.7 };
 // Topo do dedo médio no punho (malha), menos meia grossura de dedo: o polegar esticado parava em -134 e -160 mm.
 const MEDIO_MM = { g3: -140, g3sg1: -166 };
 // Corpo de cada granada medido no pacote, em cm: raio, centro no eixo da peça e meia altura (sem ela = esfera).
@@ -37,7 +41,7 @@ const CORPO = { he: { raio: 3.2, centro: -3.4 }, flash: { raio: 2.45, centro: -0
 // Folga do dedo até a peça, em mm: luva cede até 4,5 (sem aparecer do outro lado) e 3 de vão já lê solto.
 const FOLGA_MM = [-4.5, 3];
 const DEDOS = ['thumb', 'index', 'middle', 'ring', 'pinky'], LONGOS = DEDOS.slice(1);
-const NOS_ARMA = ['hand_r', ...[1, 2, 3].flatMap((j) => [`index_0${j}_r`, `thumb_0${j}_r`]), 'upperarm_l', 'lowerarm_l', 'hand_l', 'middle_01_l', 'thumb_02_l', ...LONGOS.map((d) => `${d}_03_l`),
+const NOS_ARMA = ['hand_r', ...[1, 2, 3].flatMap((j) => [`index_0${j}_r`, `thumb_0${j}_r`]), 'upperarm_l', 'lowerarm_l', 'hand_l', 'thumb_02_l', ...LONGOS.flatMap((d) => [1, 2, 3].map((j) => `${d}_0${j}_l`)),
   ...['SIGHT', 'UP', 'MUZZLE'].map((s) => `SOCKET_FAB_${s}`)];
 const NOS_GRANADA = ['hand_r', ...DEDOS.flatMap((d) => [1, 2, 3].map((j) => `${d}_0${j}_r`)), 'UTILITY_HE', 'UTILITY_FLASH', 'UTILITY_SMOKE'];
 const COM_PELE = /^((index|thumb)_03_r|(index|middle|ring|pinky)_03_l)$/;
@@ -164,6 +168,8 @@ async function auditar({ consumidor }) {
     if (TOPO_MM[id]) {
       const alto = Math.max(...['middle', 'ring'].flatMap((d) => pele[`${d}_03_l`]).map((v) => v.sub(b.o).dot(b.y))) / esc;
       add(`MA7 ${id} dedos por cima do guarda-mão`, alto >= TOPO_MM[id] + 2 && alto <= MIRA_MM, `ponta a ${mm(alto)} mm da mira, topo da arma a ${TOPO_MM[id]}`);
+      const lados = ['middle', 'ring'].map((d) => pele[`${d}_03_l`].reduce((t, v, _, l) => t + v.dot(b.z) / l.length, 0) / esc);   // já descontada a origem
+      add(`MA9 ${id} dedos deitados sobre a arma`, (lados[0] + lados[1]) / 2 <= LADO_MM[id], `centro das pontas a ${mm((lados[0] + lados[1]) / 2)} mm do plano da mira`);
     }
     if (MEDIO_MM[id]) {
       const baixo = Math.min(...pele.thumb_03_r.map((v) => v.sub(b.o).dot(b.y))) / esc;
@@ -232,8 +238,11 @@ if (process.argv.includes('--mutantes')) {
     'dedo-abre-para-dentro': ['vm-mao.js', 'setFromAxisAngle(base.y, -giro)', 'setFromAxisAngle(base.y, giro)'],
     'dedo-rente-ao-receptor': ['vm-mao.js', ', -queda * GRAU)', ', 0)'],
     'dedo-fura-o-arco': ['vm-mao.js', ', -queda * GRAU)', ', -3 * queda * GRAU)'],
-    'apoio-de-lado': ['data/vmmao.js', '  m4: [-22, 0.012, 0.005],\n', ''],
-    'apoio-tampa-a-mira': ['data/vmmao.js', 'carbine: [-15, 0.008,', 'carbine: [-15, 0.03,'],
+    'apoio-de-lado': ['data/vmmao.js', '  m4: [-30, 0.012, 0.005],\n', ''],
+    'dedos-esticados': ['data/vmmao.js', '  m4: [0, 50],\n', ''],
+    'dobra-ao-contrario': ['vm-mao.js', 'setFromAxisAngle(eixo, graus * GRAU)', 'setFromAxisAngle(eixo, -graus * GRAU)'],
+    'dobra-de-dedo-errado': ['vm-mao.js', "[1, 2, 3].map((j) => scene.getObjectByName(`${dedo}_0${j}_l`))", "[1, 2, 3].map((j) => scene.getObjectByName(`${dedo}_0${j}_r`))"],
+    'apoio-tampa-a-mira': ['data/vmmao.js', 'carbine: [-23, 0.010,', 'carbine: [-23, 0.03,'],
     'polegar-esticado': ['data/vmmao.js', 'POLEGAR = Object.freeze({ g3: DOBRADO, ', 'POLEGAR = Object.freeze({ '],
     'apoio-esquecido': ['data/vmmao.js', '  g3sg1: [15, -0.003, -0.008],\n', ''],
     'apoio-ao-contrario': ['vm-mao.js', 'graus * GRAU), antes', '-graus * GRAU), antes'],
