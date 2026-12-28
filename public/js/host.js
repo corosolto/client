@@ -26,13 +26,15 @@ export const HOST_VAZIO = Object.freeze({
 
 export const host = { ...HOST_VAZIO };
 
-/* A plataforma preenche o que tem. Nome fora do contrato é erro na abertura, não silêncio na partida. */
+/* A plataforma preenche o que tem. O que foge do contrato é erro na abertura, não silêncio na partida. */
 export function usarHost({ nome, ...secoes }) {
   for (const [qual, metodos] of Object.entries(secoes)) {
-    const vazia = HOST_VAZIO[qual];
-    if (!vazia || typeof vazia !== 'object') throw new Error(`host: seção desconhecida "${qual}"`);
-    for (const metodo of Object.keys(metodos)) if (!(metodo in vazia)) throw new Error(`host: ${qual}.${metodo} não está no contrato`);
-    host[qual] = secao({ ...vazia, ...metodos });
+    if (qual === 'nome' || !Object.hasOwn(HOST_VAZIO, qual)) throw new Error(`host: seção desconhecida "${qual}"`);
+    for (const [metodo, fn] of Object.entries(metodos)) {
+      if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw new Error(`host: ${qual}.${metodo} não está no contrato`);
+      if (typeof fn !== 'function') throw new Error(`host: ${qual}.${metodo} não é função`);
+    }
   }
+  for (const [qual, metodos] of Object.entries(secoes)) host[qual] = secao({ ...HOST_VAZIO[qual], ...metodos });
   host.nome = nome || 'sem nome';
 }

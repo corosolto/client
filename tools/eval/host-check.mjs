@@ -6,9 +6,10 @@
          import map fala o endereço do host.js (dois endereços = dois contratos, o jogo fica vazio)
      HC5 rotas do hub e perfil usam a mesma página
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
-     metodo-esquecido | aceita-tudo. Sem argumento roda a régua e todos eles. */
+     metodo-esquecido | aceita-tudo | aceita-herdado | aceita-indefinido | instala-pela-metade.
+   Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { moduleCacheManifest } from '../../scripts/module-cache.mjs';
 
@@ -23,7 +24,10 @@ const MUTANTES = {
   'host-direto': ['pagina', LINHA_HOST, `<script type="module" src="/js/host.js" is:inline></script>\n${LINHA_HOST}`],
   'metodo-inventado': ['main', "host.medicao.marco('splash_ready');", "host.medicao.marcou('splash_ready');"],
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
-  'aceita-tudo': ['host', "if (!(metodo in vazia)) throw", 'if (false) throw'],
+  'aceita-tudo': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
+  'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
+  'aceita-indefinido': ['host', "if (typeof fn !== 'function') throw", 'if (false) throw'],
+  'instala-pela-metade': ['host', '    for (const [metodo, fn] of', '    host[qual] = secao({ ...HOST_VAZIO[qual], ...metodos });\n    for (const [metodo, fn] of'],
 };
 if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const fontes = {
@@ -51,6 +55,9 @@ for (const [nome, metodos] of secoes) for (const [metodo, fn] of Object.entries(
 const recusa = (x) => { try { usarHost(x); return false; } catch { return true; } };
 cobra('HC1', recusa({ nome: 'x', inventada: {} }), 'usarHost aceitou seção fora do contrato');
 cobra('HC1', recusa({ nome: 'x', medicao: { inventado() {} } }), 'usarHost aceitou método fora do contrato');
+cobra('HC1', recusa({ nome: 'x', medicao: { toString() {} } }), 'usarHost aceitou método herdado de Object como se fosse do contrato');
+cobra('HC1', recusa({ nome: 'x', medicao: { contou: undefined } }), 'usarHost aceitou método sem função: a falha só apareceria no meio da partida');
+cobra('HC1', recusa({ nome: 'x', medicao: { marco: () => 'meio', inventado() {} } }) && host.medicao.marco() === undefined && host.nome === 'vazio', 'usarHost recusou mas deixou parte instalada');
 usarHost({ nome: 'teste', medicao: { marco: () => 'meu' } });
 cobra('HC1', host.nome === 'teste' && host.medicao.marco() === 'meu' && host.medicao.contou() === undefined, 'usarHost não troca só o que a plataforma preencheu');
 
@@ -96,11 +103,15 @@ if (falhas.length) {
 }
 console.log(`host: HC1–HC5 verde (${secoes.length} seção, ${Object.keys(HOST_VAZIO.medicao).length} métodos, ${usos} usos no jogo)`);
 if (!mut) {
-  let vivos = 0;
-  for (const nome of Object.keys(MUTANTES)) {
-    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], { encoding: 'utf8' });
-    if (r.status !== 1) vivos++;
-    console.log(`  ${r.status === 1 ? 'morto' : 'VIVO '} ${nome}${r.status === 1 ? '' : ` (saída ${r.status})`}`);
-  }
-  if (vivos) process.exit(1);
+  const fila = Object.keys(MUTANTES), vivos = [];
+  const roda = (nome) => new Promise((ok) => execFile(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], (erro, _, stderr) => ok({ status: erro?.code ?? 0, stderr })));
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let nome = fila.shift(); nome; nome = fila.shift()) {
+      const { status, stderr } = await roda(nome);
+      const morto = status === 1 && stderr.startsWith(`host [mutante ${nome}]:`);   // quebrar a sintaxe não conta como reprovar
+      if (!morto) vivos.push(nome);
+      console.log(`  ${morto ? 'morto' : 'VIVO '} ${nome} ${(stderr.match(/✗ (.{0,110})/) || ['', `saída ${status}`])[1]}`);
+    }
+  }));
+  if (vivos.length) process.exit(1);
 }
