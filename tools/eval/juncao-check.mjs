@@ -11,6 +11,7 @@
          de PR não contam, e a última linha é o veredito.
      JN7 merges: só o primeiro pai, todas as páginas, squash junto, só verde que vem antes do commit, e sem ela ele diz que não sabe.
      JN8 workflow: push da staging, uma rodada por vez sem matar a que roda, permissões mínimas, lista só na falha.
+     JN9 passo que abre navegador, mesmo por uma biblioteca, roda depois dos outros e sozinho, dentro do mesmo prazo e relatório.
    uso: node tools/eval/juncao-check.mjs [--mutantes] */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -96,7 +97,7 @@ async function veredito({ juncao }) {
 }
 
 /* Uma árvore de mentira, com o comando de verdade. */
-function deVerdade({ juncao }) {
+function naArvore(juncao, clausula, mede) {
   const falhas = [], pasta = mkdtempSync(path.join(tmpdir(), 'juncao-check-')), comando = path.join(pasta, 'comando.mjs');
   const rodada = (fast, prazo = 60) => {
     writeFileSync(path.join(pasta, 'tools/eval/suites.mjs'), `export const SUITES = { fast: ${JSON.stringify(fast)}, deploy: [] };`);
@@ -107,28 +108,47 @@ function deVerdade({ juncao }) {
   try {
     for (const d of ['tools/eval', '.github/workflows']) mkdirSync(path.join(pasta, d), { recursive: true });
     const guarda = solta(juncao, ALVO.juncao), direto = guarda.replace(/^if \(process\.argv\[1\] && .*\{$/m, '{');
-    if (direto === guarda) return ['JN6 não achei a entrada do comando para rodar'];
+    if (direto === guarda) return [`${clausula} não achei a entrada do comando para rodar`];
     writeFileSync(comando, direto);
     writeFileSync(path.join(pasta, 'lotes.json'), '{"completo":false,"fora":["bom"]}');
-    writeFileSync(path.join(pasta, '.github/workflows/ci.yml'), "jobs:\n  lote:\n    needs: setup\n    steps:\n      - name: Passo avulso\n        run: node -e 0\n");
     writeFileSync(path.join(pasta, 'tools/eval/ci-sem-dono.json'), '{"gpu":{},"local":{},"partes":{},"divida":{}}');
     writeFileSync(path.join(pasta, 'tools/eval/ci-navegador.json'), '{}');
-    writeFileSync(path.join(pasta, 'package.json'), JSON.stringify({ scripts: { ruim: 'echo o-motivo; exit 1', bom: 'true', curto: 'true && node nao-existe.mjs --mutantes', preso: 'sleep 9' } }));
-    const vermelha = rodada(['ruim', 'bom', 'curto', 'sumiu']);
-    if (vermelha.status !== 1 || !/VERMELHA: 3 de 5 passos verdes; falhou: ruim, sumiu/.test(vermelha.ultima) || !/^o-motivo$/m.test(vermelha.stdout)) falhas.push(`JN6 falha, passo sem script ou mutante: saiu ${vermelha.status} com "${vermelha.ultima}"`);
-    const verde = rodada(['bom', 'curto']);
-    if (verde.status !== 0 || !/VERDE: 3 de 3/.test(verde.ultima)) falhas.push(`JN6 rodada boa: saiu ${verde.status} com "${verde.ultima}"`);
-    const presa = rodada(['bom', 'preso'], 2);
-    if (presa.status !== 78 || !/SEM VEREDITO: 2 de 3 .*não medidos: preso/.test(presa.ultima)) falhas.push(`JN6 passo preso: saiu ${presa.status} com "${presa.ultima}"`);
-    writeFileSync(path.join(pasta, 'tools/eval/out/juncao.json'), JSON.stringify({ resultados: ['bom', 'Passo avulso'].map((passo) => ({ passo, status: 'ok' })) }));
-    const morto = rodada(['bom'], 'nada');
-    if (morto.status !== 1 || !/nenhum passo rodou/.test(morto.ultima)) falhas.push(`JN6 runner que não rodou, com relatório velho no lugar: saiu ${morto.status} com "${morto.ultima}"`);
-    writeFileSync(path.join(pasta, '.github/workflows/ci.yml'), 'jobs:\n');
-    const vazia = rodada([]);
-    if (vazia.status !== 1 || !/nenhum passo rodou/.test(vazia.ultima)) falhas.push(`JN6 lista vazia: saiu ${vazia.status} com "${vazia.ultima}"`);
+    mede({ falhas, pasta, rodada });
   } finally { rmSync(pasta, { recursive: true, force: true }); }
   return falhas;
 }
+
+const deVerdade = ({ juncao }) => naArvore(juncao, 'JN6', ({ falhas, pasta, rodada }) => {
+  writeFileSync(path.join(pasta, '.github/workflows/ci.yml'), "jobs:\n  lote:\n    needs: setup\n    steps:\n      - name: Passo avulso\n        run: node -e 0\n");
+  writeFileSync(path.join(pasta, 'package.json'), JSON.stringify({ scripts: { ruim: 'echo o-motivo; exit 1', bom: 'true', curto: 'true && node nao-existe.mjs --mutantes', preso: 'sleep 9' } }));
+  const vermelha = rodada(['ruim', 'bom', 'curto', 'sumiu']);
+  if (vermelha.status !== 1 || !/VERMELHA: 3 de 5 passos verdes; falhou: ruim, sumiu/.test(vermelha.ultima) || !/^o-motivo$/m.test(vermelha.stdout)) falhas.push(`JN6 falha, passo sem script ou mutante: saiu ${vermelha.status} com "${vermelha.ultima}"`);
+  const verde = rodada(['bom', 'curto']);
+  if (verde.status !== 0 || !/VERDE: 3 de 3/.test(verde.ultima)) falhas.push(`JN6 rodada boa: saiu ${verde.status} com "${verde.ultima}"`);
+  const presa = rodada(['bom', 'preso'], 2);
+  if (presa.status !== 78 || !/SEM VEREDITO: 2 de 3 .*não medidos: preso/.test(presa.ultima)) falhas.push(`JN6 passo preso: saiu ${presa.status} com "${presa.ultima}"`);
+  writeFileSync(path.join(pasta, 'tools/eval/out/juncao.json'), JSON.stringify({ resultados: ['bom', 'Passo avulso'].map((passo) => ({ passo, status: 'ok' })) }));
+  const morto = rodada(['bom'], 'nada');
+  if (morto.status !== 1 || !/nenhum passo rodou/.test(morto.ultima)) falhas.push(`JN6 runner que não rodou, com relatório velho no lugar: saiu ${morto.status} com "${morto.ultima}"`);
+  writeFileSync(path.join(pasta, '.github/workflows/ci.yml'), 'jobs:\n');
+  const vazia = rodada([]);
+  if (vazia.status !== 1 || !/nenhum passo rodou/.test(vazia.ultima)) falhas.push(`JN6 lista vazia: saiu ${vazia.status} com "${vazia.ultima}"`);
+});
+
+const sozinho = ({ juncao }) => naArvore(juncao, 'JN9', ({ falhas, pasta, rodada }) => {
+  const diario = path.join(pasta, 'diario.txt'), anota = (nome, ms) => `import { appendFileSync } from 'node:fs'; appendFileSync('diario.txt', '+${nome} '); await new Promise((ok) => setTimeout(ok, ${ms})); appendFileSync('diario.txt', '-${nome} ');`;
+  writeFileSync(path.join(pasta, '.github/workflows/ci.yml'), 'jobs:\n');
+  mkdirSync(path.join(pasta, 'lib'));
+  for (const [arquivo, texto] of [['lib/tela.mjs', "export const abre = () => import('playwright');"], ['direto.mjs', `export const abre = (raiz) => import(\`\${raiz}/playwright/index.js\`);\n${anota('direto', 500)}`],
+    ['por-lib.mjs', `import './lib/tela.mjs';\n${anota('por-lib', 500)}`], ['puro.mjs', anota('puro', 500)], ['demora.mjs', anota('demora', 3000)], ['longo.mjs', `import './lib/tela.mjs';\n${anota('longo', 1800)}`]]) writeFileSync(path.join(pasta, arquivo), texto);
+  writeFileSync(path.join(pasta, 'package.json'), JSON.stringify({ scripts: Object.fromEntries(['direto', 'por-lib', 'puro', 'demora', 'longo'].map((n) => [n, `node ${n}.mjs`])) }));
+  const r = rodada(['direto', 'por-lib', 'puro']), ordem = readFileSync(diario, 'utf8').trim();
+  if (ordem !== '+puro -puro +direto -direto +por-lib -por-lib') falhas.push(`JN9 a ordem foi "${ordem}"`);
+  const medidos = JSON.parse(readFileSync(path.join(pasta, 'tools/eval/out/juncao.json'), 'utf8')).resultados.map((x) => x.passo);
+  if (r.status !== 0 || !/VERDE: 3 de 3/.test(r.ultima) || !igual(medidos, ['puro', 'direto', 'por-lib'])) falhas.push(`JN9 as duas partes: saiu ${r.status} com "${r.ultima}", e o relatório tem ${medidos.join(', ')}`);
+  const curta = rodada(['demora', 'longo'], 4);
+  if (curta.status !== 78 || !/não medidos: .*longo/.test(curta.ultima)) falhas.push(`JN9 o prazo recomeçou na segunda parte: saiu ${curta.status} com "${curta.ultima}"`);
+});
 
 async function suspeitos({ merges }) {
   const falhas = [], M = await carrega(merges, ALVO.merges);
@@ -173,7 +193,7 @@ function workflow({ fluxo }) {
   return falhas;
 }
 
-const BLOCOS = { escolha, veredito, deVerdade, suspeitos, workflow };
+const BLOCOS = { escolha, veredito, deVerdade, sozinho, suspeitos, workflow };
 const falhas = (await Promise.all(Object.values(BLOCOS).map((b) => b(fontes)))).flat();
 
 if (process.argv.includes('--mutantes')) {
@@ -195,11 +215,17 @@ if (process.argv.includes('--mutantes')) {
     ['zero passo vira verde', 'veredito', 'JN5', 'juncao', /  if \(!verdes\.length\) return.*\n/, ''],
     ['vermelho some', 'veredito', 'JN5', 'juncao', /  if \(falhou\.length\) return.*\n/, ''],
     ['erro do runner some', 'veredito', 'JN5', 'juncao', /  if \(saida !== 0\) return.*\n/, ''],
-    ['relatório velho responde', 'deVerdade', 'JN6', 'juncao', '  rmSync(saida, { force: true });\n', ''],
+    ['relatório velho responde', 'deVerdade', 'JN6', 'juncao', '      rmSync(saida, { force: true });\n', ''],
     ['lista de PR tira passo', 'deVerdade', 'JN6', 'juncao', 'const { LOTES_DO_DIFF, ...env } = process.env;', 'const env = process.env;'],
     ['motivo da falha some', 'deVerdade', 'JN6', 'juncao', "stdio: 'inherit', env", "stdio: 'ignore', env"],
     ['mutante roda junto', 'deVerdade', 'JN6', 'juncao', 'MUTANTES_DO_DIFF: lista', 'MUTANTES_DO_DIFF: undefined'],
-    ['passo preso não é cortado', 'deVerdade', 'JN6', 'juncao', '`--prazo=${prazo}`, ', ''],
+    ['passo preso não é cortado', 'deVerdade', 'JN6', 'juncao', '`--prazo=${resto}`, ', ''],
+    ['navegador divide a máquina', 'sozinho', 'JN9', 'juncao', "abreNavegador(comandos[passo] ?? scripts[passo] ?? '')", 'false'],
+    ['playwright por caminho escapa', 'sozinho', 'JN9', 'juncao', `['"/]playwright`, `['"]playwright`],
+    ['navegadores ao mesmo tempo', 'sozinho', 'JN9', 'juncao', '[sozinhos, 1]', '[sozinhos, jobs]'],
+    ['navegador na biblioteca escapa', 'sozinho', 'JN9', 'juncao', '.some((m) => abre(path.join(', '.some((m) => false && abre(path.join('],
+    ['prazo recomeça', 'sozinho', 'JN9', 'juncao', 'Math.ceil((fim - Date.now()) / 1000)', 'prazo'],
+    ['relatório perde uma parte', 'sozinho', 'JN9', 'juncao', 'junta(lidos)', 'lidos.at(-1)'],
     ['sai 0 sempre', 'deVerdade', 'JN6', 'juncao', 'process.exit(v.codigo)', 'process.exit(0)'],
     ['verde mais nova que o commit', 'suspeitos', 'JN7', 'merges', "if (status !== 'ahead') continue;", ''],
     ['lista todo merge', 'suspeitos', 'JN7', 'merges', 'const entradas = entradasDesde(head, commits)', 'const entradas = commits.filter((c) => c.parents.length > 1)'],
