@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-let main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+let main = codigoDaPagina();
 let modos = readFileSync(new URL('../../public/js/tp/modos.js', import.meta.url), 'utf8');
 const mutant = process.argv.find(arg => arg.startsWith('--mutante='))?.split('=')[1];
 const edits = {

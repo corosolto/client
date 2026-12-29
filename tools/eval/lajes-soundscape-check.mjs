@@ -75,6 +75,7 @@ try {
   // não pode mascará-lo. A adaptação de Lajes continua sendo a única mudança esperada.
   const fetchFixture = { ...baseline, mapSoundscapes: Object.fromEntries(carregarMapIds().map((id) => [id, structuredClone(donor)])) };
   copyFileSync(join(root, 'tools/audio/extend-map-soundscapes.mjs'), join(temp, 'tools/audio/extend-map-soundscapes.mjs'));
+  copyFileSync(join(root, 'scripts/game-repo.mjs'), join(temp, 'scripts/game-repo.mjs'));
   const fetch = readFileSync(join(root, 'scripts/fetch-audio.sh'), 'utf8').replaceAll('/tmp/csbrasil-audio.zip', join(temp, 'download.zip'));
   writeFileSync(join(temp, 'scripts/fetch-audio.sh'), fetch);
   const sampleRoutes = Object.values(samples).map((sample, index) => `  ${sample.download}) cp "$FIXTURE_DIR/sample-${index}.mp3" "$dest" ;;`).join('\n');

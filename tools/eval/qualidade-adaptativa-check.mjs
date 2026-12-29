@@ -27,12 +27,15 @@
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=ajuste-borra
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-frouxa
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-impossivel   # celular travado em 60 cobrado como PC
+      node tools/eval/qualidade-adaptativa-check.mjs --mutar=hd-no-fundo
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 import { EscadaAdaptativa, DEGRAUS, CAMPOS_PERMITIDOS, MARGEM_DESCE, MARGEM_SOBE, DESCE_APOS_S, SOBE_APOS_S, dprDoDegrau } from '../../public/js/qualidade-adaptativa.js';
+import { nivelHD as nivelHDReal } from '../../public/js/hd_kit.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -172,7 +175,9 @@ cobra(toque[0] >= 1.5 && toque[6] <= 0.6 && toque.every((d, i) => i === 0 || (d 
   && DEGRAUS.every((_, i) => dprDoDegrau(i, { toque: true, tela: 1 }) <= 1) && DEGRAUS.every((d, i) => dprDoDegrau(i, { base: 1 }) === d.dpr),
 `QA16 · no toque os pontos vão de ${toque[6]} a ${toque[0]} em passos curtos, sem passar da tela do aparelho, e o PC não muda`);
 /* QA18 · A PARTIDA E OS AJUSTES REPÕEM 0,75. Quem não devolver o degrau logo depois deixa o celular borrado até a próxima troca. */
-const ligado = MUTAR === 'ajuste-borra' ? fonteMain.replace('applySettingsLive();', 'if (game) game.applySettings();') : fonteMain;
+const fontePagina = codigoDaPagina();
+const ligado = MUTAR === 'ajuste-borra' ? fontePagina.replace('applySettingsLive();', 'if (game) game.applySettings();') : fontePagina;
+if (MUTAR === 'ajuste-borra' && ligado === fontePagina) { console.error('o mutante ajuste-borra não achou o trecho'); process.exit(2); }
 cobra(/setPixelRatio\(dprDoDegrau\(i, \{ toque: MOBILE_AUTO, tela: devicePixelRatio/.test(ligado) && /if \(ADAPTATIVA && \(MOBILE_AUTO \|\| escada\.degrau\)\) aplicaDegrau/.test(ligado)
   && ligado.split('game.applySettings();').length === 2 && /game\.applySettings\(\);\n\s*if \(ADAPTATIVA && MOBILE_AUTO\) aplicaDegrau\(escada\.degrau\)/.test(ligado),
 'QA18 · começar a partida ou mexer num ajuste devolve ao celular a densidade do degrau');
@@ -197,6 +202,24 @@ const efeitos = MUTAR === 'sem-efeitos' ? DEGRAUS.map(() => 1) : DEGRAUS.map((d)
 cobra(efeitos.every((f) => typeof f === 'number' && f > 0 && f <= 1)
   && efeitos.every((f, i) => i === 0 || f <= efeitos[i - 1]) && efeitos.at(-1) <= 0.25,
 `QA10c · o orçamento de efeitos só cai, chegando a ${Math.round(efeitos.at(-1) * 100)}% no fundo`);
+
+// QA10d · o kit HD dos mapas pesa na escada: completo no topo, só cai, e some nos dois degraus do fundo
+// Lê o USO: o nível que o jogo decide em cada degrau (nivelHD de hd_kit.js), e confere que ele é o campo da tabela.
+let nivelHD = nivelHDReal;
+if (MUTAR === 'hd-no-fundo') {
+  const arquivoKit = new URL('../../public/js/hd_kit.js', import.meta.url);
+  const fonte = fs.readFileSync(arquivoKit, 'utf8');
+  const retornoDoDegrau = 'return DEGRAUS[degrau]?.hd ?? 0;';
+  if (fonte.split(retornoDoDegrau).length !== 2) throw new Error('hd-no-fundo: retorno de nivelHD não é único');
+  const escadaReal = new URL('./qualidade-adaptativa.js', arquivoKit).href;
+  const mutado = fonte.replace(retornoDoDegrau, 'return HD_COMPLETO;')
+    .replace("'./qualidade-adaptativa.js'", JSON.stringify(escadaReal));
+  ({ nivelHD } = await import(`data:text/javascript,${encodeURIComponent(mutado)}`));
+}
+const hd = DEGRAUS.map((_, degrau) => nivelHD({ degrau }));
+cobra(hd[0] === 3 && hd.every((n, i) => Number.isInteger(n) && (i === 0 || n <= hd[i - 1])) && hd.at(-1) === 0 && hd.at(-2) === 0
+  && DEGRAUS.every((d, i) => d.hd === hd[i]),
+  `QA10d · o nível do kit HD só cai com a escada (${hd.join(' ')})`);
 
 /* QA11 · e o corte CHEGA à tela. Lê o uso, não a declaração: uma tabela bonita com um
    `atualizaCortes` que ninguém chama é a lição do BUG-02 outra vez. */

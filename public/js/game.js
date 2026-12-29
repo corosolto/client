@@ -3,14 +3,13 @@ import { timesComTerritorio } from './objective-result.js';
 // Core game: FPS controller, weapons, bots, rounds, HUD.
 import * as THREE from 'three';
 import {alturaOlhos} from './player_height.js';
-import { escapeClanName } from './clan-label.js';
 import { ajustarAnisotropia } from './textures.js';
 import { MAPS, resolveMapId } from './maps.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
-import { criarOperacaoFlavio, elencoOperacaoFlavio } from './mode_operacao_flavio.js';
+import { criarOperacaoFlavio } from './mode_operacao_flavio.js';
 import { atualizaCortes } from './mapprops.js';
-import { buildCharacter, poseCharacter, byId, CHARACTERS, buildRifle, charWeapon, podeNoLado } from './characters.js';
-import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver, getGloveHandle, GloveManifestUnavailable } from './glbchars.js';
+import { buildCharacter, poseCharacter, byId, CHARACTERS, charWeapon, podeNoLado } from './characters.js';
+import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver } from './glbchars.js';
 import { weaponModel, weaponCFG, hasWeapon, preloadWeapons, ONE_HANDED, WEAPON_IDS, PISTOLS, gripPoints } from './weapons.js';
 import { buildFPArms, poseToWeapon, FP_OFF } from './fparms.js';
 import { maosFpSuportadas } from './data/fp-maos.js';
@@ -19,8 +18,6 @@ import { EMOTES_ENABLED } from './emote-features.js';
 import { VM_FRAME } from './vmattach.js';
 import { vmlabPose, VMLAB_SCOPED, VMLAB_NO_ALIGN } from './vmlab.js';
 import { buildRecoilPattern, RECOIL_PARAMS, RECOIL_PATTERN, RECOIL_CLASS, REC_DEG, REC } from './recoil.js';
-// radiância do céu MEDIDA por mapa (r3_fog.py) — teto de brilho da fumaça, ver _corDaFumaca
-import { skyRadiance } from './bloom.js';
 import { RecoilAxis, ViewModelRig } from './springs.js';
 import { KnifeMeleeViewModel } from './meleevm.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -45,24 +42,30 @@ import { WEAPONS } from './data/weapons.js';
 import { ECONOMIA, economiaLigada, MAPAS_PICKUP_GRATIS, creditar } from './economia-partida.js';
 import { CompraPartida } from './compra-partida.js';
 import { danoComArmadura, ARMADURA_MAX } from './armadura.js';
-import { vestirArmadura, ocultarArmadura } from './armadura-visual.js';
 import { perfilArma } from './data/weapon-profiles.js';
 export { perfilArma };
 import { saidaPenetracao, resolverRaio } from './ballistics.js';
 import { entradaCombatente, ALCANCE_TIRO } from './hitboxes.js';
 import { CABECAS_HITBOX, CABECA_PADRAO } from './data/cabecas-hitbox.js';
-import { brancoEm, retidaEm } from './flashbang.js';
 import {
   BOT_DMG_PLAYER, BOT_DMG_BY_DIFF, BOT_REACT_MIN, BOT_FOCUS_MIN, BOT_OUVE_TIRO, BOT_OUVE_PASSO,
   chavesDosBots,
 } from './bot-regras.js';
 import { comBots } from './bots.js';
-import { comEfeitos } from './efeitos.js';
 import { comGranadas } from './granadas.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexLajesRaycast } from './lajes_raycast_index.js';
 export { cenarioDaUrl } from './cenarios.js';
+import {
+  ROUNDS_MAX, sanitizeRounds, roundsDoCenario, BOT_WEAPON_POOL, sorteioDoElenco,
+} from './escolhas-da-partida.js';
+export {
+  ROUNDS_CUSTOM_MAX, sanitizeRounds, roundsDoCenario, CONFIRM_MIN_MS, CONFIRM_MAX_MS, confirmGate,
+  pickMatchWeapons, aguardarPreloads,
+} from './escolhas-da-partida.js';
+const { pickMatchRoster, elencoDaEscolta, _doLado, _sorteavel } = sorteioDoElenco({ CHARACTERS, byId, podeNoLado });
+export { pickMatchRoster, elencoDaEscolta };
 usarIndiceEstatico(indexLajesRaycast);
 export { saidaPenetracao, resolverRaio };
 // Reexporta pra não quebrar quem já consumia a tabela daqui: server/room.js (servidor
@@ -88,19 +91,16 @@ const VMLAB = QS.get('vmlab') === '1';
 // loadout de uma partida normal. Só é honrada junto de ?debug=1.
 const VM_QA_WEAPON = QS.get('debug') === '1' && WEAPON_IDS.includes(QS.get('vmweapon')) ? QS.get('vmweapon') : null;
 // `?debug=1` libera `[` e `]` para percorrer o arsenal sem recarregar (BUG-156).
-const VM_QA_CICLO = QS.get('debug') === '1';
-// Rodinha (invnext/invprev do CS): clique (≥50 px ou em linhas) troca por evento; gesto fino
-// de trackpad troca uma vez por gesto, que termina após 150 ms sem evento (scroll-arma-check).
-const WHEEL_NOTCH_PX = 50, WHEEL_IDLE_MS = 150;
+export const VM_QA_CICLO = QS.get('debug') === '1';
 const VM_QA_ADS = QS.get('debug') === '1' && QS.get('vmads') === '1';
 /* FLASHBANG. `?flash=0` tira a granada do jogo inteira: sem tecla, sem slot, sem estoque,
    sem efeito. O estoque normal é 0 porque a compra entra pelo PR da economia de partida;
    até lá `?debug=1&flashes=N` (N ≤ 5) dá N por rodada para testar sem loja. */
-const FLASH_ON = QS.get('flash') !== '0';
+export const FLASH_ON = QS.get('flash') !== '0';
 const FLASH_DEBUG_N = FLASH_ON && QS.get('debug') === '1'
   ? Math.max(0, Math.min(5, parseInt(QS.get('flashes'), 10) || 0)) : 0;
 // Tipo da granada → campo de estoque no combatente. Um lugar só: eram três ternários soltos.
-const NADE_ESTOQUE = { smoke: 'smokes', frag: 'frags', flash: 'flashes' };
+export const NADE_ESTOQUE = { smoke: 'smokes', frag: 'frags', flash: 'flashes' };
 /* KILL-SWITCH DA RODADA DE MATERIAL: ?vmmat=legacy devolve, de uma vez, o clamp
    `min(metalness, 0.55)` do viewmodel E o orçamento fixo de 7,60 unidades de luz da vmScene.
    Está aqui em cima, num lugar só, porque as duas coisas são UMA correção (ver o bloco do
@@ -112,17 +112,9 @@ const VM_MAT_LEGACY = QS.get('vmmat') === 'legacy';
 // RESPAWN 2.5→2.2 e SPAWN_PROT 3→2: o custo medido de morrer em Brasília era ~16s (16% do
 // round) olhando pra esplanada vazia. Menos espera + spawn escolhido por segurança
 // (_pickSpawn) encurta o caminho de volta pra briga sem virar respawn de arena.
-const ROUND_TIME = 99, ROUNDS_TO_WIN = 3, RESPAWN_DELAY = 2.2, PICKUP_RESPAWN = 8, SPAWN_PROT = 2;
+const ROUND_TIME = 99, RESPAWN_DELAY = 2.2, PICKUP_RESPAWN = 8, SPAWN_PROT = 2;
 // Prazo e teto do drop de morte; procedência dos dois números em tools/eval/drop-check.mjs.
 const DROP_TTL = 18, DROP_MAX = 12;
-/* TETO PADRÃO DE RODADAS — "melhor de 5", que é o que o índice promete inicialmente
-   (src/pages/index.astro:503, "Vence quem ganhar 3 rounds"). Sem este teto o formato NÃO
-   ERA melhor de 5: round EMPATADO não dá ponto pra ninguém (game.js:_endRound), então uma
-   partida com muitos empates nunca chegava aos 3. Medido em tools/eval/ui-check.mjs (UI4):
-   piscina_treta/DM rodou 5 rounds e 600 s simulados sem `matchEnd` (placar de rounds 1 × 2).
-   Com o teto, a partida acaba na 5ª rodada valendo quem tem mais rounds (desempate: abates
-   da partida inteira). Pior caso: 5 × (3 s de countdown + 99 s + 4 s de fim) = 530 s. */
-const ROUNDS_MAX = ROUNDS_TO_WIN * 2 - 1;
 /* ==== CAPTURA (CTF): O MODO NÃO TEM RELÓGIO DE ROUND — game.js:84-104 ====
    O dono, jogando o ferro velho do Zé: "o captura estava com cronometragem — isso não
    acontece em CTF". Ele está certo, e a cronometragem era REGRESSÃO MINHA: na rodada
@@ -151,16 +143,6 @@ const ROUNDS_MAX = ROUNDS_TO_WIN * 2 - 1;
    Loja H a rodada fechava na 3ª captura. Régua: `tools/eval/ctf-win-check.mjs`. */
 const CTF_CAPS_TO_WIN = 3;
 const CTF_ROUNDS_TO_WIN = 2, CTF_ROUNDS_MAX = CTF_ROUNDS_TO_WIN * 2 - 1;
-/* TETO DE RODADAS LIVRE: o menu (e o Game) aceitam 1–15 rounds, número escolhido pelo
-   jogador — era whitelist [1,3,5,7]. Uma fonte só: main.js importa isto pra validar o
-   que salva; o Game re-valida o que recebe. 15 × ~106 s ≈ 26 min de partida no teto. */
-export const ROUNDS_CUSTOM_MAX = 15;
-export const sanitizeRounds = (v) => {
-  const n = Math.round(Number(v));
-  return Number.isFinite(n) && n >= 1 && n <= ROUNDS_CUSTOM_MAX ? n : 0;
-};
-// O cenário é só em rounds: teto inválido cai no padrão. O Game e o card VS leem daqui, então não divergem.
-export const roundsDoCenario = (cenario) => sanitizeRounds(cenario.rounds) || ROUNDS_MAX;
 const CTF_MATCH_TIME = 480;
 // O round SEMPRE queimava os 99s e ganhava quem tivesse mais kills — sem virada, sem clímax.
 // Agora existe ALVO (3 abates × jogadores por lado, mín. 6): quem chega primeiro fecha o
@@ -209,22 +191,6 @@ const PAUSE_ARM_MS = 600;
 /* Chat de sala (#686): o pointerlockchange do Esc chega no mesmo tick do keydown no Chromium;
    400 ms cobre um quadro atrasado e fica abaixo da guarda PAUSE_ARM_MS (eval:chat CC3e mede 450 ms). */
 const CHAT_PAUSA_GUARDA_MS = 400;
-/* Segunda trava, do mesmo defeito: NENHUM clique único pode destruir a partida em
-   andamento (SAIR PRO MENU / REINICIAR). Dois toques — mas com uma pausa MEDIDA entre
-   eles, e a regra mora aqui, exportada, porque "clique de novo" ingênuo NÃO resolve:
-   uma rajada de 8 cliques a 60 ms no mesmo pixel (que é exatamente o que a mão do
-   jogador faz quando a arma "parou de atirar") atravessa qualquer teto fixo de tempo
-   e confirma sozinha — medido em Chromium, o jogo saiu pro menu no meio da rajada.
-   Por isso um clique cedo demais não confirma NEM é ignorado: ele RE-ARMA o relógio.
-   Confirmar exige parar de clicar por CONFIRM_MIN_MS. */
-export const CONFIRM_MIN_MS = 350, CONFIRM_MAX_MS = 3500;
-export function confirmGate(agora, armadoEm) {
-  if (!armadoEm) return 'arma';                              // 1º toque: pede confirmação
-  const dt = agora - armadoEm;
-  if (dt >= CONFIRM_MAX_MS) return 'arma';                   // esfriou: começa de novo
-  if (dt >= CONFIRM_MIN_MS) return 'confirma';               // toque deliberado
-  return 'rearma';                                           // rajada: relógio volta ao zero
-}
 const MOVE2 = QS.get('move') !== '0';
 const MANTLE = QS.get('mantle') !== '0';
 /* KILL-SWITCH DO ARMÁRIO DO SPAWN (P3, 01/08). `?rack=old` traz de volta o layout cego
@@ -263,7 +229,7 @@ const RACK_RETA = QS.get('rackreta') === '1';
 const REGEN = QS.get('regen') === '1', REGEN_DELAY = 6, REGEN_RATE = 22;
 // Colete/capacete estilo CS só na partida local (online o dano é do servidor): regra em armadura.js.
 // `?armadura=0` desliga; `?debug=1&colete=100&capacete=1` equipa jogador e bots a cada vida.
-const ARMADURA = QS.get('armadura') !== '0';
+export const ARMADURA = QS.get('armadura') !== '0';
 // `?armadurachumbo=0` volta a rajada de chumbo do bot a passar inteira pela regra da cabeça.
 const ARMADURA_CHUMBO = QS.get('armadurachumbo') !== '0';
 const ARMADURA_DEBUG = QS.get('debug') === '1' && QS.has('colete')
@@ -363,6 +329,7 @@ export function coneDoDisparo(estado, W, rnd) {
 // Kill-switch: ?blood=0 desliga o sangue (spray + mancha em parede/chão + poça sob o
 // cadáver). Muda o "gore" sentido pelo jogador — flag pro A/B do dono, como ?gunfeel=0.
 const BLOOD = new URLSearchParams(location.search).get('blood') !== '0';
+export { BLOOD, GUNFEEL, PUNCH };
 const D2R = Math.PI / 180;
 // rad/px do arrasto no toque: 0,0024 pedia 1309 px para meia-volta, 0,0078 fecha em ~403 px.
 // Medição e cláusulas em docs/mobile/CONTROLES-TOQUE.md.
@@ -603,96 +570,6 @@ function rollBotSkill(mul = 1, sorteia = Math.random) {
 // APRENDER quem é perigoso em vez de morrer pra 8 bots visualmente idênticos).
 function botTier(skill) { return skill < 0.75 ? 'ruim' : skill < 1.05 ? 'medio' : skill < 1.4 ? 'bom' : 'muitobom'; }
 
-/* Roster da partida, uma fonte só: main.js sorteia ANTES do preload e o Game consome o mesmo
-   sorteio. SEMPRE `want` por lado — facção sem elenco repete e avisa; time menor nunca. */
-const _cyclePool = (pool, n, sorteia) => {
-  const emb = pool.slice();
-  for (let i = emb.length - 1; i > 0; i--) { const j = (sorteia() * (i + 1)) | 0; [emb[i], emb[j]] = [emb[j], emb[i]]; }
-  return Array.from({ length: Math.max(0, n) }, (_, i) => emb[i % emb.length]).filter(Boolean);
-};
-const _rosterPool = (pool, want, quem, fallback, pinned, sorteia) => {
-  let src = pool;
-  if (!src.length) {
-    src = fallback.filter(Boolean);
-    console.warn(`[times] ${quem}: facção sem personagens disponíveis — completando com o elenco geral (o time NÃO pode ficar menor)`);
-  }
-  if (!src.length) return [];
-  if (src.length < want) console.warn(`[times] ${quem}: ${src.length} personagem(ns) para ${want} vaga(s) — vai REPETIR personagem para os dois lados ficarem iguais`);
-  /* ESCALAÇÃO DO JOGADOR: os pinados ocupam as vagas DELES primeiro (o jogador escolheu
-     quem entra); o resto das vagas sai do sorteio. O sorteio evita repetir um pinado
-     enquanto o pool tem gente nova — repetição continua sendo a rede de segurança. */
-  const head = pinned.slice(0, Math.max(0, want));
-  let draw = head.length ? src.filter((c) => !head.includes(c)) : src;
-  if (!draw.length) draw = src;
-  const out = [...head, ..._cyclePool(draw, want - head.length, sorteia)];
-  while (out.length < want) out.push(src[out.length % src.length]);   // rede de segurança
-  return out.slice(0, want);
-};
-/* `dedicado` = servidor autoritativo de multiplayer: não há jogador local ocupando vaga no
-   time aliado, então o lado aliado leva teamSize corpos inteiros (e não teamSize-1). É o que
-   faz uma sala 5v5 ter DEZ vagas de gente, e não nove com um manequim do lado. */
-/* E e B são LADOS (pool único, `podeNoLado`); outra letra é facção de sala multiplayer antiga. */
-const _doLado = (f) => (c) => (f === 'E' || f === 'B' ? podeNoLado(c, f) : c.team === f);
-/* Personagem do passe (`passe` em characters.js) fica fora do SORTEIO de bot; o pin no seletor
-   só vale destravado pelo servidor (main.js recusa e filtra o travado). Motivo (pack Studio
-   travado, ARM2): docs/faccoes/fora-do-ar.md. */
-const _sorteavel = (c) => !c.passe;
-/* Pin escalado pelo jogador: só vale se pode jogar no lado pedido e não está em uso. */
-const _pinnedDefs = (ids, doLado, usados) => (ids || [])
-  .map((id) => CHARACTERS.find((c) => c.id === id))
-  .filter((c) => c && doLado(c) && !usados.has(c.id));
-/* teamSize número = N por lado (contrato do arnês); objeto {allies, enemies} = formato
-   livre SEM contar o jogador (1v4 = {allies:0, enemies:4}). `pinned` = escalação. */
-export function pickMatchRoster(playerFaction, enemyFaction, teamSize, playerCharId, dedicado = false, pinned = null, sorteia = Math.random) {
-  const want = typeof teamSize === 'number'
-    ? { ally: Math.max(0, teamSize - (dedicado ? 0 : 1)), enemy: teamSize }
-    : { ally: Math.max(0, teamSize.allies | 0), enemy: Math.max(0, teamSize.enemies | 0) };
-  const allies = CHARACTERS.filter((c) => _doLado(playerFaction)(c) && _sorteavel(c));
-  const others = allies.filter(c => c.id !== playerCharId);
-  const pinAlly = _pinnedDefs(pinned && pinned.ally, _doLado(playerFaction), new Set([playerCharId]));
-  const allyDefs = _rosterPool(others.length ? others : allies,
-    want.ally, `aliados (${playerFaction})`, CHARACTERS.filter(c => c.id !== playerCharId && _sorteavel(c)), pinAlly, sorteia);
-  const usados = new Set([playerCharId, ...allyDefs.map(d => d.id)]);
-  const enemies = CHARACTERS.filter((c) => _doLado(enemyFaction)(c) && _sorteavel(c));
-  const pinEnemy = _pinnedDefs(pinned && pinned.enemy, _doLado(enemyFaction), usados);
-  const enemiesLivres = enemies.filter(c => !usados.has(c.id));
-  return {
-    allyDefs,
-    enemyDefs: _rosterPool(enemiesLivres.length >= want.enemy ? enemiesLivres : enemies, want.enemy, `inimigos (${enemyFaction})`, CHARACTERS.filter(_sorteavel), pinEnemy, sorteia),
-  };
-}
-
-/* Elenco da Operação Flávio: VIP Zero Um como corpo A MAIS no lado B (N escoltas + VIP), com
-   sorteio de reposição do mesmo pool dos bots. Um ponto só para o SP (main.js) e o nó/arnês
-   (Game sem matchRoster). Régua: tools/eval/operacao-flavio-vaga-check.mjs. */
-export function elencoDaEscolta(roster, lado, personagem, sorteia = Math.random) {
-  return elencoOperacaoFlavio(roster, lado, personagem, byId('senador'),
-    CHARACTERS.filter((c) => _sorteavel(c) && podeNoLado(c, 'B')), sorteia);
-}
-
-/* Pool dos bots em modo `all`: uma fonte só para o sorteio da partida (pickMatchWeapons) e
-   para o fallback do Game — duas listas divergiriam em silêncio e furariam o preload. */
-const BOT_WEAPON_POOL = ['awp', 'ak', 'm4', 'mp5', 'shotgun', 'deagle', 'm92', 'md97',
-  'carbine', 'mosin', 'lmg', 'scar', 'famas', 'uzi', 'p90', 'revolver38'];
-
-/* Armas da partida sorteadas ANTES do preload, pelo mesmo motivo do roster: o main.js precisa
-   saber o que carregar, e re-sortear no Game poria arma de caixa em bot. Régua: ARM1. */
-export function pickMatchWeapons({ mode = 'all', teamSize = 8 } = {}) {
-  const um = () => (mode === 'awp' ? 'awp' : mode === 'knife' ? 'knife'
-    : mode === 'pistols' ? (Math.random() < 0.5 ? 'pistol' : 'deagle')
-    : BOT_WEAPON_POOL[(Math.random() * BOT_WEAPON_POOL.length) | 0]);
-  return Array.from({ length: Math.max(1, teamSize) * 2 }, um);
-}
-
-/* Barreira de preload do boot (main.js): cada load é independente — uma rejeição cedo não
-   pode derrubar a barreira enquanto outros ainda carregam (F4, docs/visual-consistency/SKINS-FLOW.md). */
-export function aguardarPreloads(loads) {
-  return Promise.all(loads.map((load) => Promise.resolve(load).catch((e) => {
-    console.error('preload da partida falhou parcialmente', e);
-    return null;
-  })));
-}
-
 /* Clarão dos tiros por opção do jogador (CONFIGURAÇÕES > VÍDEO). Fatores medidos no
    dev.html: reduzido ~metade do pico percebido; mínimo deixa rastro sem estourar. */
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
@@ -709,13 +586,17 @@ export function aplicarCenarioVida(game, cenario) {
 
 /* Servidor e simulação não entregam HUD, e cada chamada a ele cai no vazio. */
 const PARTE_MUDA = new Proxy({}, { get: () => () => {} });
-const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
+export const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
+// O mesmo para os elementos da página: guarda o que a regra escreve e não mostra nada.
+const PAGINA_MUDA = new Proxy(() => PAGINA_MUDA, {
+  get: (alvo, chave) => (chave === Symbol.toPrimitive ? () => '' : PAGINA_MUDA), set: () => true,
+});
 
-export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
+export class Game extends comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
-}), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, skyRadiance, GLTFLoader }), { BLOOD, GUNFEEL, PUNCH }) {
-  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
+}), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, GLTFLoader }) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
     super();
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
@@ -766,24 +647,28 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this.scene.add(this.camera);
     this._mapId = resolveMapId(mapId);
     grafiteNoDedicado(dedicated);   // antes do build: a passada roda dentro dele
-    this.world = MAPS[this._mapId].build(this.scene, textures);
+    // `mundoPronto` é o que o `build` deste mapa devolveu numa partida anterior: o servidor não paga o build de novo.
+    this.world = mundoPronto || MAPS[this._mapId].build(this.scene, textures);
+    if (mundoPronto) this.scene.add(mundoPronto.root);
     this.sfx.setGameMode?.(this.world.mode);
     this._buildEnv();   // IBL: env map de gradiente dusk -> materiais PBR (Standard) ganham ambiente/reflexo
     this.flashTex = textures.flash;
     // TRETA$ substitui o arsenal; contraprovas em docs/visual-consistency/PICKUPS-FLASH.md.
     this.dedicated = !!dedicated;
+    // Quem abre a sala cria, paga e guarda `ent._carteira`; aqui ela só diz quem comprou o que tem.
+    this.economiaDedicada = this.dedicated && !!economiaDedicada;
     // o cenário fixa a loja ligada: o `?economia=0` do link não a desliga
     this._ecoLigada = !!economia && economiaLigada({ busca: cenario ? '' : location.search, online: this.online, dedicado: this.dedicated, meta: net?.meta || null, wpnMode: this._wpnMode(), mapa: this._mapId });
     // TRETA$ substitui o arsenal; ARMAS GRÁTIS NO CHÃO só no modo Javaporcos (economia
     // desligada nele): fora dele o chão só entrega arma que alguém derrubou.
     const gratisNoChao = MAPAS_PICKUP_GRATIS.has(this._mapId);
     if (!gratisNoChao) {
-      for (const pk of this.world.pickups || []) pk.mesh?.removeFromParent?.();
+      for (const pk of this.world.pickups || []) this._armaSumiu(pk);
       this.world.pickups = [];
     } else if (!this._ecoLigada) {
       this.world.pickups = (this.world.pickups || []).filter((pk) => {
         if (Object.prototype.hasOwnProperty.call(WEAPONS, pk.weapon) && this._pickupAllowed(pk.weapon)) return true;
-        pk.mesh?.removeFromParent?.();
+        this._armaSumiu(pk);
         return false;
       });
     }
@@ -1269,6 +1154,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this._dom(montaHud);
     this._compra = this._ecoLigada ? new CompraPartida(this) : null;
     if (this._compra) { this.player.primary = null; this.player.weapon = 'pistol'; }
+    this.keys = {};
     this._input();
     this._applyQuality();
     // botões do HUD: configurações + liga/desliga falas (memes)
@@ -1287,52 +1173,12 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this.onAbrirChat = null; this._entradaTravada = false; this._chatDestravadoAte = 0;
     // Armas já em cache vestem o pickup agora; o refresh ocioso do main.js nunca roda com ?armaslazy=0.
     this.refreshPickupModels();
-    // Placeholders também assentam antes do preload; prova em VISUAL-CI-PARITY-CONTINUATION-20261031.md.
-    for (const pk of this.world.pickups || []) {
-      if (pk.mesh) this._assentarNoChao(pk.mesh, pk.x, pk.z, pk.folga ?? 0.01);
-    }
+    this._armasDoMapaPostas();
     this.cenario = cenarioDaPartida;
     this._lente = miraLente && this.vmScene ? new miraLente(this) : null;   // sem o módulo fica a máscara de tela cheia
   }
 
   /* ================= setup ================= */
-  _dom(montaHud) {
-    const $ = id => document.getElementById(id);
-    this.el = {
-      hud: $('hud'), crosshair: $('crosshair'), hitmarker: $('hitmarker'), dmgNums: $('dmg-numbers'),
-      scope: $('scope-overlay'), vignette: $('damage-vignette'), dmgDir: $('dmg-dir'),
-      hpFill: $('hp-fill'), hpNum: $('hp-num'), killCount: $('kill-count'), weaponName: $('weapon-name'),
-      ammoMag: $('ammo-mag'), ammoRes: $('ammo-reserve'), reloadNote: $('reload-note'), smokeCount: $('smoke-count'),
-      ammoWeaponArt: $('ammo-weapon-art'), ammoBars: $('ammo-bars'),
-      roundTime: $('round-time'), roundsRow: $('rounds-row'),
-      scoreP: $('score-e'), scoreB: $('score-b'), killfeed: $('killfeed'), ctfHud: $('ctf-hud'),
-      /* Filhos cacheados: _updateHud roda por QUADRO. Antes ele montava a plaqueta
-         inteira com innerHTML; agora só escreve o número, e o brasão (data-f) só
-         muda quando a facção muda. Sem isto, pôr o brasão no HUD custaria um
-         reparse de HTML e uma imagem por quadro. */
-      scorePNum: $('score-e').querySelector('b'), scoreBNum: $('score-b').querySelector('b'),
-      crestP: $('crest-e'), crestB: $('crest-b'),
-      siglaP: $('sigla-e'), siglaB: $('sigla-b'),
-      banner: $('round-banner'), bannerTitle: $('banner-title'), bannerSub: $('banner-sub'),
-      respawn: $('respawn-overlay'), respawnCount: $('respawn-count'),
-      prot: $('prot-badge'), protCount: $('prot-count'),
-      scoreboard: $('scoreboard'), sbCols: $('sb-cols'),
-      matchEnd: $('match-end'), matchTitle: $('match-title'), matchSub: $('match-sub'), matchStats: $('match-stats'),
-      btnAgain: $('btn-again'), matchNext: $('match-next'),
-      pause: $('pause-menu'), radar: $('radar'),
-      // painel de botões do pause: a JANELA DE GUARDA (PAUSE_ARM_MS) desliga o ponteiro
-      // NELE, não no overlay inteiro — o fundo continua clicável, e é ele que retoma
-      pauseActions: document.querySelector('#pause-menu .pause-actions'),
-      radioMenu: $('radio-menu'), radioLog: $('radio-log'), mkBanner: $('mk-banner'),
-      emoteWheel: $('emote-wheel'),
-      lockHint: $('lock-hint'), hudSpeech: $('hud-speech'), hudSettings: $('hud-settings'),
-      pickupHint: $('pickup-hint'), weaponHud: $('weapon-hud'),
-    };
-    this.el.killStreak = $('kill-streak');
-    this.el.killStreakCount = $('kill-streak-count');
-    this.hud = montaHud?.({ el: this.el, sfx: this.sfx, movel: this.mobile }) ?? SEM_HUD;
-  }
-
   // IBL: env map procedural HDR-ish (equirect 512×256 em FLOAT) -> scene.environment.
   // ANTES: um gradiente sRGB 16×128 hardcoded. Como canvas é 8 bits, o "sol" não podia
   // passar de 1.0 linear — nenhum material tinha reflexo especular com range, e a mesma
@@ -1849,207 +1695,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   _texLocal(t) { this._texLocais?.add(t); return t; }
 
   /* ================= input ================= */
-  _input() {
-    this.keys = {};
-    /* Chat de sala (#686): tecla e clique num campo de texto são do campo, não do jogo.
-       Null-safe: o arnês e o nó headless entregam alvos sem closest. */
-    const entradaPropria = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable === true
-      || !!(typeof t.closest === 'function' && t.closest('[data-entrada-propria]')));
-    this._kd = e => {
-      if (this._entradaTravada || entradaPropria(e.target)) return;
-      if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) this._showScoreboard(true); }
-      /* Em pointer lock, engole os atalhos do navegador que a página PODE cancelar
-         (Ctrl+S/D/A/R…). Os que ela NÃO pode — Ctrl+W à frente de todos — não passam por
-         aqui: são atalhos reservados e o `preventDefault` é ignorado. Este comentário já
-         registrou a derrota ("use C pra agachar"); quem venceu foi `_travaAtalhos()`, com
-         a Keyboard Lock API em tela cheia, mais a confirmação de saída do main.js. */
-      if ((e.ctrlKey || e.metaKey) && document.pointerLockElement) e.preventDefault();
-      // Firefox Quick Find: qualquer letra abre a barra de busca se não cancelar o evento.
-      // Em pointer lock o jogo é dono do teclado — engole tudo.
-      if (document.pointerLockElement) e.preventDefault();
-      // Y/U abrem o chat antes do portão _acceptInput (o espectador não tem pointer lock), nunca pausado;
-      // valem em roundEnd e matchEnd também: o §5 do contrato libera o fim de partida para todos
-      if ((e.code === 'KeyY' || e.code === 'KeyU') && !this.paused && this.state !== 'boot') {
-        e.preventDefault();
-        // `abrir` devolve false quando não há chat (partida local, ou nó sem MP_CHAT: o welcome
-        // vem sem `meta.chat`). Tecla morta e calada era o relato "o chat em jogo não abre".
-        const abriu = this.onAbrirChat ? this.onAbrirChat(e.code === 'KeyY' ? 'sala' : 'time') !== false : false;
-        if (!abriu) this._abilityNotice(this.online
-          ? tr('O chat desta sala está desligado no servidor.')
-          : tr('O chat é das salas online. Entre no multiplayer pra conversar.'));
-        return;
-      }
-      this.keys[e.code] = true;
-      if (this.radioOpen) {
-        const n = { Digit1: 1, Digit2: 2, Digit3: 3 }[e.code];
-        if (n) this._radioPick(n);
-        this.radioOpen = null; this._radioUi();
-        return;
-      }
-      if (!this._acceptInput()) return;
-      if (e.code === 'KeyZ') { this._radioShow('z'); return; }
-      if (e.code === 'KeyX') { this._radioShow('x'); return; }
-      if (e.code === 'KeyV') { this._radioShow('c'); return; }
-      if (this._compra?.tecla(e.code, e.repeat)) return;   // menu de compra aberto: 1-9 escolhem, 0 volta
-      if (e.code === 'KeyB') { this._compra?.alternar(); return; }
-      if (e.code === 'Comma' && !e.repeat) { this._compra?.comprarMunicao('primary'); return; }
-      if (e.code === 'Period' && !e.repeat) { this._compra?.comprarMunicao('secondary'); return; }
-      if (e.code === 'KeyN' && !e.repeat) {
-        if (e.shiftKey) this._swapShoulder();
-        else this._toggleCamView();
-        return;
-      }   // N: 1ª → 3ª → ombro · Shift+N: troca o ombro
-      if (e.code === 'KeyT' && !e.repeat) { this._emoteToggle(); return; }   // roda de dança
-      if (this.emoteOpen) {
-        // 1-8: danças procedurais (anel de dentro) · Shift+1-8: emotes de captura (anel de fora)
-        const n = /^Digit([1-8])$/.exec(e.code);
-        if (n) { this._emotePick(this._emoteAnel(e.shiftKey)?.[+n[1] - 1]?.id); return; }
-        if (e.code === 'Escape') { this._emoteClose(); return; }
-      }
-      // slot memory: 1 = last primary held, 2 = last sidearm held (not a hardcoded reset)
-      if (e.code === 'Digit1') this._switchWeapon(this._slotPrimaria());
-      if (e.code === 'Digit2') this._switchWeapon(this.player.secondary || 'pistol');
-      if (e.code === 'Digit3') this._switchWeapon('knife');
-      if (e.code === 'KeyQ' && this.player.lastInv && this.player.lastInv !== this.player.weapon)
-        this._switchWeapon(this.player.lastInv);   // #261: lastinv - Q alterna as duas últimas
-      if (e.code === 'KeyE') this._grabNearPickup();
-      // o cenário é uma cena fixa: lado, ponto, arma e câmera não trocam pelo M
-      if (e.code === 'KeyM' && !this.cenario) { if (this.onRequestSwitch) this.onRequestSwitch(); else this._switchTeam(); }
-      if (e.code === 'KeyR') this._startReload();
-      if (e.code === 'KeyI' && !e.repeat) this._inspectWeapon();
-      if (VM_QA_CICLO && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
-        this._qaCicloArma(e.code === 'BracketRight' ? 1 : -1);
-        return;
-      }
-      // 4/5/G EQUIPAM a utilidade; o arremesso é o botão do mouse (esquerdo longe, direito curto).
-      if (e.code === 'Digit4') this._equipNade('smoke');
-      if (e.code === 'Digit5') this._equipNade('frag');
-      // 6 = flash, seguindo a fileira 4/5 (o F do CS da comunidade é o ping do Treta Pop).
-      if (e.code === 'Digit6' && FLASH_ON) this._equipNade('flash');
-      if (e.code === 'KeyG') this._equipNade('smoke');
-      if (e.code === 'Space') e.preventDefault();
-    };
-    this._ku = e => {
-      if (this._entradaTravada || entradaPropria(e.target)) return;
-      if (e.code === 'Tab') this._showScoreboard(false);
-      this.keys[e.code] = false;
-    };
-    this._md = e => {
-      if (e.sourceCapabilities?.firesTouchEvents || (this.mobile && e.target?.closest?.('#touch-ui'))) return;
-      // com pointer lock o clique que fecha o compositor tem o canvas como alvo e chega já destravado
-      if (this._entradaTravada || entradaPropria(e.target) || this._chatSeguraPausa()) return;
-      if (this.radioOpen) { this.radioOpen = null; this._radioUi(); }
-      if (!this._acceptInput()) {
-        // pointer lock não engatou (ou caiu)? qualquer clique NO CANVAS retoma e tenta de novo.
-        // Inclui o caso pausado-por-perda-de-lock (ex.: depois do M): antes, clicar
-        // com o jogo pausado não fazia nada e travava até dar refresh.
-        // G2-R2: o gate agora exige que o alvo seja o CANVAS — antes qualquer mousedown
-        // no document (inclusive nos botões do pause) despausava e re-travava o ponteiro,
-        // então o clique no "SAIR PRO MENU" nunca disparava (o dono clicava e nada).
-        // MEDIDO DEPOIS (ver PAUSE_ARM_MS): com o menu de pausa no ar o canvas fica com
-        // 0,00 % da tela exposta, então este gate NUNCA passa enquanto pausado — o
-        // "clique pra voltar" virou código morto e todo clique do jogador só podia cair
-        // nos botões do pause. O FUNDO do menu (95,59 % da tela) reassume esse papel:
-        if (this.paused && this._pauseBackdrop(e.target)) {
-          this.setPaused(false);
-          this._requestLock();
-          return;
-        }
-        if (!this.testMode && (this.state === 'live' || this.state === 'countdown') && !document.pointerLockElement
-            && e.target === this.renderer.domElement) {
-          if (this.paused) this.setPaused(false);
-          this._adsAposLock = e.button === 2 && !this.player.nade && this.player.weapon !== 'knife';
-          this._requestLock();
-        }
-        return;
-      }
-      if (e.button === 0) { this.mouseDown0 = true; this._tryShoot(); }
-      if (e.button === 2) {
-        // Granada equipada: o direito é o lançamento CURTO (o esquerdo joga longe).
-        if (this.player.nade) { this._throwNade(this.player.nade, NADE_ESTOQUE[this.player.nade], 0.45); return; }
-        if (this.player.weapon === 'knife') {
-          this._tryKnifeAttack('heavy');
-          return;
-        }
-        // Sniper (arma com luneta): botão direito ALTERNA e TRAVA a mira — não precisa segurar
-        // (pedido de jogador). Demais armas: ADS enquanto segura (iron-sight).
-        const w = this.player.weapon;
-        if (WEAPONS[w] && WEAPONS[w].scope) this._scope(!this.player.scoped);
-        else this._scope(true);
-      }
-    };
-    this._mu = e => {
-      if (e.button === 0) this.mouseDown0 = false;
-      if (e.button === 2) {
-        const w = this.player.weapon;
-        if (!this.player.nade && w !== 'knife' && !(WEAPONS[w] && WEAPONS[w].scope)) {
-          this._adsAposLock = false;   // clique rápido: soltar antes do lock não pode mirar depois
-          this._scope(false);   // só solta o ADS das não-sniper
-        }
-      }
-    };
-    this._mm = e => {
-      if (!this._acceptInput()) return;
-      // SENSIBILIDADE MIRADA (G3-R1): era um degrau fixo de 0.45 pra qualquer arma — uma AWP
-      // com zoom 22 (3,2×) girava igual a uma pistola com zoom 48 (1,5×). Agora escala com o
-      // ZOOM REAL (fov atual / 70), com piso em 0.28 pra não travar. É o que faz a luneta
-      // parecer luneta: você acompanha o alvo em vez de varrer o mapa com meio centímetro.
-      const s = this.settings.sens * 0.0021 * this._escalaMira(0.28);
-      const invertY = this.settings.invertY ? -1 : 1;
-      if (this.camView !== 'first' && (e.altKey || this.keys.AltLeft || this.keys.AltRight)) {
-        this._tpOrbitYaw -= e.movementX * s;
-        this._tpOrbitPitch = Math.max(-0.8, Math.min(0.8, this._tpOrbitPitch - e.movementY * s * invertY));
-        return;
-      }
-      this.player.yaw -= e.movementX * s;
-      this.player.pitch -= e.movementY * s * invertY;
-      this.player.pitch = Math.max(-1.45, Math.min(1.45, this.player.pitch));
-      // viewmodel sway: saiu daqui (BUG-04). Quem produz o sway agora é o ViewModelRig, a
-      // partir do Δyaw/Δpitch REAL do quadro — que já embute a sensibilidade e não depende
-      // do DPI do mouse nem do framerate, como estes dois acumuladores dependiam.
-    };
-    this._wh = e => {
-      if (!this._acceptInput() || this.radioOpen) return;
-      if (document.pointerLockElement) e.preventDefault();
-      if (!e.deltaY) return;
-      const dir = e.deltaY > 0 ? 1 : -1;
-      if (e.timeStamp - (this._wheelLast ?? -Infinity) >= WHEEL_IDLE_MS) { this._wheelAcc = 0; this._wheelGesto = null; }
-      this._wheelLast = e.timeStamp;
-      if (e.deltaMode || (Math.abs(e.deltaY) >= WHEEL_NOTCH_PX && this._wheelGesto !== 'fino' && this._wheelGesto !== 'feito')) {
-        this._wheelGesto = 'clique'; this._cycleWeapon(dir); return;
-      }
-      if (this._wheelGesto === 'feito') return;
-      this._wheelGesto = 'fino';
-      if (Math.sign(this._wheelAcc) !== dir) this._wheelAcc = 0;
-      this._wheelAcc += e.deltaY;
-      if (Math.abs(this._wheelAcc) < WHEEL_NOTCH_PX) return;
-      this._wheelGesto = 'feito'; this._wheelAcc = 0; this._cycleWeapon(dir);
-    };
-    this._cc = e => e.preventDefault();
-    this._blur = () => this._releaseInput();
-    this._hiddenInput = () => { if (document.hidden) this._releaseInput(); };
-    this._plc = () => {
-      if (this._chatSeguraPausa()) return;
-      if (document.pointerLockElement && this._adsAposLock) {
-        this._adsAposLock = false;
-        if (this.state === 'live' || this.state === 'countdown') this._scope(true);
-      }
-      if (!document.pointerLockElement && !this.testMode && (this.state === 'live' || this.state === 'countdown') && !this.paused)
-        this.setPaused(true);
-    };
-    document.addEventListener('keydown', this._kd);
-    document.addEventListener('keyup', this._ku);
-    document.addEventListener('mousedown', this._md);
-    document.addEventListener('mouseup', this._mu);
-    document.addEventListener('mousemove', this._mm);
-    document.addEventListener('wheel', this._wh, { passive: false });
-    document.addEventListener('contextmenu', this._cc);
-    document.addEventListener('pointerlockchange', this._plc);
-    window.addEventListener('blur', this._blur);
-    document.addEventListener('visibilitychange', this._hiddenInput);
-    if (this.mobile) { this.hud.toque.monta(this._comandosDoToque(), { comFlash: FLASH_ON }); this._syncTouchWeps(); }
-  }
-
   /* O que cada toque faz. O desenho dos botões e o gesto do dedo moram em controles-toque.js. */
   _comandosDoToque() {
     const luneta = (w) => !!WEAPONS[w]?.scope;
@@ -2132,54 +1777,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     p.pitch += (tPitch - p.pitch) * k;
   }
 
-  _requestLock() {
-    if (this.mobile) return;   // sem pointer lock no toque
-    /* ESPECTADOR NÃO PRENDE O MOUSE. Ele não mira nada, e a barra de espectador (trocar de
-       alvo, entrar no time) só é clicável com cursor livre. */
-    if (this.espectando()) return;
-    try { this.renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch {}
-    this._travaAtalhos();
-  }
-
-  /* CTRL+W FECHAVA A ABA NO MEIO DO TIROTEIO (Windows/Linux) — relato do Daniel Diniz:
-     *"quando fica muito tempo com a tecla Control pressionada a página fecha"*. Não era o
-     Control sozinho: agachar é ControlLeft/Right (`_updatePlayer`, `wantCrouch`) e andar
-     pra frente é W. **Agachar andando pra frente É Ctrl+W**, que no Windows/Linux fecha a
-     aba. No Mac o atalho é Cmd+W, e por isso não reproduzia aqui. Mesma família: Ctrl+1/2/3
-     troca de aba, e 1/2/3 é a troca de arma.
-
-     O `preventDefault` do `_kd` NÃO resolve — Ctrl+W é atalho reservado do navegador e a
-     página não consegue cancelar (o comentário lá em cima já registrava a derrota). Quem
-     resolve é a Keyboard Lock API, e ela **só funciona em tela cheia** — por isso a tela
-     cheia entra junto, pedida cedo no `startGame` (main.js), enquanto o clique ainda vale
-     como gesto do usuário.
-
-     Escape fica DE FORA da lista de propósito: travado, ele passaria a exigir toque longo
-     pra sair da tela cheia, e Escape é como se abre o menu de pausa.
-
-     Chromium só. Firefox e Safari caem na segunda camada — a confirmação de saída do
-     `beforeunload` no main.js. Régua: `tools/eval/ctrlw-check.mjs`. */
-  _travaAtalhos() {
-    if (this.testMode || this._disposed || this.paused
-        || (this.state !== 'live' && this.state !== 'countdown')) return;
-    // Cada pedido pertence à sessão que o iniciou. Pausa e dispose a invalidam.
-    const gen = (this._atalhosGen = (this._atalhosGen || 0) + 1);
-    const trava = () => {
-      if (gen !== this._atalhosGen || this.testMode || this._disposed || this.paused
-          || (this.state !== 'live' && this.state !== 'countdown')
-          || !document.fullscreenElement) return;   // sem tela cheia não há Keyboard Lock
-      this._tevemosTelaCheia = true;
-      try { navigator.keyboard?.lock?.(['KeyW', 'KeyT', 'KeyN', 'KeyB', 'KeyR', 'KeyI', 'Comma', 'Period', 'Digit1', 'Digit2', 'Digit3'])?.catch?.(() => {}); } catch {}
-    };
-    if (document.fullscreenElement) { trava(); return; }
-    // Recupera somente a tela cheia que já tivemos (CW5 em ctrlw-check.mjs).
-    if (!this._tevemosTelaCheia) return;
-    try { document.documentElement.requestFullscreen?.()?.then?.(trava, () => {}); } catch {}
-  }
-  _soltaAtalhos() {
-    this._atalhosGen = (this._atalhosGen || 0) + 1;
-    try { navigator.keyboard?.unlock?.(); } catch {}
-  }
   /* Está ASSISTINDO? No multiplayer o servidor pode não ter dado corpo (sala cheia, ou o
      jogador pediu para assistir). Sem corpo não há mira, tiro, arma nem pointer lock. */
   espectando() { return !!(this.online && this._mp && this._mp.espectador); }
@@ -2187,7 +1784,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   _acceptInput() {
     if (this._entradaTravada) return false;
     if (this.paused || this.state !== 'live' && this.state !== 'countdown') return false;
-    return this.testMode || this.mobile || !!document.pointerLockElement;   // mobile: toque, sem pointer lock
+    return this.testMode || this.mobile || this._ponteiroPreso();   // mobile: toque, sem pointer lock
   }
   /* Chat de sala aberto (#686): o pointer lock fica ligado e a cena continua, mas nenhuma
      tecla, clique ou stick chega ao jogador. Zera como o setPaused, sem o menu de pausa. */
@@ -2204,16 +1801,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   }
   // o Esc que fecha o compositor também derruba o pointer lock: essa perda não é pedido de pausa
   _chatSeguraPausa() { return !!this._entradaTravada || this._now() < (this._chatDestravadoAte || 0); }
-  /* O clique caiu no FUNDO do menu de pausa (e não num botão dele)? Durante a janela de
-     guarda o painel está com `pointer-events:none`, então até o clique MIRADO num botão
-     chega aqui como fundo — que é o ponto: o tiro que já estava saindo volta pro jogo em
-     vez de virar REINICIAR/SAIR. */
-  _pauseBackdrop(t) {
-    if (!t || !this.el.pause || this.el.pause.classList.contains('hidden')) return false;
-    if (t !== this.el.pause && !(t.closest && t.closest('#pause-menu'))) return false;   // clique fora do overlay não conta
-    return !(t.closest && t.closest('.pause-actions'));
-  }
-
   /* ================= radio (CS-style voice commands) ================= */
   _radioShow(cat) {
     if (!this.player.alive || this.state !== 'live') return;
@@ -2399,34 +1986,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const bonus = this.playerCharId === 'motoca-cachorro-loko' && p._motocaPingReady ? 1 : 0;
     const duration = 2 + bonus;
     if (bonus) { p._motocaPingReady = false; p._motocaRun = 0; }
-    const pts = (p._routeTrail?.length ? p._routeTrail : [{ x: p.pos.x, z: p.pos.z }]).slice(-10);
-    const group = new THREE.Group();
-    const geo = new THREE.RingGeometry(0.12, 0.21, 12);
-    const mat = new THREE.MeshBasicMaterial({
-      color: this._teamColor(p.team), transparent: true, opacity: 0.82,
-      depthWrite: false, side: THREE.DoubleSide,
-    });
-    for (const q of pts) {
-      const ring = new THREE.Mesh(geo, mat);
-      const y = (this.world.groundHeightAt ? this.world.groundHeightAt(q.x, q.z) : 0) + 0.055;
-      ring.position.set(q.x, y, q.z); ring.rotation.x = -Math.PI / 2; group.add(ring);
-    }
-    group.userData.until = this.time + duration; group.userData.life = duration;
-    this.scene.add(group);
-    this._routePings = this._routePings || []; this._routePings.push(group);
+    this._desenhaRota(duration);
     return duration;
-  }
-
-  _tickRoutePings() {
-    for (let i = (this._routePings || []).length - 1; i >= 0; i--) {
-      const g = this._routePings[i], left = g.userData.until - this.time;
-      const opacity = Math.max(0, Math.min(0.82, left / Math.max(0.01, g.userData.life)));
-      for (const m of g.children) if (m.material) m.material.opacity = opacity;
-      if (left > 0) continue;
-      this.scene.remove(g);
-      const first = g.children[0]; first?.geometry?.dispose?.(); first?.material?.dispose?.();
-      this._routePings.splice(i, 1);
-    }
   }
 
   _objectiveInteractionMultiplier(pt, solo) {
@@ -2593,11 +2154,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // QA visual: congela o ADS somente nas URLs de debug para permitir validar
     // enquadramento/linha de mira sem depender de manter o RMB pressionado.
     this.player.scoped = VM_QA_ADS && this.player.weapon !== 'knife'; this.player.reloadUntil = 0;
-    for (const d of this.drops) this.scene.remove(d.mesh);
+    this._chaoVaiEsvaziar();
     this.drops = [];
-    // o destaque do pickup aponta pra uma mesh que acabou de sair da cena — sem zerar aqui,
-    // o próximo _updatePickups devolveria a altura original de uma arma que não existe mais
-    this._pkGlow = null;
     // mesas do armário do round anterior (senão empilha uma por round)
     if (!this._rackFurniture) this._rackFurniture = [];
     for (const f of this._rackFurniture) this.scene.remove(f);
@@ -2869,7 +2427,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     }
     if (this._fimDaPartida())
       this.stateUntil = this.time + (objectiveResult?.duration || 4.5); // then match end
-    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner });
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner, origem: 'tempo' });
   }
   _roundWinnerVoice(team) {
     const characterId = team === this.playerTeam
@@ -2943,7 +2501,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     /* Cada personagem tem duas artes estáticas: a tela mostra quem o jogador escolheu,
        na pose correspondente ao resultado. UIA1 garante o par antes do deploy. */
     const REP = { E: 'mst', B: 'bombado', U: 'metaleiro', C: 'bonzo', F: 'chave' };
-    const heroEl = this.el.meHero || (this.el.meHero = document.getElementById('me-hero'));
+    const heroEl = this._naPagina('meHero', 'me-hero');
     const rep = REP[this._factionOf(this.playerTeam)] || 'mst';
     const pose = mine ? 'vitoria' : 'derrota';
     const setHeroArt = (id) => { if (heroEl) heroEl.style.setProperty('--me-art', `url("/img/resultado/${id}-${pose}.webp")`); };
@@ -2952,7 +2510,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (this.el.btnAgain) this.el.btnAgain.classList.toggle('hidden', !!this.online);
     if (this.el.matchNext) this.el.matchNext.classList.toggle('hidden', !this.online);
     this.el.matchEnd.classList.remove('hidden');
-    if (document.pointerLockElement) document.exitPointerLock();
+    this._soltaPonteiro();
     /* MAPA, MODO, PERSONAGEM E DURAÇÃO ENTRAM AQUI (07/08) porque sem eles o `match_end`
        não CRUZA com o `game_start`, que já mandava os três. O painel mostrava 1.1K
        `game_start` para 215 `match_end` e não havia como perguntar "que mapa as pessoas
@@ -2961,11 +2519,11 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
        diferente para o mesmo conceito é o que transforma dois eventos em dois relatórios
        que não conversam. */
     try {
-      window.va?.('event', { name: 'match_end', data: {
+      this._contaVisita('match_end', {
         winner, roundsP: this.roundsWon.E, roundsB: this.roundsWon.B,
         map: this._mapId, mode: this._modeId(),
         character: this.playerCharId, seconds: Math.round(this.time),
-      } });
+      });
     } catch {}
     try {
       this.onMatchEnd?.({
@@ -2980,73 +2538,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this._flushTraining();   // BOTBRAIN: envia o resto dos frames no fim da partida
     mine ? this.sfx.matchWin() : this.sfx.roundLose();
   }
-  /* -------- dollynho dançando na tela de round vencido (pedido do usuário) -------- */
-  // Canvas próprio dentro do placar de fim de round; toca o clipe de dança embutido
-  // (models/dollynho_dance.glb, Mixamo) num renderer separado e transparente.
-  _ensureDolly() {
-    /* game.js:2360 — DEFEITO DO PRINT: "o placar mostra o Dollynho com braços quebrados
-       no meio do painel". Duas coisas, e só uma é consertável nesta árvore:
-       (1) O LUGAR. As 9 telas de referência foram medidas (tools/eval/ref-ui.py): a tela
-           08 (PLACAR) é uma tabela de dois times e NENHUM mascote; quem tem personagem
-           grande é a 09 (RESULTADO DA PARTIDA), e lá ele é ARTE DE FUNDO, não um bloco
-           no miolo do painel. Além de destoar da referência, o canvas de 240×190 é o que
-           empurra o painel pra ~570 px de altura e faz o banner de round cruzar com ele
-           (ver `_showScoreboard`). Então ele sai do placar por padrão.
-       (2) OS BRAÇOS. É defeito de rig/retarget do clipe, e `public/models/dollynho_dance.glb`
-           NÃO EXISTE nesta árvore (só `characters/dollynho.glb`) — o loader falha calado
-           aqui e o defeito só aparece na máquina do dono. Sem o arquivo não dá pra medir
-           nem consertar, e mexer em rig de personagem é de outro agente nesta rodada.
-       Kill-switch: ?dolly=1 devolve o mascote ao placar sem recompilar nada. */
-    if (QS.get('dolly') !== '1') return null;
-    if (this._dolly) return this._dolly;
-    const canvas = document.createElement('canvas');
-    canvas.id = 'dollynho-dance';
-    this.el.scoreboard.appendChild(canvas);
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setSize(240, 190, false);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 1.1));
-    const dir = new THREE.DirectionalLight(0xffffff, 1.4); dir.position.set(2, 4, 3); scene.add(dir);
-    const camera = new THREE.PerspectiveCamera(38, 240 / 190, 0.1, 50);
-    camera.position.set(0, 1.35, 5.2); camera.lookAt(0, 0.95, 0);
-    const dolly = this._dolly = { canvas, renderer, scene, camera, mixer: null, mesh: null, sphere: new THREE.Sphere(), cx: 0, cy: 0.9, cz: 0, dist: 5.2 };
-    new GLTFLoader().load('models/dollynho_dance.glb', g => {
-      const box = new THREE.Box3().setFromObject(g.scene);
-      const s = 1.85 / (box.max.y - box.min.y);
-      g.scene.scale.setScalar(s);
-      g.scene.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
-      scene.add(g.scene);
-      // guarda a malha skinned p/ enquadrar pela bounding sphere animada a cada frame
-      g.scene.traverse(o => { if (!dolly.mesh && o.isSkinnedMesh) dolly.mesh = o; });
-      dolly.mixer = new THREE.AnimationMixer(g.scene);
-      dolly.mixer.clipAction(g.animations[0]).play();   // mixamo.com (7s) em loop
-    }, undefined, () => {});
-    return dolly;
-  }
-  _tickDolly(dt) {
-    if (!this._dolly) return;
-    const on = this.state === 'roundEnd' && !this.el.scoreboard.classList.contains('hidden');
-    this._dolly.canvas.style.display = on ? '' : 'none';
-    if (!on) return;
-    const d = this._dolly;
-    if (d.mixer) d.mixer.update(dt);
-    // enquadra pela bounding sphere da malha SKINNED (r160 já considera a pose animada):
-    // acompanha centro+raio suavizados — o Dollynho fica sempre INTEIRO no quadro
-    if (d.mesh) {
-      d.mesh.computeBoundingSphere();
-      d.sphere.copy(d.mesh.boundingSphere).applyMatrix4(d.mesh.matrixWorld);
-      const k = Math.min(1, dt * 5);
-      d.cx += (d.sphere.center.x - d.cx) * k;
-      d.cy += (d.sphere.center.y - d.cy) * k;
-      d.cz += (d.sphere.center.z - d.cz) * k;
-      d.dist += (d.sphere.radius * 3.0 - d.dist) * k;
-      d.camera.position.set(d.cx, d.cy + d.dist * 0.18, d.cz + d.dist);
-      d.camera.lookAt(d.cx, d.cy, d.cz);
-    }
-    d.renderer.render(d.scene, d.camera);
-  }
-
   setPaused(v) {
     if (this.state !== 'live' && this.state !== 'countdown') v = false;
     const entrou = v && !this.paused;
@@ -3055,7 +2546,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (v) this._releaseInput();
     this.el.pause.classList.toggle('hidden', !v);
     this.hud.toque.marcaPausa(v);
-    if (v && document.pointerLockElement) document.exitPointerLock();
+    if (v) this._soltaPonteiro();
     /* PAUSADO OS ATALHOS VOLTAM A SER DO NAVEGADOR. A trava de Ctrl+W existe pra proteger
        quem está no tiroteio; segurar ela com o menu de pausa aberto seria sequestrar o
        navegador de quem está justamente tentando sair. O `_requestLock` do RETOMAR
@@ -3954,9 +3445,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   // `fracCabeca`: rajada de chumbo somada (bot) passa cabeça e corpo cada um pela sua regra (AR14).
   _entidadeEscolta(ent) { return ent === this.objective?.vip || Boolean(ent?._flavioPapel); }
   _aplicaArmadura(ent, dmg, weap, head, fracCabeca = null) {
-    if (!ARMADURA || !(ent.armor > 0)) return dmg;
-    if (this.online && !(this.dedicated && this._entidadeEscolta(ent))) return dmg;
-    if (ARMADURA_CHUMBO && fracCabeca > 0 && fracCabeca < 1) {
+    if (!(ent.armor > 0) || !(this.economiaDedicada || this._armaduraLigada(ent))) return dmg;
+    if ((this.economiaDedicada || ARMADURA_CHUMBO) && fracCabeca > 0 && fracCabeca < 1) {
       const cab = this._aplicaArmadura(ent, dmg * fracCabeca, weap, true);
       return cab + this._aplicaArmadura(ent, dmg * (1 - fracCabeca), weap, false);
     }
@@ -3966,6 +3456,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   }
   _armaduraLigada(ent) { return ARMADURA && (!this.online || (this.dedicated && this._entidadeEscolta(ent))); }
   _equiparArmadura(ent) {
+    if (this.economiaDedicada && ent._carteira) return;   // o comprado só se perde morrendo
     const d = this._armaduraLigada(ent) ? ARMADURA_DEBUG : null;
     // com loja o colete é comprado e só se perde morrendo (CompraPartida.aoAbate)
     if (!d && this._compra && this._armaduraLigada(ent)) return;
@@ -3976,13 +3467,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   _updateArmaduraHud(p) {
     const colete = ARMADURA && p.alive ? Math.max(0, Math.ceil(p.armor || 0)) : 0;   // morto não mostra o colete que sobrou
     this.hud.status.armadura(colete, p.helmet);
-  }
-  // Visual provisório (armadura-visual.js) segue o estado; barato porque só monta quando a chave do modelo muda.
-  _sincronizarArmaduraVisual() {
-    if (!ARMADURA) return;
-    const vestir = (ent, model) => model && vestirArmadura(model, { colete: ent.armor > 0, capacete: !!ent.helmet && ent.armor > 0 });
-    if (this.playerTP?.isGLB) vestir(this.player, this.playerTP.ctrl?.model);
-    for (const b of this.bots) if (b.mesh?.isGLB) vestir(b, b.mesh.ctrl?.model);
   }
   _damage(ent, dmg, attacker, weap = 'AWP', head = false, point = null, fracCabeca = null) {
     if (!ent.alive || this.state !== 'live') return;
@@ -4064,8 +3548,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (this.arena) this._checkArenaWin();
     // Drop tem prazo e teto porque a versão sem eles foi retirada por virar lixo de mapa;
     // faca não dropa (todo mundo nasce com uma). Histórico e números: tools/eval/drop-check.mjs.
-    // com loja, quem morre larga a primária comprada (CS); `_economiaPartida` = nó dedicado.
-    const largar = (this._compra || this._economiaPartida) && ent.primary ? ent.primary : ent.weapon;
+    // com loja, quem morre larga a primária comprada (CS); `_economiaPartida` = nó dedicado antigo.
+    const largar = (this._compra || this.economiaDedicada || this._economiaPartida) && ent.primary ? ent.primary : ent.weapon;
     if (largar && largar !== 'knife' && this._pickupAllowed(largar)) {
       this._dropWeapon(ent.pos.x, ent.pos.z, largar, false, 0.01, this.time + DROP_TTL);
     }
@@ -4177,28 +3661,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // empilhados no mesmo evento — o "som disparado 2x" reportado como eco).
     // Headshot NÃO-letal toca normal (bug da rodada 4: ficava mudo).
     if (!isKill) this.sfx.hitmark();
-  }
-  // Número de dano flutuante estilo CoD: projeta o ponto do hit 3D na tela,
-  // sobe e esmaece (~0.6s, CSS). Headshot = âmbar, kill = vermelho.
-  _dmgNumber(pos, dmg, head, kill) {
-    const wrap = this.el.dmgNums;
-    if (!wrap || !pos) return;
-    const w = new THREE.Vector3(pos.x, (pos.y || 0) + 1.15, pos.z);
-    const dist = this.camera.position.distanceTo(w);
-    const v = w.project(this.camera);
-    if (v.z > 1) return;   // atrás da câmera
-    const d = document.createElement('div');
-    d.className = 'dmg-num' + (kill ? ' kill' : head ? ' head' : '');
-    d.textContent = Math.round(dmg);
-    // tamanho escala com a distância (perto = maior), nunca abaixo de 24px efetivos
-    // (crítico R7.5: 18px sumia em cena clara) — contorno escuro já está no CSS.
-    let px = 23 * (7 / Math.max(2.5, dist));
-    if (kill) px *= 1.3; else if (head) px *= 1.15;
-    d.style.fontSize = Math.max(24, Math.min(36, px)).toFixed(0) + 'px';
-    d.style.left = ((v.x * 0.5 + 0.5) * innerWidth + (Math.random() * 32 - 16)).toFixed(0) + 'px';
-    d.style.top = ((-v.y * 0.5 + 0.5) * innerHeight + (Math.random() * 8 - 4)).toFixed(0) + 'px';
-    wrap.appendChild(d);
-    setTimeout(() => d.remove(), 900);
   }
   _feed(attacker, victim, weap, head = false) {
     this.hud.abates.mostra({
@@ -4406,107 +3868,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     }).catch(falhou);
   }
 
-  // Zona de captura CTF: disco de terra compactada escura c/ borda irregular + anel pintado
-  // GASTO (amarelo sinalização desbotado). Substitui o círculo verde-chapado saturado que
-  // dominava o primeiro plano (crítico gauntlet R6). Só visual — raio/lógica intactos.
-  _makeCtfZoneTex() {
-    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-    const x = c.getContext('2d');
-    let seed = 149; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const cx = S / 2, cy = S / 2;
-    // terra compactada: blobs escuros sobrepostos (borda irregular, nunca um círculo perfeito)
-    for (let i = 0; i < 30; i++) {
-      const a = rnd() * Math.PI * 2, r = rnd() * 62;
-      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r, rr = 40 + rnd() * 42;
-      const g = x.createRadialGradient(px, py, 2, px, py, rr);
-      g.addColorStop(0, 'rgba(66,54,38,0.5)'); g.addColorStop(1, 'rgba(66,54,38,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill();
-    }
-    // grãos da terra pisada
-    for (let i = 0; i < 700; i++) {
-      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 108;
-      x.fillStyle = rnd() > 0.5 ? `rgba(40,32,22,${0.1 + rnd() * 0.25})` : `rgba(110,94,66,${0.1 + rnd() * 0.2})`;
-      x.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.7, 1.7);
-    }
-    // anel pintado gasto: arcos tracejados amarelo-sinalização desbotado, com falhas
-    x.lineWidth = 7; x.lineCap = 'butt';
-    for (let i = 0; i < 14; i++) {
-      if (rnd() < 0.2) continue;   // falhas (tinta sumiu)
-      const a0 = (i / 14) * Math.PI * 2 + rnd() * 0.12, a1 = a0 + (Math.PI * 2 / 14) * (0.55 + rnd() * 0.3);
-      x.strokeStyle = `rgba(226,204,140,${0.35 + rnd() * 0.35})`;
-      x.beginPath(); x.arc(cx, cy, 112, a0, a1); x.stroke();
-    }
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
-  }
-
-  _makeSmokeTex() {
-    const S = 256, M = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
-    let rng = 4177; const rnd = () => { rng = (rng * 9301 + 49297) % 233280; return rng / 233280; };
-    const novelo = (px, py, r, tom, alfa) => {
-      const g = x.createRadialGradient(px, py, r * 0.1, px, py, r), v = Math.round(tom * 255);
-      g.addColorStop(0, `rgba(${v},${v},${v},${alfa})`); g.addColorStop(0.55, `rgba(${v},${v},${v},${(alfa * 0.7).toFixed(2)})`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
-      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.29); x.fill();
-    };
-    // núcleo denso (BUG-186: corpo de fumaça, não véu); a borda é de novelos, não um disco
-    const nucleo = x.createRadialGradient(M, M, 4, M, M, M * 0.86);
-    nucleo.addColorStop(0, 'rgba(236,236,236,1)'); nucleo.addColorStop(0.78, 'rgba(230,230,230,0.86)'); nucleo.addColorStop(1, 'rgba(226,226,226,0)');
-    x.fillStyle = nucleo; x.beginPath(); x.arc(M, M, M, 0, 6.29); x.fill();
-    for (let i = 0; i < 18; i++) {
-      const a = (i + rnd() * 0.8) / 18 * 6.283, r = M * (0.14 + rnd() * 0.12), d = M * 0.98 - r;
-      novelo(M + Math.cos(a) * d, M + Math.sin(a) * d, r, 0.86 + rnd() * 0.14, 0.8);
-    }
-    // cada novelo: sombra embaixo e luz em cima, com o branco como teto (FOG1)
-    for (let i = 0; i < 46; i++) {
-      const a = rnd() * 6.283, d = Math.sqrt(rnd()) * M * 0.7, r = M * (0.12 + rnd() * 0.16), px = M + Math.cos(a) * d, py = M + Math.sin(a) * d;
-      novelo(px, py + r * 0.35, r, 0.7, 0.32); novelo(px, py - r * 0.2, r * 0.9, 1, 0.46);
-    }
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-
-  /* Jogador cego: tela branca + imagem retida (o último quadro, capturado logo depois do
-     render) + som abafado e zumbido. Uma flash nova só substitui a atual se cegar mais. */
-  _cegarJogador(c) {
-    const resta = this._cegoJ ? this._cegoJ.dur - (this.time - this._cegoJ.t0) : 0;
-    if (resta > c.dur) return;
-    this._cegoJ = { t0: this.time, dur: c.dur, pico: c.pico, forca: c.forca };
-    if (c.forca >= 0.25) this._flashCapturar = true;
-    this.sfx.flashSurdo?.(c.dur, c.forca);
-  }
-  _limparCegueira() {
-    this._cegoJ = null; this._flashCapturar = false;
-    if (this._flashBranco) this._flashBranco.style.opacity = '0';
-    if (this._flashRetida) this._flashRetida.style.opacity = '0';
-    this.sfx.flashSurdo?.(0, 0);
-  }
-  _tickCegueiraJogador() {
-    const cj = this._cegoJ;
-    if (!cj || NODE_RUNTIME || !this.el?.hud) return;
-    const t = this.time - cj.t0;
-    if (!this._flashBranco) {
-      // o #hud sobrevive à partida: some com overlay órfão de uma partida anterior
-      for (const velho of this.el.hud.querySelectorAll('[data-flash-overlay]')) velho.remove();
-      const mk = (tag, css) => { const e = document.createElement(tag); e.style.cssText = css; e.setAttribute('aria-hidden', 'true'); e.dataset.flashOverlay = '1'; this.el.hud.prepend(e); return e; };
-      // fica no começo do #hud: o branco cobre o mundo, o HUD continua legível por cima (CS)
-      this._flashRetida = mk('canvas', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;filter:grayscale(.6) brightness(1.6) blur(2px)');
-      this._flashBranco = mk('div', 'position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0');
-    }
-    const b = brancoEm(t, cj.dur, cj.pico), r = retidaEm(t, cj.dur, cj.forca);
-    this._flashBranco.style.opacity = b.toFixed(3);
-    this._flashRetida.style.opacity = r.toFixed(3);
-    if (b <= 0 && r <= 0 && t > 0) this._cegoJ = null;
-  }
-  // Chamado logo depois do render do quadro: o buffer WebGL ainda vale (sem preserveDrawingBuffer).
-  _capturarRetida() {
-    this._flashCapturar = false;
-    const cv = this._flashRetida, src = this.renderer?.domElement;
-    if (!cv || !src) return;
-    try {
-      cv.width = Math.max(1, (src.width / 4) | 0); cv.height = Math.max(1, (src.height / 4) | 0);
-      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
-    } catch { /* contexto perdido: fica só o branco */ }
-  }
-
   // ---------------- Capture the Flag (?ctf=1) ----------------
   // Cor do time pelo LADO (ESQUERDA vermelho, DIREITA azul): online `_factionOf` do lado do
   // jogador é a categoria do corpo e pintava o próprio time de rosa/ouro/roxo/cinza.
@@ -4543,7 +3904,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       : (this._uiV3() ? this.roundsWon[side] : this.roundKills[side]);
     this.hud.status.placa(side, numero, this._teamTag(side));
   }
-  _uiV3() { return typeof document !== 'undefined' && document.documentElement?.dataset?.ui === 'v3'; }
   _mirror(side) { return side === this.enemyTeam && this.enemyFaction === this.playerFaction; }
   /* Rim e braçadeira saem de `def.team`; com pool misturado eles precisam da cor do LADO. */
   _defNoLado(def, side) { const f = this._factionOf(side); return !def || def.team === f ? def : { ...def, team: f }; }   // inimigo = mesma facção
@@ -4573,7 +3933,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       // gradiente e borda gasta — a cor do time multiplica o pano dessaturado.
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xbfc3c9, metalness: 0.6, roughness: 0.5 }));
       pole.position.set(x, gy + 2.1, z);
-      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05, 6, 3), new THREE.MeshBasicMaterial({ map: this._flagTexFor(null), color: 0xaaaaaa, side: THREE.DoubleSide }));
+      // O desfiado é clearRect (alpha 0): alphaTest recorta o furo em vez de pintá-lo preto.
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05, 6, 3), new THREE.MeshBasicMaterial({ map: this._flagTexFor(null), color: 0xaaaaaa, side: THREE.DoubleSide, alphaTest: 0.5 }));
       // ondulação estática do pano (vértices em seno — sem custo de animação)
       {
         const pos = flag.geometry.attributes.position;
@@ -4715,7 +4076,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // dominação é vitória INSTANTÂNEA da rodada, mas continua sendo uma RODADA: se ela foi
     // a 3ª vitória (ou a 5ª rodada), a pausa estica pra tela de fim, igual ao _endRound.
     if (this._fimDaPartida()) this.stateUntil = this.time + 4.5;
-    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team });
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team, origem: 'dominacao' });
   }
 
   // Fora do Captura a faixa some e é limpa: a da partida anterior ficava na tela.
@@ -4749,438 +4110,58 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       behind: Math.abs(rel) < Math.PI / 2, quad: q, pos: by.pos.clone(), total: p._lifeDmg,
     };
   }
-  _deathFeedback(dt) {
-    const h = this._lastHit;
-    // só o dano que REALMENTE matou: registro velho (>6s) é de outra vida/outro contexto —
-    // apontar a câmera pra um sujeito que não te matou seria pior que não apontar nada.
-    if (!h || this.time - h.at > 6 || QS.get('killcam') === '0') return;
-    if (!this._deathPanel && this.el.respawn) {
-      /* BUG DO DONO ("tem 2 me eliminando, está confuso" — print /root/iss/16.59.51.jpg, com
-         TRÊS blocos 'MORTO POR' empilhados, de três assassinos diferentes).
-         Causa: `#respawn-overlay` é um nó do DOM que vive no index.astro e SOBREVIVE à
-         partida; `this._deathPanel` é um campo da INSTÂNCIA de Game. Toda revanche/nova
-         partida cria um Game novo, que não encontra o seu próprio painel (campo zerado),
-         cria mais um <div class="death-info"> e o pendura no MESMO overlay. Os painéis das
-         partidas anteriores ficam lá, congelados no último "MORTO POR" delas — e o jogador
-         lê três assassinos para uma morte só. Não era dano duplicado nem evento duplo: era
-         lixo de DOM entre partidas. A varredura abaixo remove qualquer painel órfão antes
-         de criar o desta partida. */
-      for (const old of Array.from(this.el.respawn.querySelectorAll?.('.death-info') || [])) old.remove();
-      const d = document.createElement('div');
-      d.className = 'death-info';
-      d.style.cssText = 'margin-top:10px;font:600 13px/1.55 system-ui,sans-serif;letter-spacing:.05em;color:#ffd9a0;text-shadow:0 2px 8px #000;text-align:center;max-width:100%;overflow-wrap:anywhere';
-      this.el.respawn.appendChild(d);
-      this._deathPanel = d;
-    }
-    if (this._deathPanel && this._deathShown !== h.at) {
-      this._deathShown = h.at;
-      const tier = { ruim: 'PERNA DE PAU', medio: 'MEDIANO', bom: 'BOM', muitobom: 'MONSTRO' }[h.tier] || '';
-      this._deathPanel.innerHTML =
-        `<div style="font-size:15px;color:#fff">MORTO POR <b>${escapeClanName(h.name)}</b>${tier ? ` <span style="opacity:.65;font-size:11px">(${tier})</span>` : ''}</div>` +
-        `<div>${h.weap} · ${h.dist.toFixed(0)} m · ${h.head ? 'NA CABEÇA' : h.dmg + ' de dano'}</div>` +
-        `<div style="opacity:.75;font-size:11px">veio ${h.quad || (h.behind ? '⚠ PELAS COSTAS' : 'DA SUA FRENTE')} · ${Math.round(h.total)} de dano nesta vida</div>`;
-    }
-    // killcam: a cabeça do defunto vira pro assassino (2 rad/s) — mostra a linha de tiro que
-    // te pegou. Sem corte de câmera: continua a mesma, então nada de FX/pós muda.
-    if (h.pos) {
-      const c = this.camera, dx = h.pos.x - c.position.x, dz = h.pos.z - c.position.z;
-      const dist = Math.hypot(dx, dz) || 1;
-      let dy = Math.atan2(-dx, -dz) - c.rotation.y;
-      while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      c.rotation.y += dy * Math.min(1, dt * 3.5);
-      const wantPitch = Math.atan2((h.pos.y + 1.4) - c.position.y, dist);
-      c.rotation.x += (wantPitch - c.rotation.x) * Math.min(1, dt * 3.5);
-    }
-  }
-  // Cicla 1ª → 3ª (longe) → ombro (perto, vê braços) → 1ª (tecla N). Constrói o
-  // corpo 3ª pessoa na primeira vez (lazy).
-  _toggleCamView() {
-    // first = 1ª pessoa (só-arma, padrão do jogo) · third = OTS SOCOM (cintura pra cima) ·
-    // shoulder = OTS colado (vê a arma de perto). A 1ª-pessoa-com-corpo (fpbody) foi removida.
-    const order = ['first', 'third', 'shoulder'];
-    this.setCamView(order[(order.indexOf(this.camView) + 1) % order.length]);
-  }
-  _swapShoulder() {
-    this._tpShoulderSide = -(this._tpShoulderSide || 1);
-    this._tpBoomClear = undefined;
-    this._tpBoomBlockedGrace = 0;
-    this._tpBoomLastBlocked = undefined;
-    this.camera3p?.zera();
-    return this._tpShoulderSide;
-  }
-  setCamView(mode) {
-    if (!['first', 'third', 'shoulder'].includes(mode)) return false;
-    this.camView = mode;
-    this._tpOrbitYaw = 0;
-    this._tpOrbitPitch = 0;
-    this._tpBoomClear = undefined;
-    this._tpBoomBlockedGrace = 0;
-    this._tpBoomLastBlocked = undefined;
-    this.camera3p?.zera(this);
-    this.settings.camView = mode;
-    if (mode !== 'first') this._ensurePlayerTP();
-    this._syncCamViewVis();
-    const realScope = this.player.scoped && !!WEAPONS[this.player.weapon].scope;
-    this._syncVmPresentation(realScope);
-    this.onCamViewChange?.(mode);
-    return true;
-  }
-
-  // Visibilidade base ao alternar: corpo TP em qualquer modo 3ª pessoa. Os braços FP são
-  // governados por frame no _updatePlayer, pra não brigar com o force-visible do ADS.
-  _syncCamViewVis() {
-    const tp = this.camView !== 'first';
-    if (this.playerTP && this.playerTP.group) this.playerTP.group.visible = tp;
-    if (this.vm && this.vm.root && !tp) this.vm.root.visible = true;
-  }
-
-  // (Re)constrói o corpo TP com a arma ATUAL na mão, pelo mesmo caminho dos bots. Sem GLB
-  // ainda, cai no box e faz upgrade quando o asset chegar. Ver docs/RIG-PEGA-ARMA.md.
-  _ensurePlayerTP() {
-    if (this._disposed || this.dedicated) return;
-    const w = this.player.weapon, def = this._defNoLado(this.playerDef, this.playerTeam);
-    // A pintura equipada também vale em 3ª pessoa; a faca vive em campo próprio (pack). Kill-switch: ?skin3p=0.
-    const skinTP = QS.get('skin3p') === '0' ? null : (w === 'knife' ? (this.playerKnifeSkinId || null) : (this.playerWeaponSkins?.[w] || null));
-    const gloveId = gloveSkinStyle(this.playerGloveId)?.id || null;
-    const weaponChanged = this.playerTP && (this._tpWeapon !== w || this._tpDefId !== def.id || this._tpSkinId !== (def.skinId || null) || this._tpEyewearId !== (def.eyewearId || null) || this._tpArmaSkin !== skinTP);
-    if (weaponChanged && this._tpDefId === def.id && !this._tpDead && this.playerTP.group.visible && this.playerTP.ctrl?.guardaArma?.(perfilArma(w).saque)) return;
-    const wantUpgrade = this.playerTP && !this.playerTP.isGLB && hasModel(def.id, def.skinId);
-    const gloveHandle = this.playerTP?.isGLB && !weaponChanged ? this.playerTP.gloveHandle : getGloveHandle(def.id, def.skinId);
-    const gloveKey = gloveHandle?.key || null;
-    const demandKey = JSON.stringify([gloveKey, gloveId]);
-    if (this._tpGloveDemand?.key !== demandKey) {
-      this._tpGloveDemand = { key: demandKey, retried: false };
-      this._tpGloveAsked?.clear();
-    }
-    const demand = this._tpGloveDemand;
-    const gloveReady = Boolean(gloveId && gloveHandle?.ready);
-    if (gloveId && gloveHandle && !gloveReady) {
-      const asked = this._tpGloveAsked ||= new Set();
-      if (!asked.has(gloveKey)) {
-        asked.add(gloveKey);
-        void gloveHandle.preload().catch((e) => {
-          if (e instanceof GloveManifestUnavailable) {
-            e.warn();
-            if (!this._disposed && this._tpGloveDemand === demand && !demand.retried) {
-              demand.retried = true;
-              asked.delete(gloveKey);
-            }
-          } else console.warn('[luvas] pacote TP indisponível');
-        });
-      }
-    }
-    const gloveChanged = this.playerTP?.isGLB && !this._tpDead
-      && (this._tpGloveId !== gloveId || this._tpGloveReady !== gloveReady || this._tpGloveKey !== gloveKey);
-    if (gloveChanged && !weaponChanged && !wantUpgrade && this.playerTP.setGloveSkin) {
-      const tp = this.playerTP;
-      const { removed, added } = tp.setGloveSkin(this.playerGloveId);
-      const old = new Set(removed);
-      tp.selfMeshes = tp.selfMeshes.filter(item => !old.has(item.object));
-      for (const mesh of added) {
-        mesh.userData.noHit = true;
-        mesh.userData.selfBody = true;
-        tp.selfMeshes.push({ object: mesh, visible: mesh.visible });
-        if (tp.selfOccluded) mesh.visible = false;
-      }
-      this._tpGloveId = gloveId;
-      this._tpGloveReady = gloveReady;
-      this._tpGloveKey = gloveKey;
-      return;
-    }
-    if (this.playerTP && !weaponChanged && !wantUpgrade && !gloveChanged) return;
-    // Tenta o GLB (grip real). Se ainda não carregou e já temos algo, mantém o atual —
-    // evita reconstruir o box a cada frame enquanto os clips não chegam.
-    const glb = buildCharacterModel(def, { weaponId: w, weaponSkinId: skinTP, gloveSkinId: this.playerGloveId });
-    if (!glb && this.playerTP && !weaponChanged) return;
-    if (this.playerTP && this.playerTP.group) {
-      this.scene.remove(this.playerTP.group);
-      if (!this.playerTP.isGLB) this.playerTP.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-    }
-    const tp = glb || buildCharacter(def), velho = this.playerTP;
-    tp.selfMeshes = [];
-    tp.group.traverse(o => {
-      o.userData.noHit = true;
-      o.userData.selfBody = true;
-      if (o.isMesh) tp.selfMeshes.push({ object: o, visible: o.visible });
-    });
-    tp.group.visible = (this.camView === 'third');
-    this.scene.add(tp.group);
-    this.playerTP = tp;
-    if (tp.ctrl?.porteGranada) {
-      tp.ctrl.granadaDe = (tipo) => this._grenTemplates[tipo];
-      tp.ctrl.aoPendurar = (g) => g.traverse((o) => { o.userData.selfBody = true; if (o.isMesh) tp.selfMeshes.push({ object: o, visible: true }); });
-    }
-    if (weaponChanged) tp.ctrl?.draw?.(velho.ctrl, perfilArma(w).saque);
-    this._tpGloveId = gloveId;
-    this._tpGloveReady = gloveReady;
-    this._tpGloveKey = tp.gloveHandle?.key || null;
-    this._tpWeapon = w;
-    this._tpDefId = def.id; this._tpSkinId = def.skinId || null; this._tpEyewearId = def.eyewearId || null;
-    this._tpArmaSkin = skinTP;
-  }
-
-  // Anima o corpo TP a partir do estado do jogador e põe a câmera atrás dele.
-  // `sp` = velocidade horizontal real; `eye` = altura do olho já com crouch/dip.
-  _updatePlayerTP(dt, sp, eye) {
-    this._ensurePlayerTP();
-    const tp = this.playerTP, p = this.player;
-    if (!tp) return;
-    // corpo: posição + yaw do jogador (mesma convenção dos bots: rotation.y = yaw).
-    tp.group.visible = true;
-    tp.group.position.copy(p.pos);
-    tp.group.rotation.set(0, p.yaw + Math.PI, 0);   // +180°: o corpo olha pra onde a câmera olha (de costas p/ ela)
-    // animação: locomoção pela velocidade + agachado + mira da cabeça pelo pitch.
-    if (tp.ctrl) {
-      tp.ctrl.setCrouch?.(p.crouchF > 0.5);
-      tp.ctrl.setMantle?.(p.mantle ? p.mantleF : null);
-      tp.ctrl.setAr?.(p.grounded === false);
-      tp.ctrl.aimPitch = p.pitch;
-      tp.ctrl.mirando = p.scoped;
-      tp.ctrl.granada?.(p.nade);
-      tp.ctrl.proprio = true;   // braço mais aberto só aqui: as costas tapavam a arma (PT24)
-      const back = -(p.vel.x * Math.sin(p.yaw) + p.vel.z * Math.cos(p.yaw)) < -0.25;
-      // lateral no espaco do corpo (F x up): alimenta o lean do ctrl.
-      const lateral = p.vel.x * Math.cos(p.yaw) - p.vel.z * Math.sin(p.yaw);
-      tp.ctrl.update(dt, sp > 0.6 ? 1 : 0, false, sp, back, lateral);
-    } else if (tp.mixer) {
-      tp.mixer.update(dt);
-    }
-    this._updatePlayerTPCamera(dt, eye);
-  }
-
-  // Câmera de 3ª pessoa (viva OU morta): enquadramento, boom/oclusão e máscara própria.
-  // Extraído fiel de _updatePlayerTP — o morto reutiliza sem religar o relógio de animação.
-  _updatePlayerTPCamera(dt, eye, anchor = null) {
-    const tp = this.playerTP, p = this.player;
-    if (!tp) return;
-    this._tpEul.set(Math.max(-1.45, Math.min(1.45, p.pitch + this._tpOrbitPitch)), p.yaw + this._tpOrbitYaw, 0, 'YXZ');
-    const fwd = this._tpFwd.set(0, 0, -1).applyEuler(this._tpEul);
-    const right = this._tpRight.set(1, 0, 0).applyEuler(this._tpEul);
-    const cam = this.camera;
-    // 'third' = over-the-shoulder perto, cintura pra cima (estilo SOCOM): ~1,7 m atrás,
-    // ~1,8 m de altura olhando reto → pernas caem fora. 'shoulder' = mais colado ainda.
-    const shoulder = this.camView === 'shoulder';
-    const ads = p.scoped ? Math.min(1, (this._tpAdsF || 0) + dt / 0.11) : Math.max(0, (this._tpAdsF || 0) - dt / 0.11);
-    this._tpAdsF = ads;
-    // Abre o enquadramento do Reborn vivo sem alterar a câmera de morte nem a mira estabilizada.
-    const rebornHip = !shoulder && p.alive && p.def?.id === 'bebe-reborn' ? 1 - ads : 0;
-    const orbitBlend = Math.min(1, Math.abs(this._tpOrbitYaw) / 0.45);
-    /* Dancando, a camera de COMBATE cola nas costas e esconde o passo: afasta e sobe
-       enquanto o emote roda (rampa pra nao dar solavanco). */
-    this._emoteCamK = (this._emoteCamK || 0) + ((this._emoteAtual ? 1 : 0) - (this._emoteCamK || 0)) * Math.min(1, dt * 5);
-    const danca = this._emoteCamK;
-    if (this.camera3p && !shoulder) { this.camera3p.enquadra(this, dt, { eye, anchor, fwd, right, ads, orbita: orbitBlend, danca }); return; }
-    const longe = shoulder && WEAPONS[p.weapon]?.scope ? 1 - ads * ads * (3 - 2 * ads) : 1;   // 0 = na luneta, com a câmera no olho
-    const TP_DIST = (shoulder ? 0.85 : 1.7) + 0.35 * rebornHip
-      + (shoulder ? 0.30 : 0.50) * ads + (shoulder ? 0.85 : 0) * orbitBlend + 1.5 * danca;
-    const TP_UP = shoulder ? 0.10 : 0.18 - 0.14 * rebornHip;
-    const TP_SIDE = (shoulder ? 0.34 : 0.28 - 0.06 * rebornHip) + (shoulder ? 0.16 : 0.22) * ads;
-    const eyePos = this._tpEyePos || (this._tpEyePos = new THREE.Vector3());
-    if (anchor) eyePos.copy(anchor);
-    else eyePos.set(p.pos.x, p.pos.y + eye, p.pos.z);
-    cam.position.copy(eyePos).addScaledVector(fwd, -TP_DIST * longe).addScaledVector(right, TP_SIDE * longe * (this._tpShoulderSide || 1));
-    cam.position.y += (TP_UP - 0.45 * orbitBlend + 0.35 * danca) * longe;
-    const gy = this.world.groundHeightAt(cam.position.x, cam.position.z, cam.position.y) + 0.2;
-    if (cam.position.y < gy) cam.position.y = gy;   // não atravessa o chão
-    /* OCLUSÃO DO BOOM: câmera de 3ª pessoa não entra em prop atrás do jogador (relato
-       out/2026). Occluders seguram bala; world.camBlockers é PANO (câmera para, tiro passa). */
-    const boom = this._tpBoom || (this._tpBoom = new THREE.Vector3());
-    boom.copy(cam.position).sub(eyePos);
-    const boomLen = boom.length();
-    if (boomLen > 1e-4) {
-      boom.multiplyScalar(1 / boomLen);
-      let claro = boomLen;
-      // Cinco probes paralelos dão 12 cm de volume à lente e seguram quinas que o raio
-      // central atravessava, sem criar geometria ou outra convenção de collider.
-      const probeOrigin = this._tpBoomProbe || (this._tpBoomProbe = new THREE.Vector3());
-      const probeRight = this._tpBoomProbeRight || (this._tpBoomProbeRight = new THREE.Vector3());
-      const probeUp = this._tpBoomProbeUp || (this._tpBoomProbeUp = new THREE.Vector3());
-      probeRight.copy(right).addScaledVector(boom, -right.dot(boom)).normalize();
-      probeUp.crossVectors(boom, probeRight).normalize();
-      const hits = this._tpBoomHits || (this._tpBoomHits = []);
-      const pt = this._tpBoxPt || (this._tpBoxPt = new THREE.Vector3());
-      for (let probe = 0; probe < 5; probe++) {
-        const lateral = probe === 1 ? 0.12 : probe === 2 ? -0.12 : 0;
-        const vertical = probe === 3 ? 0.10 : probe === 4 ? -0.10 : 0;
-        probeOrigin.copy(eyePos).addScaledVector(probeRight, lateral).addScaledVector(probeUp, vertical);
-        this.ray.set(probeOrigin, boom);
-        this.ray.far = boomLen;
-        if (this.world.occluders?.length) {
-          hits.length = 0;
-          this.ray.intersectObjects(this.world.occluders, true, hits);
-          const hit = hits[0];
-          if (hit && hit.distance < claro) claro = hit.distance;
-        }
-        if (this.world.camBlockers?.length) {
-          for (const box of this.world.camBlockers) {
-            if (this.ray.ray.intersectBox(box, pt)) {
-              const d = probeOrigin.distanceTo(pt);
-              if (d < claro) claro = d;
-            }
-          }
-        }
-      }
-      // GLB com grupos/triângulos adjacentes pode perder um único raycast na emenda.
-      // Segura o último bloqueio por 80 ms: entra na hora, não pulsa um frame para fora.
-      const bloqueado = claro < boomLen - 1e-3;
-      let piso = bloqueado ? Math.max(0, claro - 0.18) : boomLen;
-      if (bloqueado) {
-        this._tpBoomLastBlocked = piso;
-        this._tpBoomBlockedGrace = 0.08;
-      }
-      const segurando = !bloqueado && (this._tpBoomBlockedGrace || 0) > 0 && Number.isFinite(this._tpBoomLastBlocked);
-      if (segurando) {
-        piso = Math.min(piso, this._tpBoomLastBlocked);
-        this._tpBoomBlockedGrace = Math.max(0, this._tpBoomBlockedGrace - dt);
-      }
-      const atual = this._tpBoomClear ?? boomLen;
-      // 5 m/s para acompanhar um bloqueio que recua ou recompor depois da janela estável.
-      this._tpBoomClear = bloqueado
-        ? (piso < atual ? piso : Math.min(piso, atual + dt * 5))
-        : segurando ? Math.min(atual, piso) : (piso < atual ? piso : Math.min(boomLen, atual + dt * 5));
-      if (this._tpBoomClear < boomLen - 1e-3)
-        cam.position.copy(eyePos).addScaledVector(boom, this._tpBoomClear);
-    }
-    // Dentro da cápsula local não existe enquadramento útil: oculta só as malhas próprias
-    // até o boom recuperar, sem afetar o rig, a arma dos demais ou a silhueta à distância.
-    const selfOccluded = Math.min(boomLen, this._tpBoomClear ?? boomLen) < 0.38 + cam.near;
-    if (selfOccluded) {
-      for (const item of tp.selfMeshes) item.object.visible = false;
-    } else if (tp.selfOccluded) {
-      for (const item of tp.selfMeshes) item.object.visible = item.visible;
-    }
-    tp.selfOccluded = selfOccluded;
-    if (tp.isGLB) ocultarArmadura(tp.ctrl?.model, selfOccluded);   // colete/capacete entram depois de selfMeshes
-    // Cruz no alvo do raio autoritativo a distância de combate; o tiro continua
-    // saindo do olho com yaw/pitch, igual ao servidor multiplayer.
-    const aimPoint = this._tpAimPoint || (this._tpAimPoint = new THREE.Vector3());
-    aimPoint.copy(anchor || this._eyeWorld).addScaledVector(fwd, 12 * (1 - orbitBlend));
-    aimPoint.y -= 0.7 * orbitBlend;
-    cam.lookAt(aimPoint);
-  }
-
-  // BUG-181: em câmera deslocada, a cruz projeta o primeiro impacto do raio do olho.
-  _updateCrosshairParallax() {
-    const el = this.el.crosshair;
-    if (this.camView === 'first') {
-      el.style.visibility = 'visible';
-      el.style.left = '50%'; el.style.top = '50%';
-      return;
-    }
-    const dir = this._tpReticleDir || (this._tpReticleDir = new THREE.Vector3());
-    this._tpAimEul.set(this.player.pitch, this.player.yaw, 0, 'YXZ');
-    dir.set(0, 0, -1).applyEuler(this._tpAimEul);
-    const cameraDir = this._tpReticleCameraDir || (this._tpReticleCameraDir = new THREE.Vector3());
-    cameraDir.set(0, 0, -1).applyQuaternion(this.camera.quaternion);
-    if (dir.dot(cameraDir) <= 0) {
-      el.style.visibility = 'hidden';
-      return;
-    }
-    const enemyGroups = this.bots.filter(b => b.alive && b.team !== this.player.team).map(b => b.mesh.group);
-    // A profundidade vista pela câmera evita cruz falsa atrás da cobertura.
-    this.ray.set(this.camera.position, cameraDir);
-    this.ray.far = 200;
-    const cChar = enemyGroups.length ? this.ray.intersectObjects(enemyGroups, true)[0] : null;
-    const cWorld = this.ray.intersectObjects(this.world.occluders, false)[0];
-    const cHit = cChar && (!cWorld || cChar.distance < cWorld.distance) ? cChar : cWorld;
-    const point = this._tpReticlePoint || (this._tpReticlePoint = new THREE.Vector3());
-    const depth = cHit ? Math.max(0.1, point.copy(cHit.point).sub(this._eyeWorld).dot(dir)) : 200;
-    point.copy(this._eyeWorld).addScaledVector(dir, depth);
-    // Cobertura entre olho e plano de mira bloqueia o tiro antes do alvo.
-    this.ray.set(this._eyeWorld, dir);
-    const eChar = enemyGroups.length ? this.ray.intersectObjects(enemyGroups, true)[0] : null;
-    const eWorld = this.ray.intersectObjects(this.world.occluders, false)[0];
-    const eHit = eChar && (!eWorld || eChar.distance < eWorld.distance) ? eChar : eWorld;
-    if (eHit && eHit.distance < depth - 0.02) point.copy(eHit.point);
-    else this.camera3p?.cruzNoTiro(this, dir, eHit, point);
-    // A pose da câmera acabou de mudar neste tick; project() não atualiza a
-    // matrixWorldInverse por conta própria. Sem isso a cruz usa o quadro anterior.
-    this.camera.updateMatrixWorld(true);
-    point.project(this.camera);
-    if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || point.z < -1 || point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) {
-      el.style.visibility = 'hidden';
-      return;
-    }
-    el.style.visibility = 'visible';
-    el.style.left = `${((point.x + 1) * 50).toFixed(3)}%`;
-    el.style.top = `${((1 - point.y) * 50).toFixed(3)}%`;
-  }
-
-  // Morte em 3ª pessoa: toca a animação de queda no corpo TP e o mantém caindo
-  _tpDeath(dt) {
-    this._ensurePlayerTP();
-    const tp = this.playerTP, p = this.player;
-    if (!tp) return;
-    /* P2 31/10 (CRITICO-MOTION-REAL-R2): a câmera de morte em 1ª pessoa fica no olho,
-       dentro do próprio crânio — o corpo só é visível na queda vista em third/shoulder. */
-    const first = this.camView === 'first';
-    if (first) {
-      tp.group.visible = false;
-      if (!tp.selfOccluded) {
-        for (const item of tp.selfMeshes) item.object.visible = false;
-        if (tp.isGLB) ocultarArmadura(tp.ctrl?.model, true);
-        tp.selfOccluded = true;
-      }
-    } else {
-      // Saiu de first ainda morto: devolve grupo/flags ORIGINAIS; a máscara do boom abaixo
-      // volta a decidir se o corpo some (câmera dentro da cápsula). Respeita item.visible.
-      tp.group.visible = true;
-      if (tp.selfOccluded) {
-        for (const item of tp.selfMeshes) item.object.visible = item.visible;
-        tp.selfOccluded = false;
-      }
-      if (tp.isGLB) ocultarArmadura(tp.ctrl?.model, false);
-    }
-    if (!this._tpDead) {
-      this._tpDead = true;
-      tp.group.position.copy(p.pos);
-      tp.group.rotation.set(0, p.yaw + Math.PI, 0);
-      if (tp.ctrl && tp.ctrl.die) tp.ctrl.die(p._matadorPos ? { x: p.pos.x - p._matadorPos.x, z: p.pos.z - p._matadorPos.z } : null);
-    }
-    if (tp.ctrl) tp.ctrl.update(dt, 0, false, 0, false);
-    else if (tp.mixer) tp.mixer.update(dt);
-    if (!first) {
-      // O cadáver desloca a cabeça em XYZ; câmera e boom acompanham a pose animada.
-      // Sem âncora válida, permanece o enquadramento anterior, sem alterar a posição física.
-      const eye = 1.62 - 0.52 * p.crouchF;
-      let anchor = null;
-      const head = tp.ctrl?.headBone || tp.parts?.head;
-      if (head) {
-        tp.group.updateMatrixWorld(true);
-        const point = head.getWorldPosition(this._tpDeathHead || (this._tpDeathHead = new THREE.Vector3()));
-        if (point.toArray().every(Number.isFinite)) {
-          point.y = Math.max(p.pos.y + 0.3, Math.min(p.pos.y + eye, point.y));
-          anchor = point;
-        }
-      }
-      if (anchor) this._eyeWorld.copy(anchor);
-      else this._eyeWorld.set(p.pos.x, p.pos.y + eye, p.pos.z);
-      this._updatePlayerTPCamera(dt, eye, anchor);
-    }
-  }
-
-  /* Desarma o _tpDeath no respawn. No online o respawn vem por SNAPSHOT e não passa pelo
-     _respawnPlayer — sem esta reversão o corpo TP ficava DEITADO pra sempre, arrastado pelo
-     mundo (BUG-86, KNOWN-BUGS.md). Chamado pelo _respawnPlayer (SP) e pelo netgame (MP). */
-  _tpRevive() {
-    this._tpDead = false;
-    this.player.mantle = null;
-    this.player.mantleF = 0;
-    const tp = this.playerTP;
-    if (!tp) return;
-    if (tp.selfOccluded) {
-      for (const item of tp.selfMeshes) item.object.visible = item.visible;
-      tp.selfOccluded = false;
-    }
-    if (tp.isGLB) ocultarArmadura(tp.ctrl?.model, false);
-    if (tp.ctrl && tp.ctrl.revive) tp.ctrl.revive();
-    if (tp.group) {
-      tp.group.visible = this.camView !== 'first';
-      tp.group.rotation.set(0, this.player.yaw + Math.PI, 0);
-    }
-  }
-
-
+  // HUD, teclado, mouse, ponteiro e tela cheia: pagina-da-partida.js, para quem vê a partida.
+  _dom() { this.el = PAGINA_MUDA; this.hud = SEM_HUD; }
+  _input() {}
+  _soltaPagina() {}
+  _requestLock() {}
+  _ponteiroPreso() { return false; }
+  _soltaPonteiro() {}
+  _travaAtalhos() {}
+  _soltaAtalhos() {}
+  _uiV3() { return false; }
+  _naPagina() { return null; }
+  _contaVisita() {}
+  _dmgNumber() {}
+  _teamMarkTex() { return null; }
+  _ensureDolly() { return null; }
+  _tickDolly() {}
+  _dollyDescartado() {}
+  // Telas de morte, clarão e aviso: telas-da-partida.js, para quem vê a partida.
+  _banner() {}
+  _deathFeedback() {}
+  _cegarJogador() {}
+  _limparCegueira() {}
+  _tickCegueiraJogador() {}
+  _capturarRetida() {}
+  _telasDescartadas() {}
+  _makeSmokeTex() { return null; }
+  _makeCtfZoneTex() { return null; }
+  _brilhoDoCeu() { return new THREE.Color(1, 1, 1); }
+  // Clarão, rastro, impacto, sangue e cápsula: efeitos.js.
+  _montaEfeitos() {}
+  _updateFx() {}
+  _desenhaRota() {}
+  _fxSet() {}
+  _flash() {}
+  _tracer() {}
+  _puff() {}
+  _impactSfx() {}
+  _fleshImpact() {}
+  _bloodSpatter() {}
+  _bloodPoolAt() {}
+  _landingFx() {}
+  _ejectCasing() {}
+  // Corpo e câmera em 3ª pessoa: corpo-3p.js, para quem vê a partida.
+  setCamView() { return false; }
+  _toggleCamView() {}
+  _swapShoulder() {}
+  _ensurePlayerTP() {}
+  _updatePlayerTP() {}
+  _updateCrosshairParallax() {}
+  _tpDeath() {}
+  _tpRevive() {}
+  _sincronizarArmaduraVisual() {}
 
   _updatePlayer(dt) {
     const p = this.player;
@@ -5189,7 +4170,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (!p.alive) {
       const left = p.respawnAt - this.time;
       // VIP jogador da Operação Flávio não renasce (respawnAt = Infinity): sem "Infinity" na tela.
-      const respawnCount = this.el.respawnCount || (this.el.respawnCount = document.getElementById('respawn-count'));
+      const respawnCount = this._naPagina('respawnCount', 'respawn-count');
       if (respawnCount) respawnCount.textContent = Number.isFinite(left) ? Math.max(0, left).toFixed(1) : '—';
       this._deathFeedback(dt);
       this._tpDeath(dt);   // corpo TP cai (item: "boneco não caía morto")
@@ -5637,69 +4618,10 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       }
     }
     this.nearPickup = sel && p.alive ? { pk: sel.pk, dropIdx: sel.idx } : null;
-    /* DESTAQUE FÍSICO da arma selecionada: ela sobe 10 cm do chão. Com 25 armas juntas, ler
-       o nome no HUD não basta — o jogador precisa VER qual delas o E vai pegar. Guardamos a
-       altura original pra devolver quando a seleção muda (e o _resetPositions zera o campo,
-       porque as meshes do round anterior saem da cena). */
-    const selMesh = this.nearPickup ? this.nearPickup.pk.mesh : null;
-    if (this._pkGlow && this._pkGlow !== selMesh) { this._pkGlow.position.y = this._pkGlowY; this._pkGlow = null; }
-    if (selMesh && this._pkGlow !== selMesh) { this._pkGlow = selMesh; this._pkGlowY = selMesh.position.y; selMesh.position.y = this._pkGlowY + 0.10; }
-    /* PROMPT DO [E] — DEFEITO 1 DO DONO (11 de 16 screenshots com a tarja no centro-baixo,
-       por cima da arma). MEDIDO em tools/eval/ui-check.mjs (UI2, 5 mapas × 2 modos × 2
-       cenários × 90 s): 96,7% do tempo aceso no pior caso (piscina_treta, jogador no spawn).
-       Não era "aparece demais": ele NUNCA APAGA enquanto houver uma arma no raio de 1,9 m —
-       e o armário do spawn põe 25 armas exatamente onde o jogador nasce e renasce.
-
-       Três condições novas, cada uma com um motivo:
-       (a) ARMA IGUAL COM MUNIÇÃO CHEIA não vira prompt. Pegar a mesma arma com pente e
-           reserva cheios não faz NADA (game.js:_grabPickup só toca sfx.uiClick) — anunciar
-           uma ação sem efeito é o pior tipo de ruído. Se falta munição, o prompt volta,
-           porque aí o [E] resolve alguma coisa.
-       (b) TEMPO DE VIDA de 4 s por seleção. O prompt é uma INSTRUÇÃO, não um medidor: ele
-           some depois de lido. 4 s = a string mais longa que o jogo escreve
-           ("[E] PEGAR REVÓLVER .38 · mire pra escolher", 41 caracteres ≈ 7 palavras) lida a
-           ~3,5 palavras/s — metade da leitura contínua de 250 ppm, porque num FPS o olho
-           volta pra mira entre sacadas — dá 2 s, e o dobro disso é a folga.
-       (c) PERÍODO REFRATÁRIO de 14 s entre uma exibição e a próxima. É ele que dá a
-           GARANTIA, não a sorte da simulação: acesa no máximo HINT_ON a cada
-           HINT_ON+HINT_OFF, o prompt não passa de 4/18 = 22,2% do tempo em NENHUM cenário
-           possível — abaixo do teto de 25% da UI2 por construção. Sem isso o número ainda
-           dependia do mapa: com o rack de 25 armas e o respawn de pickup de 8 s
-           (PICKUP_RESPAWN), a arma selecionada troca sozinha e cada troca reacendia a
-           tarja; medido com só (a)+(b), piscina_treta/CTF parado no spawn ainda dava 37,6% e
-           ferro_velho andando dava 31,3%.
-           Os relógios correm MESMO FORA DE ALCANCE, então voltar pra arma 14 s depois
-           mostra o prompt de novo — o que se perde é a repetição em rajada, não o aviso. */
-    const HINT_ON = 4, HINT_OFF = 14;
-    if (this.el.pickupHint) {
-      const sel2 = this.nearPickup;
-      const w = sel2 ? sel2.pk.weapon : null;
-      let util = !!sel2 && this.state === 'live' && !this.espectando();   // quem assiste não tem corpo pra pegar nada (BUG-117)
-      if (util && w === p.weapon) {
-        const a = p.ammo[w], W = WEAPONS[w];
-        util = !(a && W && a.mag >= W.mag && a.res >= W.reserve);   // (a) mesma arma + munição cheia = nada a ganhar
-      }
-      if (!util) this._pkHintW = null;   // saiu do alcance: voltar conta como informação nova
-      else if (this._pkHintW !== w && this.time >= (this._pkHintLivre || 0)) {          // (c)
-        this._pkHintW = w;
-        this._pkHintAte = this.time + HINT_ON;                                          // (b)
-        this._pkHintLivre = this.time + HINT_ON + HINT_OFF;
-      }
-      if (util && this._pkHintW === w && this.time < (this._pkHintAte || 0)) {
-        // com várias armas ao alcance, o HUD ensina o gesto em vez de deixar o jogador adivinhar.
-        // No mobile não existe tecla E — o gesto é o botão PEGAR (abaixo), então o texto tira o "[E]".
-        const pre = this.mobile ? 'PEGAR ' : '[E] PEGAR ';
-        this.el.pickupHint.textContent = pre + WEAPONS[w].short + (inReach > 1 ? ' · mire pra escolher' : '');
-        this.el.pickupHint.classList.remove('hidden');
-      } else this.el.pickupHint.classList.add('hidden');
-      // BOTÃO PEGAR (toque): visível SEMPRE que há arma útil no alcance (não segue o timer do
-      // texto, que some após lido — a ação precisa ficar acessível enquanto o jogador mira nela).
-      this.hud.toque.mostraPegar(util ? WEAPONS[w].short : '');
-    }
+    this._armaAoAlcance(inReach);
     for (const pk of list) {
-      // respawn a taken weapon
-      if (pk.mesh && !pk.mesh.visible && this.time >= pk.readyAt) pk.mesh.visible = true;
       if (this.time < pk.readyAt) continue;        // still taken
+      this._armaDisponivel(pk);
       // bot grab (andando por cima) — slot humano e corpo remoto não: o servidor decide (`pick`)
       for (const b of this.bots) {
         if (!this._botPegaArma(b)) continue;
@@ -5782,75 +4704,30 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
         this._switchWeapon(w, { pickup: true });
         // dropa a arma antiga no chão (estilo CS) — MAS não no rack: o rack é armário, você
         // só troca de arma lá sem largar a anterior (senão o spawn vira um monte de armas).
-        if (oldW && oldW !== w && oldW !== 'knife' && pk.mesh && !pk.rack && !this.online) this._dropWeapon(pk.mesh.position.x, pk.mesh.position.z, oldW, false);   // online o servidor manda o `drop`
+        if (oldW && oldW !== w && oldW !== 'knife' && !pk.rack && !this.online) this._dropWeapon(pk.x, pk.z, oldW, false);   // online o servidor manda o `drop`
       }
     } else {
       who.weapon = w === 'knife' ? 'awp' : w;      // bot grabs it
     }
     // Rack (armário do spawn) é PERSISTENTE: fica visível e nunca some (bug: antes o rack
     // esvaziava porque a arma pega era removida de vez). Só pickups não-rack somem+respawnam.
-    if (pk.mesh && !pk.rack) pk.mesh.visible = false;
-    if (!pk.rack) pk.readyAt = this.time + PICKUP_RESPAWN;
+    if (!pk.rack) { this._armaPega(pk); pk.readyAt = this.time + PICKUP_RESPAWN; }
     return true;
   }
-  /* ASSENTA a arma no chão LOCAL — o único jeito que funciona pros 26 GLBs.
-     DEFEITO QUE ISTO CONSERTA (game.js:4208 antigo): `mesh.position.set(x, y, z)` usava y
-     ABSOLUTO de mundo. Em mapa plano coincide com o chão; em piscina_treta o fundo da piscina
-     vale −1,5 m (map_piscina.js:267) e as duas contas divergem 1,6 m — e na praca_old, cujo
-     chão vale 1,4 m, a arma nascia 1,3 m ENTERRADA (medido: vão −1,312).
-     E "chão local + constante" também não serve: a arma é deitada de lado (roll π/2) e a
-     meia-espessura muda de GLB pra GLB — 0,088 m no fallback procedural, outro valor em cada
-     arma real. Então não se chuta altura: MEDE-SE a bbox do mesh já posicionado E rotacionado
-     e desloca-se y até a BASE encostar no chão. `folga` é o milímetro de ar que evita
-     z-fighting com o piso. Chamado por _dropWeapon e pelo swap de pickup do mapa
-     (game.js:498), pra não existirem duas contas de altura no projeto. */
-  _assentarNoChao(mesh, x, z, folga = 0.01) {
-    const chao = this.world && this.world.groundHeightAt ? this.world.groundHeightAt(x, z) : 0;
-    mesh.position.set(x, chao + folga, z);
-    mesh.updateWorldMatrix(true, true);
-    const b = new THREE.Box3().setFromObject(mesh);
-    // bbox degenerada (grupo sem geometria) → fica na altura nominal em vez de virar NaN
-    if (isFinite(b.min.y)) mesh.position.y += (chao + folga) - b.min.y;
-    mesh.updateWorldMatrix(true, true);
-    return mesh.position.y;
-  }
-  refreshPickupModels() {
-    const replace = (pk, mapPickup) => {
-      if (!pk.mesh) return;
-      if (pk.mesh.userData.weaponSource && pk.mesh.userData.weaponRequested === pk.mesh.userData.weaponSource) return;
-      const rw = weaponModel(pk.weapon);
-      if (!rw) return;
-      rw.rotation.set(0, pk.mesh.rotation.y, mapPickup ? 0.12 : pk.mesh.rotation.z);
-      rw.visible = pk.mesh.visible;
-      rw.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-      pk.mesh.removeFromParent();
-      this.scene.add(rw);
-      pk.mesh = rw;
-      this._assentarNoChao(rw, pk.x, pk.z, pk.folga ?? 0.01);
-    };
-    for (const pk of this.world.pickups || []) replace(pk, true);
-    for (const pk of this.drops || []) replace(pk, false);
-    const pendentes = [...(this.world.pickups || []), ...(this.drops || [])]
-      .some((pk) => pk.mesh?.userData.weaponProceduralFallback);
-    if (!pendentes && this._pickupFallbackTpl) {
-      this._pickupFallbackTpl.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-      this._pickupFallbackTpl = null;
-    }
-  }
+  // O que se vê das armas do chão está em itens-no-chao.js; aqui só mudam de lugar e de dono.
+  refreshPickupModels() {}
+  _armasDoMapaPostas() {}
+  _armaCaiu() {}
+  _armaPega() {}
+  _armaDisponivel() {}
+  _armaSumiu() {}
+  _armaAoAlcance() {}
+  _chaoVaiEsvaziar() {}
+  _chaoDescartado() {}
   // CS: morto larga a arma no chão
   _dropWeapon(x, z, weapon, rack = false, folga = 0.01, expiraEm = 0) {
-    const loaded = weaponModel(weapon);
-    const mesh = loaded || (this._pickupFallbackTpl ||= buildRifle()).clone(true);
-    if (!loaded) mesh.userData.weaponProceduralFallback = true;
-    // lay it FLAT on its side (roll 90° about the barrel) so it rests on the ground
-    // instead of standing on its belly. Rack drops (spawn weapon rows) get an aligned
-    // yaw so they read as a tidy line; death drops/scatter get a random yaw.
-    // ROTAÇÃO ANTES do assentamento: quem decide a altura é a bbox girada, não a de repouso.
-    mesh.rotation.set(0, rack ? (Math.random() - 0.5) * 0.18 : Math.random() * Math.PI * 2, Math.PI / 2);
-    this._assentarNoChao(mesh, x, z, folga);
-    mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    this.scene.add(mesh);
-    const drop = { x, z, weapon, readyAt: 0, mesh, rack, folga, expiraEm };
+    const drop = { x, z, weapon, readyAt: 0, mesh: null, rack, folga, expiraEm };
+    this._armaCaiu(drop);
     this.drops.push(drop);
     // só quem tem prazo entra na fila do teto: rack de spawn e troca de arma nunca são despejados
     if (expiraEm) {
@@ -5865,7 +4742,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   _sumirDrop(i) {
     const d = this.drops[i];
     if (!d) return;
-    d.mesh?.removeFromParent();
+    this._armaSumiu(d);
     this.drops.splice(i, 1);
     // `nearPickup` guarda ÍNDICE, e ele desliza quando a lista encolhe: sem isto o E entre
     // dois quadros entregava a arma vencida e removia o drop que herdou o índice.
@@ -6003,29 +4880,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
      gênero); o de INIMIGO é testado em profundidade — some atrás da parede, então NÃO é
      wallhack: ele só responde "quem é esse que eu estou vendo?".
      Kill-switch: ?teammark=0. */
-  _teamMarkTex(kind) {
-    this._tmTex = this._tmTex || {};
-    if (this._tmTex[kind]) return this._tmTex[kind];
-    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
-    g.lineCap = 'round';
-    if (kind === 'haloAlly' || kind === 'haloEnemy') {
-      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 17;
-      if (kind === 'haloEnemy') g.setLineDash([16, 13]);
-      g.beginPath(); g.arc(S / 2, S / 2, 48, 0, Math.PI * 2); g.stroke();   // contorno escuro: lê em piso claro
-      g.strokeStyle = '#fff'; g.lineWidth = 10;
-      g.beginPath(); g.arc(S / 2, S / 2, 48, 0, Math.PI * 2); g.stroke();
-    } else {
-      // chevron apontando PRA BAIXO (aponta o dono do marcador), com contorno escuro
-      const tri = (sc) => { g.beginPath(); g.moveTo(64 - 40 * sc, 30); g.lineTo(64 + 40 * sc, 30); g.lineTo(64, 96); g.closePath(); };
-      g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = 13; g.lineJoin = 'round'; tri(1); g.stroke();
-      if (kind === 'chevAlly') { g.fillStyle = '#fff'; tri(1); g.fill(); }
-      else { g.strokeStyle = '#fff'; g.lineWidth = 11; tri(1); g.stroke(); }   // inimigo = vazado
-    }
-    const t = this._texLocal(new THREE.CanvasTexture(c));
-    t.colorSpace = THREE.SRGBColorSpace;
-    return (this._tmTex[kind] = t);
-  }
   _makeTeamMark(bot) {
     if (QS.get('teammark') === '0') return;
     const ally = bot.team === this.player.team;
@@ -6186,18 +5040,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   }
 
   /* ================= HUD ================= */
-  _banner(title, sub) {
-    const b = this.el.banner;
-    this.el.bannerTitle.textContent = title;
-    this.el.bannerSub.textContent = sub;
-    b.classList.remove('hidden', 'show');
-    void b.offsetWidth;   // reinicia a animação de entrada (slide/scale + letter-spacing settle)
-    b.classList.add('show');
-    clearTimeout(this._bannerT);
-    this._bannerT = setTimeout(() => b.classList.remove('show'), 2600);
-    clearTimeout(this._bannerT2);
-    this._bannerT2 = setTimeout(() => b.classList.add('hidden'), 3000);   // espera o fade-out
-  }
   /* game.js:5941 — O RESULTADO DA RODADA É O TÍTULO DO PLACAR, NÃO UM BANNER SOLTO.
      Defeito do print do dono: "TIME B LEVARAM O ROUND" atravessando o painel do
      placar. Causa exata: `_endRound` acendia o #round-banner (top:30%, título de 52 px,
@@ -6341,7 +5183,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // hint de pointer lock: visível só quando o jogo está ativo mas sem lock
     if (this.el.lockHint)
       this.el.lockHint.classList.toggle('hidden',
-        this.testMode || this.mobile || this.paused || !!document.pointerLockElement || this.espectando() ||
+        this.testMode || this.mobile || this.paused || this._ponteiroPreso() || this.espectando() ||
         (this.state !== 'live' && this.state !== 'countdown'));
     this._rafFrames = (this._rafFrames || 0) + 1;   // fps REAL de render (lido pelo overlay de rede)
     this._lente?.desenha(this.renderer, this.scene, this.camera, this.vmCamera, this._zoomFov(this.player.weapon));
@@ -6368,10 +5210,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   dispose() {
     this._fxTiroPendente = null;
     this._disposed = true;
-    clearTimeout(this._bannerT); clearTimeout(this._bannerT2);
-    this._bannerT = this._bannerT2 = null;
-    this._limparCegueira(); this._lente?.dispose();
-    this._flashBranco?.remove(); this._flashRetida?.remove();
+    this._telasDescartadas(); this._lente?.dispose();
     this._releaseInput();
     clearInterval(this._vmPrecisionQaTimer); this._vmPrecisionQaTimer = null;
     document.getElementById('vm-precision-qa')?.remove();
@@ -6385,16 +5224,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this.objective = null;
     try { this.sfx.stopRound(); } catch {}   // vinheta não sobrevive ao fim da partida   // lazy-load de VM em voo (_ensureStaticVm) aborta no then
     if (this._envRT) { this._envRT.dispose(); this._envRT = null; this._vmEnv = null; this.scene.environment = null; if (this.vmScene) this.vmScene.environment = null; }   // libera o env map (IBL)
-    document.removeEventListener('keydown', this._kd);
-    document.removeEventListener('keyup', this._ku);
-    document.removeEventListener('mousedown', this._md);
-    document.removeEventListener('mouseup', this._mu);
-    document.removeEventListener('mousemove', this._mm);
-    document.removeEventListener('wheel', this._wh);
-    document.removeEventListener('contextmenu', this._cc);
-    document.removeEventListener('pointerlockchange', this._plc);
-    window.removeEventListener('blur', this._blur);
-    document.removeEventListener('visibilitychange', this._hiddenInput);
+    this._soltaPagina();
     this.hud.toque.desmonta();   // overlay de toque some com a partida
     this._compra?.descartar();
     this._soltaAtalhos();   // fora da partida os atalhos do navegador voltam a ser do navegador
@@ -6417,12 +5247,12 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this.el.lockHint.classList.add('hidden');
     this.el.scoreboard.classList.add('hidden');
     this.el.vignette.style.opacity = 0;
-    if (this._dolly) { this._dolly.renderer.dispose(); this._dolly.canvas.remove(); this._dolly = null; }
+    this._dollyDescartado();
     this.world.ambience?.dispose();
     this.soundscape?.dispose(); this.soundscape = null;
     this.vm?.authored?.dispose();
     this.vm?.melee?.dispose();
-    this._pickupFallbackTpl?.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    this._chaoDescartado();
     this.renderer.liberaPosDaCena?.(this.scene);
     /* VRAM: descarta só texturas locais desta partida; texturas compartilhadas do
        bundle e dos mapas permanecem vivas para o próximo Game. */

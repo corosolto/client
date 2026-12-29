@@ -241,8 +241,8 @@ test('beacon: resumoBeacon é plano, com teto, e a sessão anterior vira migalha
   } finally { mock.timers.reset(); }
 });
 
-test('beacon: o payload de /api/perf do main.js leva o resumo do ops.js', () => {
-  const src = readFileSync(fileURLToPath(new URL('../../../public/js/main.js', import.meta.url)), 'utf8');
+test('beacon: o payload de /api/perf da página leva o resumo do ops.js', () => {
+  const src = readFileSync(fileURLToPath(new URL('../../../public/js/host-medicao.js', import.meta.url)), 'utf8');
   const perf = src.slice(src.indexOf('function _perfFinish'), src.indexOf("sendJsonKeepalive('/api/perf'"));
   assert.match(perf, /ops: .*__csbOps\?\.resumoBeacon/, '_perfFinish não inclui window.__csbOps.resumoBeacon() no payload');
 });

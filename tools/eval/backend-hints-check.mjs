@@ -46,7 +46,7 @@ if (!PADROES.length) {
   process.exit(1);
 }
 
-const SUPERFICIES = ['public/js', 'src/pages', 'CHANGELOG.md'];
+const SUPERFICIES = ['public/js', 'public/jogo', 'src/pages', 'CHANGELOG.md'];
 if (existsSync('public/llms.txt')) SUPERFICIES.push('public/llms.txt');
 const DÍVIDA = [
   // docs/ buildada em /docs: decisão editorial pendente (ver cabeçalho).
@@ -60,7 +60,7 @@ const anda = (p) => {
   else arquivos.push(p);
 };
 for (const s of SUPERFICIES) anda(s);
-const servidos = arquivos.filter((f) => /\.(js|mjs|txt|astro|md)$/.test(f));
+const servidos = arquivos.filter((f) => /\.(js|mjs|txt|astro|md|html)$/.test(f));
 
 /* .astro: o frontmatter (--- ... ---) roda no SERVIDOR — import de supabaseAdmin
    ali não chega ao browser. Medir o arquivo inteiro dava falso positivo em

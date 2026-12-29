@@ -194,7 +194,7 @@ put('PAUSA4', 'clique no BOTÃO (armado) não retoma — o menu de pausa continu
     const porClique = /\.onclick\s*=|addEventListener\(\s*['"]click['"]|addEventListener\(\s*['"]keydown['"]|needsConfirm\(/.test(ctx);
     const porHistoricoSeguro = !chamada && /show\(\s*['"]main-menu['"]\s*\)/.test(L)
       && /restoreHubRoute = \(\) =>/.test(linhas.slice(Math.max(0, i - 20), i).join('\n'))
-      && /settingsReturn === 'main-menu'/.test(ctx)
+      && /ajustesVoltamAoMenu\(\)/.test(ctx)
       && /\(!game \|\| !\['live', 'roundEnd', 'countdown'\]\.includes\(game\.state\)\)/.test(ctx);
     const porConfirmacao = !chamada && i > charConfirmIni && i < charConfirmFim
       && /else if \(HUB_ENABLED\)/.test(linhas.slice(Math.max(charConfirmIni, i - 8), i).join('\n'));
@@ -204,7 +204,9 @@ put('PAUSA4', 'clique no BOTÃO (armado) não retoma — o menu de pausa continu
     const saidaCenario = L.trim() === "addEventListener('popstate', () => { if (cenario) quitToMenu(); else restoreHubRoute(); });"
       || L.trim() === "addEventListener('popstate', () => { if (cenario) quitToMenu(); });"
       || (L.trim() === 'if (cenario && app.game?.cenario) { quitToMenu(); return; }'
-        && /^(export )?async function (abrirMultiplayer|mpEntrar)\(/.test(linhas[i - 1]));
+        && /^(export )?async function (abrirMultiplayer|mpEntrar)\(/.test(linhas[i - 1]))
+      || (L.trim() === "if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { if (online) quitToMenu(); else repetirCenario(); return; }"
+        && /^async function startGame\(/.test(linhas[i - 2]));
     if (!porClique && !porHistoricoSeguro && !porConfirmacao && !porBoot && !saidaCenario) suspeitas.push(`${i + 1}: ${L.trim().slice(0, 90)}`);
   }
   const reais = suspeitas.filter((s) => !/isMobile/.test(s));

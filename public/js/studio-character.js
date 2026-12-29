@@ -110,7 +110,7 @@ function verifyManifest(manifest, pin) {
   own('model', manifest.model, /\.glb$/);
   if (!isObject(manifest.animations)) fail('studio_state_missing', 'animations ausente');
   for (const state of STUDIO_CHARACTER_STATES) {
-    if (!Object.hasOwn(manifest.animations, state)) fail('studio_state_missing', state);
+    if (!Object.prototype.hasOwnProperty.call(manifest.animations, state)) fail('studio_state_missing', state);
   }
   for (const state of Object.keys(manifest.animations)) {
     if (state === 'extra') continue;

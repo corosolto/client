@@ -14,8 +14,7 @@ const sides=required(characters,/export const ladosDe = .*?;\nexport const podeN
 const boot=required(main,/const routeChar = .*?const initialSide = .*?;/s,'boot');
 const tela=required(main,/const TELA = [^\n]*;\n(?:\/\/[^\n]*\n)*const ROTA_OPCOES = [^\n]*;/,'chaves de tela');
 let navigate=required(main,/function hubNavigate\(changes, replace = false\) \{.*?\n\}/s,'navegação');
-let equip=required(main,/initTretaStore\(\{skipPrompt:.*?onEquipped:skin=>\{.*?\}\}\)\)?;/s,'callback');
-equip=equip.replace(/\)\);$/,');');
+let equip=required(main,/host\.loja\.iniciar\(\{.*?\n  \}\);/s,'callback');
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 const mutations=[['sem-url','personagem da URL diverge'],['push-history','equip criou entrada de histórico'],['perde-query','contexto da URL alterado']];
 if(process.argv.includes('--mutations')){
@@ -27,8 +26,8 @@ if(process.argv.includes('--mutations')){
 }
 if(mutation){
  const before=equip+navigate;
- if(mutation==='sem-url')equip=equip.replace(/hubNavigate\(\{personagem:currentChar\},true\);/,'');
- else if(mutation==='push-history')equip=equip.replace('hubNavigate({personagem:currentChar},true);','hubNavigate({personagem:currentChar},false);');
+ if(mutation==='sem-url')equip=equip.replace(/if \(!cenario\) hubNavigate\(\{ personagem: currentChar \}, true\);/,'');
+ else if(mutation==='push-history')equip=equip.replace('hubNavigate({ personagem: currentChar }, true);','hubNavigate({ personagem: currentChar }, false);');
  else if(mutation==='perde-query')navigate=navigate.replace('urlDoEstado(estado, location.href, ROTA_OPCOES)','urlDoEstado(estado, location.origin, ROTA_OPCOES)');
  else throw new Error('Mutante desconhecido');
  assert(before!==equip+navigate,'MUTANTE NÃO APLICOU');
@@ -43,7 +42,7 @@ function exercise(skin,side,legacy=false){
  let callback,sync=0;
  const context=vm.createContext({...ROTAS,window:{},URL,URLSearchParams,location,history,HUB_ENABLED:!legacy,inspectionScreen:null,testMode:false,params:new URLSearchParams(location.search),
   localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
-  initTretaStore:options=>{callback=options.onEquipped;},syncHomeCharacter:()=>{sync++;}});
+  cenario:null,semConvite:true,refreshMenuEquipment(){},host:{loja:{iniciar:options=>{callback=options.aoEquipar;}}},syncHomeCharacter:()=>{sync++;}});
  vm.runInContext(roster+'\n'+sides+'\n'+boot+'\nlet currentChar=initialChar.id,currentTeam=initialSide,currentFaction=initialSide;\n'+tela+'\n'+navigate+'\n'+equip,context);
  assert.equal(typeof callback,'function','callback real não instalado');
  assert.equal(vm.runInContext('currentTeam',context),side,'precondição não iniciou no lado pedido');

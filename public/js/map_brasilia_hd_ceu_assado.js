@@ -32,7 +32,7 @@ const POEIRA = `float ceuAqui = ceuEm(vNoCeu + vec3(0.0, 0.5, 0.0)).a, pega = te
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.52, 0.43, 0.33), 0.65 * junta);`;
 
 function comCeuAssado(m, volume, piso) {
-  const antes = m.onBeforeCompile, chave = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : m.name;
+  const antes = m.onBeforeCompile, chave = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : m.name;
   m.onBeforeCompile = (s, r) => {
     /* À noite o material da fachada chama o da pedra, que já vem com a luz assada. WebGL1 não lê textura 3D: a praça fica sem a sombra do céu. */
     antes.call(m, s, r); if (s.uniforms.uCeuAssado || r?.capabilities.isWebGL2 === false) return;
