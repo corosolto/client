@@ -1,0 +1,63 @@
+name: smoke-cf
+
+# Quem chama é o cf-preview-deploy, depois de publicar, na branch do PR: o check cai no SHA testado.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Prévia publicada (https://….workers.dev); vazia = a publicação falhou'
+        required: false
+        type: string
+      sha:
+        description: 'Commit da prévia; vazio na chamada manual'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-cf-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
+jobs:
+  smoke-cf:
+    # Push novo entre a chamada e o início: a prévia é do commit anterior.
+    if: inputs.sha == '' || inputs.sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE_URL: ${{ inputs.url }}
+    steps:
+      - name: Confirma a prévia
+        run: |
+          set -euo pipefail
+          case "$BASE_URL" in
+            '') echo "::error::a prévia do Cloudflare não foi publicada; veja o run do cf-preview-deploy"; exit 1 ;;
+            https://*.workers.dev) ;;
+            *) echo "::error::url deve ser https://….workers.dev, sem caminho"; exit 1 ;;
+          esac
+          curl --fail --silent --show-error --location --max-time 20 --retry 5 --retry-all-errors --output /dev/null "$BASE_URL/"
+          echo "Prévia no ar: \`$BASE_URL\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+      - name: Run smoke web no Cloudflare
+        run: npx playwright test --config=playwright.smoke.config.mjs tests/smoke/web-smoke.spec.js tests/smoke/web-assets.spec.js tests/smoke/chat-sala.spec.js --reporter=list --trace=on --output=test-results
+      - name: Upload smoke Cloudflare
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: smoke-cf-artifacts
+          path: test-results
+          if-no-files-found: ignore

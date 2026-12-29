@@ -12,9 +12,6 @@ import { GATILHOS, casa, lerLista, pacoteRelevante } from './gatilho.mjs';
 /* Rodam sempre que o gatilho acorda: provam que o jogo abre, com qualquer arquivo quebrado. */
 export const SEMPRE = { portao: ['decide', 'portao', 'portao-core'], smoke: ['decide', 'smoke'] };
 
-/* Só o preview publicado difere do servidor de desenvolvimento nestes arquivos. */
-const SO_NO_PREVIEW = /^(?:src\/|tests\/smoke\/|tools\/cf\/|scripts\/|public\/sw\.js$|[^/]+$)/;
-
 /* Arquivo do jogo -> jobs que abrem o jogo mas não medem o que ele faz. O job que cita o arquivo roda assim mesmo, e
    a regra só vale se quem importa o arquivo não percebe a mudança: ver `mesmaSuperficie`. */
 export const NAO_MEDEM = [
@@ -167,7 +164,6 @@ export function selecionarJobs({ alvo, arquivos, selecao, pacoteMuda = () => tru
   if (!relevantes.length) return { fora: [], porArquivo: [] };
   const porArquivo = relevantes.map((a) => ({ arquivo: a, ...selecao.pulam(a, regraVale) }));
   const fora = [...selecao.jobs.keys()].filter((j) => porArquivo.every((r) => r.jobs.includes(j)));
-  if (alvo === 'smoke' && selecao.jobs.has('smoke-cf') && !fora.includes('smoke-cf') && !relevantes.some((a) => SO_NO_PREVIEW.test(a))) fora.push('smoke-cf');
   return { fora, porArquivo };
 }
 

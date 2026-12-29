@@ -30,7 +30,6 @@ const MUTANTES = {
   'ferramenta-solta-pula': ['JN1', MODULO, 'semUso.length < todos.length ?', 'true ?'],
   'um-arquivo-decide': ['JN1', MODULO, 'porArquivo.every((r)', 'porArquivo.some((r)'],
   'lote-esquecido': ['JN1', MODULO, ".replace(/node tools\\/eval\\/lote-navegador\\.mjs/g, () => ", ".replace(/(?!)/g, () => "],
-  'preview-pula-sempre': ['JN1', MODULO, '!relevantes.some((a) => SO_NO_PREVIEW.test(a))', 'true'],
   'pagina-vale-o-jogo': ['JN1', MODULO, 'if (!paginas.length ||', 'if (true ||'],
   'regra-morta': ['JN2', MODULO, "jobs: ['portao-praca', 'portao-render', 'sertao']", "jobs: ['portao-praca', 'portao-rende', 'sertao']"],
   'citacao-perde': ['JN3', MODULO, '&& !/ cita |é dele/.test(cita(j, arquivo))', ''],
@@ -108,8 +107,8 @@ try {
     ['portao', ['docs/x.md', 'public/js/map_brasilia_hd.js'], ['portao-armas'], ['portao-praca']],
     ...['public/js/modulo-novo.js', 'public/vendor/three.module.js', 'public/style.css', 'src/pages/index.astro', 'tools/eval/serve.mjs', 'tools/ops/novo.mjs', 'scripts/ci/gatilho.mjs', PORTAO, 'package.json', 'package-lock.json']
       .map((a) => ['portao', ['public/js/map_brasilia_hd.js', a], [], 'todos']),
-    ['smoke', ['public/js/game.js'], ['smoke-cf'], ['chat-desktop']],
-    ['smoke', ['public/js/map_brasilia_hd.js'], ['smoke-cf', 'chat-desktop'], []],
+    ['smoke', ['public/js/game.js'], [], ['chat-desktop']],
+    ['smoke', ['public/js/map_brasilia_hd.js'], ['chat-desktop'], []],
     ['smoke', ['src/pages/index.astro'], [], 'todos'],
   ]) {
     const f = fora(alvo, arquivos), presos = rodam === 'todos' ? todos[alvo] : rodam;

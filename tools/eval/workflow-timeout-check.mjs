@@ -45,7 +45,7 @@ const TETO_ISENTO = { 'portao-browser.yml:portao': 45, 'ui-regression.yml:classi
 /* O soundscape foi isolado justamente para ter fila curta: 10 min é contrato, não teto genérico. */
 const TETO_EXATO = { 'ci.yml:soundscape': 10 };
 
-const COM_TETO_NO_CHECKOUT = ['ci.yml', 'portao-browser.yml', 'smoke-web.yml', 'ui-regression.yml'];
+const COM_TETO_NO_CHECKOUT = ['ci.yml', 'portao-browser.yml', 'smoke-cf.yml', 'smoke-web.yml', 'ui-regression.yml'];
 const TETO_CHECKOUT = 5, TETO_CHECKOUT_COM_HISTORICO = 10;
 
 /* Parser de indentação, não de YAML: a régua roda no `check:deploy`, que é node
