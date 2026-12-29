@@ -47,6 +47,11 @@ const base = `http://127.0.0.1:${servidor.address().port}`;
 
 const falhas = [];
 const cobra = (id, ok, msg) => { if (!ok) falhas.push(id); console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} ${msg}`); };
+/* Quanto a abertura levou, e por que parou: sem isso, máquina ocupada e jogo quebrado dão a mesma mensagem. */
+const abre = async (p, prazo, t = Date.now()) => {
+  const erro = await p.waitForFunction(() => window.__CS_MAIN_READY__ === true, null, { timeout: prazo }).then(() => null, (e) => e.message.split('\n')[0]);
+  return { ok: !erro, texto: `${!erro} em ${((Date.now() - t) / 1000).toFixed(1)} s${erro ? ` (${erro})` : ''}` };
+};
 let navegador;
 try {
   navegador = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined,
@@ -75,12 +80,13 @@ try {
     await p.goto(`${base}/jogo/`, { waitUntil: 'domcontentloaded' });
     const avisou = await p.locator('#nao-abriu').waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
     if (FOTO) { mkdirSync(FOTO, { recursive: true }); await p.screenshot({ path: join(FOTO, `aviso-${alvo.split('/').pop()}.png`) }); }
-    let voltou = false;
+    let volta = { ok: false, texto: 'false, sem aviso para clicar' };
     if (avisou) {
+      const t = Date.now();   // o clique às vezes já espera a página nova
       await p.locator('#nao-abriu a').click();
-      voltou = await p.waitForFunction(() => window.__CS_MAIN_READY__ === true, null, { timeout: 60_000 }).then(() => true, () => false);
+      volta = await abre(p, 60_000, t);
     }
-    cobra('JB5', avisou && voltou && await p.locator('#nao-abriu').isHidden(), `${nome}: aviso ${avisou}, "tentar de novo" abriu ${voltou}`);
+    cobra('JB5', avisou && volta.ok && await p.locator('#nao-abriu').isHidden(), `${nome}: aviso ${avisou}, "tentar de novo" abriu ${volta.texto}`);
     await p.close();
   }
   if (MUT === 'sem-aviso') throw new Error('mutante só mede o aviso');
@@ -90,9 +96,9 @@ try {
   const foto = async (nome) => { if (FOTO) { mkdirSync(FOTO, { recursive: true }); await pagina.screenshot({ path: join(FOTO, `${nome}.png`) }); } };
 
   await pagina.goto(`${base}/jogo/`, { waitUntil: 'domcontentloaded' });
-  const abriu = await pagina.waitForFunction(() => window.__CS_MAIN_READY__ === true, null, { timeout: MUT ? 20_000 : 60_000 }).then(() => true, () => false);
+  const { ok: abriu, texto: abertura } = await abre(pagina, MUT ? 20_000 : 60_000);
   const sobrou = await pagina.locator('template[data-tela]').count();
-  cobra('JB1', abriu && sobrou === 0, `menu aberto: ${abriu}; telas sem lugar: ${sobrou}${erros.length ? `; ${erros[0]}` : ''}`);
+  cobra('JB1', abriu && sobrou === 0, `menu aberto: ${abertura}; telas sem lugar: ${sobrou}${erros.length ? `; ${erros[0]}` : ''}`);
   if (abriu) {
     await pagina.waitForFunction(() => !document.getElementById('splash-enter').classList.contains('hidden'), null, { timeout: 40_000 });
     await foto('entrada');
