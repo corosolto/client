@@ -35,7 +35,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /* Marcado e legítimo: precisa de motivo, e LP3 confere que o jogo ainda o importa. */
 export const PRODUTO = {
   'public/js/vmlab.js': 'tabela de poses do modo ?vmlab=1, importada por game.js; só dados, coberta por eval:vmlabhud',
-  'public/js/passe-debug.js': 'predicado de QA lido por main.js; só lê location, não escreve estado; coberto por eval:passe-debug',
+  'public/js/passe-debug.js': 'predicado de QA lido por host-loja.js; só lê location, não escreve estado; coberto por eval:passe-debug',
 };
 
 /* Substring, como o pedido (*lab*, *debug*, *cheat*, *dev*); `label` e `device` não são marca.
@@ -329,10 +329,10 @@ const MUTANTES = {
     f.set('public/js/captura.js', 'export function liga(g) { g.player.hp = 1e9; }\n');
     f.set('public/js/captura_ui.js', "import { liga } from './captura.js';\nexport const abre = liga;\n");
   }],
-  'allowlist-comentada': ['LP3', (f) => f.set('public/js/main.js',
-    f.get('public/js/main.js').replace(/^import .*passe-debug\.js.*$/m, '// import removido: passe-debug.js'))],
+  'allowlist-comentada': ['LP3', (f) => f.set('public/js/host-loja.js',
+    f.get('public/js/host-loja.js').replace(/^import .*passe-debug\.js.*$/m, '// import removido: passe-debug.js'))],
   'allowlist-orfa': ['LP3',
-    (f) => f.set('public/js/main.js', f.get('public/js/main.js').replaceAll('passe-debug.js', 'passe-qa.js')),
+    (f) => f.set('public/js/host-loja.js', f.get('public/js/host-loja.js').replaceAll('passe-debug.js', 'passe-qa.js')),
     (f) => f.delete('public/js/passe-debug.js'),
     (f, produto) => { produto['public/js/passe-debug.js'] = '  '; },
     (f, produto) => { produto['public/js/main.js'] = 'Teste de entrada sem marca de laboratório'; },

@@ -21,12 +21,10 @@
    USO: npm run eval:fxFlash
         node tools/eval/fx-flash-check.mjs --mutante=sem-seletor
    ═══════════════════════════════════════════════════════════════════════════════════ */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
 import { bootGame, initTextures } from './harness.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (MUT && !['sem-seletor'].includes(MUT)) {
   console.error(`mutante desconhecido: ${MUT}`); process.exit(2);
@@ -64,8 +62,8 @@ for (const [opcao, f] of Object.entries(FATORES)) {
 }
 
 /* 6 · o seletor existe na aba VÍDEO e o binder salva + aplica ao vivo */
-let astro = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
-let main = readFileSync(join(ROOT, 'public/js/main.js'), 'utf8');
+let astro = paginaDoJogo();
+let main = codigoDaPagina();
 if (MUT === 'sem-seletor') astro = astro.replace(/<label class="set-row" data-section="video">CLARÃO DOS TIROS[\s\S]*?<\/label>\n/, '');
 const painel = astro.slice(astro.indexOf('settings-panel'));
 cobra(/id="set-fxflash"/.test(painel), 'FXF4 · CONFIGURAÇÕES tem o seletor #set-fxflash');

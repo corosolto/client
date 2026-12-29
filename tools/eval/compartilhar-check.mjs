@@ -11,6 +11,7 @@
    uso: node tools/eval/compartilhar-check.mjs [--mutante=cancelar|origem|ponto] */
 import { readFileSync } from 'node:fs';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const mutar = (texto, de, para) => {
@@ -78,16 +79,16 @@ const item = (id, erros, msg) => { if (erros.length) falhas.push(`${id} ${msg}: 
 // CP3
 {
   const erros = [];
-  let hub = readFileSync('src/pages/index.astro', 'utf8');
+  let hub = paginaDoJogo();
   if (MUT === 'ponto') hub = mutar(hub, '<button id="btn-share-match"', '<button id="btn-share-match-sumiu"');
   const main = codigoDaPagina();
   const loja = readFileSync('public/js/treta-store.js', 'utf8') + readFileSync('src/components/TretaDialogs.astro', 'utf8');
   const comunidade = readFileSync('public/js/community.js', 'utf8');
   const clas = readFileSync('public/js/clans.js', 'utf8');
   const pontos = [
-    ['fim de partida', hub, /<button id="btn-share-match"/, main, /ligarCompartilhar\(\$\('btn-share-match'\)[^\n]*linkCompartilhavel\(/],
-    ['sala', hub, /<button id="mp-modal-compartilhar"/, main, /ligarCompartilhar\(mpEl\('mp-modal-compartilhar'\)[^\n]*linkDeConvite\(sala\.convite\)/],
-    ['ranking', hub, /<button id="hub-rank-share"/, main, /ligarCompartilhar\(\$\('hub-rank-share'\)[^\n]*linkCompartilhavel\('\/comunidade\/ranking', 'ranking'\)/],
+    ['fim de partida', hub, /<button id="btn-share-match"/, main, /host\.social\.compartilharPartida\(\$\('btn-share-match'\)[\s\S]*compartilharPartida\(botao, partida\) \{\s*ligarCompartilhar\(botao,[\s\S]{0,260}linkCompartilhavel\(`\/\?map=/],
+    ['sala', hub, /<button id="mp-modal-compartilhar"/, main, /host\.social\.compartilharSala\(mpEl\('mp-modal-compartilhar'\)[^\n]*linkDeConvite\(sala\.convite\)[\s\S]*compartilharSala\(botao, \{ convite, url \}\) \{\s*ligarCompartilhar\(botao,[^\n]*\burl \}/],
+    ['ranking', hub, /<button id="hub-rank-share"/, main, /host\.social\.compartilharRanking\(\$\('hub-rank-share'\)\)[\s\S]*compartilharRanking\(botao\) \{\s*ligarCompartilhar\(botao,[^\n]*linkCompartilhavel\('\/comunidade\/ranking', 'ranking'\)/],
     ['skin', loja, /<button id="treta-share"/, loja, /ligarCompartilhar\(\$\('treta-share'\)[^\n]*linkCompartilhavel\('\/loja','skin'\)/],
     ['perfil', comunidade, /button\('COMPARTILHAR PERFIL'/, comunidade, /import\('\.\/compartilhar\.js'\)[^\n]*linkCompartilhavel\(p\.url,'perfil'\)/],
     ['clã', clas, /element\('button', 'COMPARTILHAR CLÃ'/, clas, /linkCompartilhavel\(`\/clans\/\$\{encodeURIComponent\(clan\.id\)\}`, 'cla'\)/],

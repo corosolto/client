@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Régua R120: modo real emitido pelos 3 emissores de telemetria (arena > ctf > rounds).
-// Executa os corpos REAIS extraídos de main.js em VM fresca por caso; nunca espelha o algoritmo.
+// Executa os corpos REAIS extraídos de host-medicao.js em VM fresca por caso; nunca espelha o algoritmo.
 // Saída: 0 = tudo verde; 1 = vermelho semântico medido; 2 = infra (parse/extração/mutação/throw).
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -29,7 +29,7 @@ for (let i = 0; i < args.length; i++) {
 }
 const mutante = options.get('--mutante') ?? null;
 const sourcePath =
-  options.get('--source') ?? new URL('../../public/js/main.js', import.meta.url).pathname;
+  options.get('--source') ?? new URL('../../public/js/host-medicao.js', import.meta.url).pathname;
 
 const INFRA = (receipt, msg) => {
   receipt.infra = msg;
@@ -184,6 +184,7 @@ function runEmitter(fnName, calls, opts) {
     sendJsonKeepalive: (route, payload) => ctx.__captures.push({ route, payload: JSON.parse(JSON.stringify(payload)) }),
     __captures: [], Math, Object, JSON,
   };
+  ctx.jogo = ctx;   // o módulo lê o estado do jogo por `jogo`
   const sig = EMITTERS[fnName].sig;
   const src = '(function () {\n' + (helperText ? helperText + '\n' : '') +
     `return function ${fnName}(${sig}) {\n${bodies[fnName]}\n};\n})()`;

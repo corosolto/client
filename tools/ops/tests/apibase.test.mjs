@@ -3,8 +3,7 @@
    repita e que a espera cresça. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { codigoDaPagina } from '../../eval/lib/codigo-da-pagina.mjs';
 import { fetchComRetry } from '../../../public/js/apibase.js';
 
 const resp = (status) => ({ status, ok: status >= 200 && status < 300 });
@@ -35,9 +34,9 @@ test('retry: 404 não repete; 3× 503 devolve o último com esperas 400 e 800; 3
   await assert.rejects(fetchComRetry('/x', {}, c), /c/);
 });
 
-test('main.js: os contadores do menu (/api/online e /api/map-plays) passam pelo retry', () => {
-  const src = readFileSync(fileURLToPath(new URL('../../../public/js/main.js', import.meta.url)), 'utf8');
+test('página: os contadores do menu (/api/online e /api/map-plays) passam pelo retry', () => {
+  const src = codigoDaPagina();
   assert.match(src, /fetchComRetry\(apiUrl\('\/api\/online'\)\)/, '/api/online sem retry');
   assert.match(src, /fetchComRetry\(apiUrl\('\/api\/map-plays'\)\)/, '/api/map-plays sem retry');
-  assert.match(src, /import \{[^}]*fetchComRetry[^}]*\} from '\.\/apibase\.js'/, 'main.js não importa fetchComRetry');
+  assert.match(src, /import \{[^}]*fetchComRetry[^}]*\} from '\.\/apibase\.js'/, 'a página não importa fetchComRetry');
 });

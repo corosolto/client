@@ -2,7 +2,7 @@
  * O mutante prova que inverter essa ordem volta a esconder o primeiro visitante. */
 import { readFileSync } from 'node:fs';
 
-const main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+const main = readFileSync(new URL('../../public/js/host-medicao.js', import.meta.url), 'utf8');
 const falhas = [];
 const cobra = (ok, msg) => { if (!ok) falhas.push(msg); };
 const mede = (source) => ({

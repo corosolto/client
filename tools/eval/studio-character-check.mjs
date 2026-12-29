@@ -71,7 +71,7 @@ const CDN = 'https://assets.corosolto.com.br';
 const mutacoes = {
   'sha-manifesto-ignorado': [RES, 'if (manifestSha256 !== pin.manifestSha256) fail(', 'if (false) fail(', ['R2:', 'R19c:']],
   'sha-arquivo-ignorado': [RES, 'if (sha256 !== entry.sha256) fail(', 'if (false) fail(', ['R3:', 'R19c:']],
-  'estado-opcional': [RES, "if (!Object.hasOwn(manifest.animations, state)) fail('studio_state_missing', state);", '', ['R5:']],
+  'estado-opcional': [RES, "if (!Object.prototype.hasOwnProperty.call(manifest.animations, state)) fail('studio_state_missing', state);", '', ['R5:']],
   'estado-desconhecido': [RES, "if (!STUDIO_CHARACTER_STATES.includes(state)) fail('studio_state_unknown', state);", '', ['R6:']],
   'dono-duplicado': [RES, "if (owners.has(path) && tipoDe(owners.get(path)) !== tipoDe(role)) {", 'if (false) {', ['R6b:', 'R15d:']],
   'arquivo-sem-dono': [RES, "for (const path of files.keys()) if (!owners.has(path)) fail('studio_file_unowned', path);", '', ['R6c:']],

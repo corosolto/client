@@ -8,7 +8,7 @@ const TOM = { asfalto: [0.86, 0.87, 0.89], cimento: [0.92, 0.92, 0.91], terra: [
 const f = (v) => v.toFixed(3);
 /* Onde a água para: a mesma conta para o piso e para a tinta em cima dele. */
 const POCA = /* glsl */`mapa.a * 0.52 + larga.a * 0.27 + larga.r * 0.07 + miuda.r * 0.10 + miuda.g * 0.02`;
-const CHAO = /* glsl */`
+export const CHAO = /* glsl */`
 { vec2 q = vKfP.xz, vira = vec2(q.y, -q.x); vec4 mapa = texture2D(kfRuido, q / 23.0 + 0.31), larga = texture2D(kfRuido, q / 6.1), miuda = texture2D(kfRuido, vira / 1.07);
   float px = fwidth(q.x) + fwidth(q.y), perto = 1.0 - smoothstep(0.006, 0.05, px);
   vec3 c = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), 0.55) * KF_TINTA * mix(0.74, 1.16, mapa.r) * mix(0.88, 1.08, larga.r); kfAspero = 0.92; kfAltura = 0.0012 * miuda.g;
@@ -19,7 +19,9 @@ const CHAO = /* glsl */`
     float dentro = tem * (1.0 - smoothstep(0.0, 0.012 + px, fora)), beira = tem * (1.0 - smoothstep(0.0, 0.05 + px, abs(fora))); c = mix(c, c * vec3(0.56, 0.565, 0.58) * mix(0.9, 1.15, miuda.g), dentro); c *= 1.0 - 0.38 * beira * perto; kfAltura += 0.006 * dentro; }
 #endif
   float racha = texture2D(kfRuido, q / 5.3 + 0.4).b * smoothstep(0.44, 0.60, larga.a), fina = texture2D(kfRuido, vira / 2.3).b * smoothstep(0.55, 0.70, mapa.a) * perto;
+#ifndef KF_COSTURA
   c *= 1.0 - 0.58 * max(racha, 0.7 * fina); kfAltura -= 0.004 * racha;
+#endif
 #ifdef KF_PEDRISCO
   /* Terra pisada: pedrinha solta, torrão e a rachadura do barro que secou. */
   { vec2 g = (q * mat2(0.8, -0.6, 0.6, 0.8)) / 0.11, id = floor(g), p = g - id - 0.5; float s = kfSorte(id), s2 = kfSorte(id + 13.0), pedra = step(1.0 - KF_PEDRISCO * (0.25 + 0.6 * larga.r), s) * (1.0 - smoothstep(0.05 + 0.13 * kfSorte(id + 3.0), 0.09 + 0.15 * kfSorte(id + 3.0), length((p + 0.62 * (vec2(kfSorte(id + 5.0), kfSorte(id + 8.0)) - 0.5)) * vec2(1.0, 1.0 + s2)))) * perto;

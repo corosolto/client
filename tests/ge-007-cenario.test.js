@@ -62,7 +62,7 @@ test('pending splash gesture skips announcements for a scenario', async () => {
   const body = source.match(/function dismissSplash\(e\) \{([\s\S]*?)\n\}\n\/\* RÉGUA:boot-splash-dismiss fim/)[1];
   let imports = 0;
   const splash = { dataset: {csEntradaPendente: '1'}, classList: { contains: () => false, add() {} }, remove() {} };
-  const fn = new Function('document', 'cenario', 'onImport', `let e, _splashReady = true, _entradaEm; const inspectionScreen = false, testMode = false, params = new URLSearchParams(); const loadingStage = {hide(){}}; const dockLoadingCharacter = () => {}; const window = {}; const contagem = {evento(){}}; const marcoFunil = () => {}; const _lobbyEntrou = () => {}; const focusMenu = () => {}; const menuMusica = { entra(){} }; const mapasDoMenu = () => []; const setTimeout = () => 1; function dismissSplash(e) { ${body.replace("import('./mode-announcements.js')", 'onImport()')} } const entradaPendente = document.getElementById('boot-splash'); if (entradaPendente?.dataset.csEntradaPendente) { delete entradaPendente.dataset.csEntradaPendente; dismissSplash(); }`);
+  const fn = new Function('document', 'cenario', 'onImport', `let e, _splashReady = true, _entradaEm; const inspectionScreen = false, testMode = false, params = new URLSearchParams(); const loadingStage = {hide(){}}; const dockLoadingCharacter = () => {}; const window = {}; const host = { medicao: { contou(){}, marco(){}, entrouNoLobby(){} } }; const focusMenu = () => {}; const menuMusica = { entra(){} }; const mapasDoMenu = () => []; const setTimeout = () => 1; function dismissSplash(e) { ${body.replace("import('./mode-announcements.js')", 'onImport()')} } const entradaPendente = document.getElementById('boot-splash'); if (entradaPendente?.dataset.csEntradaPendente) { delete entradaPendente.dataset.csEntradaPendente; dismissSplash(); }`);
   fn({getElementById: () => splash}, {}, () => { imports++; return Promise.resolve({}); });
   assert.equal(imports, 0);
 });
@@ -127,7 +127,7 @@ test('scenario boot does not persist a character choice', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   assert.match(source, /if \(\(typeof cenario === 'undefined' \|\| !cenario\) && !routeCharacterId && !rememberedDef\)/);
-  assert.match(source, /if\(typeof cenario==='undefined'\|\|!cenario\)\{localStorage.setItem\('csbr-home-character',currentChar\);localStorage.setItem\('csbr-home-side',currentTeam\);\}/);
+  assert.match(source, /if \(!cenario\) \{\s+localStorage\.setItem\('csbr-home-character', currentChar\);\s+localStorage\.setItem\('csbr-home-side', currentTeam\);\s+\}/);
 });
 
 test('scenario roster uses match settings and pause camera uses selection', async () => {
@@ -146,8 +146,8 @@ test('scenario opponent is independent of the roster draw', async () => {
 });
 
 test('scenario pause camera applies the selected view', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const { codigoDaPagina } = await import('../tools/eval/lib/codigo-da-pagina.mjs');
+  const source = codigoDaPagina();
   assert.match(source, /if \(game\) game.setCamView\(cameraEl.value\)/);
 });
 
@@ -196,7 +196,7 @@ test('scenario launch uses captured effective mode in roster and counter', async
   const launch = source.slice(source.indexOf('async function _startGame('), source.indexOf('function quitToMenu('));
   assert.match(launch, /const modoEfetivoLancamento = MAPS\[mapaLancamento\]\?\.objectiveMode \? 'rounds' : modoLancamento/);
   assert.match(launch, /ctf: modoEfetivoLancamento === 'ctf'/);
-  assert.match(launch, /mode: \(typeof modoEfetivoLancamento !== 'undefined' \? modoEfetivoLancamento : modoEfetivoAtual\(\)\)/);
+  assert.match(launch, /modo: \(typeof modoEfetivoLancamento !== 'undefined' \? modoEfetivoLancamento : modoEfetivoAtual\(\)\)/);
 });
 
 test('scenario round count lives in the scenario entry', async () => {
@@ -404,7 +404,8 @@ test('the app landing keeps the scenario the game will read', async () => {
 test('the scenario hint replaces the legacy shortcut bar, which announces M', async () => {
   const { readFile } = await import('node:fs/promises');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
-  const astro = await readFile(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+  const { paginaDoJogo } = await import('../tools/eval/lib/pagina-do-jogo.mjs');
+  const astro = paginaDoJogo();
   assert.match(astro, /<div id="hud-shortcuts">[^\n]*M TROCAR DE TIME/);
   assert.match(main, /document\.getElementById\('cenario-dica'\)\?\.remove\(\);\n(?:[^\n]*\n){2}  const atalhos = document\.getElementById\('hud-shortcuts'\);\n  if \(atalhos\) atalhos\.style\.display = game\.cenario \? 'none' : '';\n  if \(game\.cenario\) \{/);
 });
@@ -412,7 +413,8 @@ test('the scenario hint replaces the legacy shortcut bar, which announces M', as
 test('the scenario does not switch sides', async () => {
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
-  assert.match(game, /if \(e\.code === 'KeyM' && !this\.cenario\) \{ if \(this\.onRequestSwitch\) this\.onRequestSwitch\(\); else this\._switchTeam\(\); \}/);
+  const pagina = await readFile(new URL('../public/js/pagina-da-partida.js', import.meta.url), 'utf8');
+  assert.match(pagina, /if \(e\.code === 'KeyM' && !this\.cenario\) \{ if \(this\.onRequestSwitch\) this\.onRequestSwitch\(\); else this\._switchTeam\(\); \}/);
   assert.match(game, /  _switchTeam\(charId\) \{\n    if \(this\.cenario \|\| !this\.player\.alive/);
 });
 

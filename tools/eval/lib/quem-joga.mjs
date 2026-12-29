@@ -1,7 +1,7 @@
 /* O corpo de quem joga, animado e filmado pelas funções do jogo. `doJogo` devolve a função pelo nome: a régua com mutante em game.js passa a dela.
    Quem usa: porte-curto-check.mjs e porte-longas-check.mjs. */
 import { DT } from './porte-corpo.mjs'; import { retrato, ARMA, PENTE } from './porte-retrato.mjs';
-const { Game } = await import('../../../public/js/game.js');   // depois da bancada, que põe os globais do navegador
+const { Game } = await import('../../../public/js/partida-na-tela.js');   // depois da bancada, que põe os globais do navegador
 
 export function quemJoga({ THREE, c, gun }, doJogo = (nome) => Game.prototype[nome]) {
   const V3 = () => new THREE.Vector3(), g = { playerTP: { group: c.group, ctrl: c, selfMeshes: [] }, camera: new THREE.PerspectiveCamera(70, 1.5, 0.08, 400), camView: 'third', world: { groundHeightAt: () => 0 }, ray: new THREE.Raycaster(), _tpEul: new THREE.Euler(), _tpFwd: V3(), _tpRight: V3(), _tpOrbitYaw: 0, _tpOrbitPitch: 0, _tpShoulderSide: 1, _eyeWorld: new THREE.Vector3(0, 1.62, 0),
