@@ -34,6 +34,7 @@ const MUTANTES = {
   'recusa-retirada': ['src/lib/saida-local.mjs', "metodo !== 'GET' && metodo !== 'HEAD'", 'false', 'AL3'],
   'cookie-na-leitura': ['src/lib/saida-local.mjs', "headers.delete('cookie');", '', 'AL3'],
   'saida-crua': ['src/lib/public-profile.ts', 'clientAddress,saidaDoBackend(request),', 'clientAddress,fetch,', 'AL4'],
+  'saida-global': ['src/lib/public-profile.ts', 'clientAddress,saidaDoBackend(request),', 'clientAddress,saidaDoBackend(request) && globalThis.fetch,', 'AL4'],
   'navegador-direto': ['public/js/apibase.js', "if (HOST_LOCAL.test(location.hostname || '')) return '';", '', 'AL5'],
   'publicado-embrulhado': ['src/lib/saida-local.mjs', 'if (!servidorLocal(request, dev)) return buscar;', '', 'AL6'],
 };
@@ -43,6 +44,7 @@ provaMutantes(import.meta.url, {
   'recusa-retirada': /^✗ AL3 /,
   'cookie-na-leitura': /^✗ AL3 /,
   'saida-crua': /^✗ AL4 /,
+  'saida-global': /^✗ AL4 /,
   'navegador-direto': /^✗ AL5 /,
   'publicado-embrulhado': /^✗ AL6 /,
 });
@@ -151,7 +153,7 @@ await cobra('AL4', 'toda chamada ao backend passa por saidaDoBackend()', () => {
   const usam = readdirSync('src', { recursive: true }).map((f) => `src/${f}`).filter((f) => /\.(ts|mjs|astro)$/.test(f) && f !== 'src/lib/env-runtime.ts')
     .map((f) => [f, le(f).replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/.*$/gm, '')]).filter(([, texto]) => texto.includes('backendUrl('));
   assert.ok(usam.length >= 1, 'nenhum arquivo usa backendUrl(): a régua não mede nada');
-  const cru = usam.filter(([, texto]) => /(?<![\w.])fetch\b/.test(texto) || !texto.includes('saidaDoBackend(request)')).map(([f]) => f);
+  const cru = usam.filter(([, texto]) => /(?<!\w)fetch\b/.test(texto) || !texto.includes('saidaDoBackend(request)')).map(([f]) => f);
   assert.deepEqual(cru, [], `fetch sem a trava em ${cru}`);
 });
 
