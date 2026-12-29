@@ -335,6 +335,9 @@ jobs:
       - name: Segredo de SSR é lido em runtime, não inlinado no build (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:envruntime
+      - name: Site local não grava na API de produção (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:apilocal
       - name: Allowlist de divergências conhecidas do staging Cloudflare
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:cfallowlist
