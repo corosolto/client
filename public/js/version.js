@@ -1,3 +1,3 @@
 // Segue package.json e as tags v*; o manifesto acrescenta o hash do grafo JS publicado.
-export const VERSION = '2.1.0-alpha.160';
-export const SIM_HASH = 'f95da1860e7da93a';
+export const VERSION = '2.1.0-alpha.161';
+export const SIM_HASH = '3463af4651c1dafe';
