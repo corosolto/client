@@ -11,7 +11,7 @@
      CD5 todos lentos: a última tentativa tem até 10 min, somando update e install, e termina; se nem assim, reprova
      CD6 fonte que não instalou reprova: régua que fotografa texto não roda com outra letra
      CD7 action: a chave muda com a imagem do runner e com o Playwright, a pasta é a mesma nos três passos, nada usa --with-deps
-     CD8 o push no staging aquece o cache dos PRs, e mudar a action ou o script acorda o portão e o smoke
+     CD8 o push no staging aquece o cache dos PRs, com teto no checkout, e mudar a action ou o script acorda o portão e o smoke
 
    uso: node tools/eval/chromium-deps-check.mjs [--mutantes | --mutante=<nome>] */
 import { spawnSync } from 'node:child_process';
@@ -37,6 +37,7 @@ const MUTANTES = {
   'with-deps-volta': ['CD7', ACTION, 'playwright install chromium', 'playwright install --with-deps chromium'],
   'guarda-outra-pasta': ['CD7', ACTION, 'instala-deps-chromium.sh "$RUNNER_TEMP/chromium-deps"', 'instala-deps-chromium.sh "$RUNNER_TEMP/deps"'],
   'staging-sem-cache': ['CD8', STAGING, 'uses: ./.github/actions/setup-browser', 'run: npx playwright install chromium'],
+  'checkout-sem-teto': ['CD8', STAGING, '        timeout-minutes: 5\n', ''],
   'gatilho-dorme': ['CD8'],
 };
 
@@ -128,6 +129,7 @@ function mede(nome = '') {
 
   const staging = parse(le(STAGING)), aquece = Object.values(staging.jobs).find((j) => j.steps?.some((p) => p.uses === './.github/actions/setup-browser' && !p.if));
   cobra('CD8', staging.on.push?.branches?.includes('staging') && aquece && !aquece.if, 'nenhum job do push no staging passa pela action');
+  cobra('CD8', aquece?.steps.every((p) => !p.uses?.startsWith('actions/checkout@') || p['timeout-minutes'] <= 5), 'o checkout do job que aquece o cache não tem teto de 5 min');
   for (const alvoDoGatilho of ['portao', 'smoke']) for (const arquivo of [ACTION, SCRIPT]) {
     const { padroes } = GATILHOS[alvoDoGatilho];
     cobra('CD8', nome === 'gatilho-dorme' ? padroes.filter((re) => !/setup-browser/.test(re.source)).some((re) => re.test(arquivo)) : casa(alvoDoGatilho, arquivo), `${arquivo} não acorda o ${alvoDoGatilho}`);
