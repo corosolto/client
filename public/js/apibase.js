@@ -20,7 +20,7 @@ try { forcado = new URLSearchParams(location.search).get('api') || ''; } catch {
 
 /* Máquina de quem desenvolve (loopback e rede privada): a página fala com o servidor que a serviu,
    que não grava fora do loopback (src/lib/saida-local.mjs). */
-const HOST_LOCAL = /^(localhost|127(\.\d{1,3}){3}|\[::1\]|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})$/;
+const HOST_LOCAL = /^(localhost|.+\.local(host)?|0\.0\.0\.0|127(\.\d{1,3}){3}|\[::1\]|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})$/;
 const BASE = (() => {
   try {
     if (forcado) return forcado === '1' ? 'http://localhost:8080' : forcado.replace(/\/$/, '');

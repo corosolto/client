@@ -36,6 +36,8 @@ const MUTANTES = {
   'saida-crua': ['src/lib/public-profile.ts', 'clientAddress,saidaDoBackend(request),', 'clientAddress,fetch,', 'AL4'],
   'saida-global': ['src/lib/public-profile.ts', 'clientAddress,saidaDoBackend(request),', 'clientAddress,saidaDoBackend(request) && globalThis.fetch,', 'AL4'],
   'navegador-direto': ['public/js/apibase.js', "if (HOST_LOCAL.test(location.hostname || '')) return '';", '', 'AL5'],
+  'rede-privada-fora': ['src/lib/saida-local.mjs', "|192\\.168(?:\\.\\d{1,3}){2}", '', 'AL6'],
+  'destino-na-rede': ['src/lib/saida-local.mjs', 'if (ehLoopback(hostname))', 'if (ehHostLocal(hostname))', 'AL6'],
   'publicado-embrulhado': ['src/lib/saida-local.mjs', 'if (!servidorLocal(request, dev)) return buscar;', '', 'AL6'],
 };
 provaMutantes(import.meta.url, {
@@ -46,6 +48,8 @@ provaMutantes(import.meta.url, {
   'saida-crua': /^✗ AL4 /,
   'saida-global': /^✗ AL4 /,
   'navegador-direto': /^✗ AL5 /,
+  'rede-privada-fora': /^✗ AL6 /,
+  'destino-na-rede': /^✗ AL6 /,
   'publicado-embrulhado': /^✗ AL6 /,
 });
 
@@ -157,6 +161,9 @@ await cobra('AL4', 'toda chamada ao backend passa por saidaDoBackend()', () => {
   assert.deepEqual(cru, [], `fetch sem a trava em ${cru}`);
 });
 
+// Os dois lados cobram a mesma lista: o navegador (AL5) e o servidor (AL6).
+const HOSTS_LOCAIS = ['localhost', 'jogo.localhost', '127.0.0.1', '[::1]', '0.0.0.0', 'mac.local', '192.168.0.12', '10.0.0.4', '172.16.5.9'];
+
 await cobra('AL5', 'o navegador em host local chama a própria origem', async () => {
   const fonte = le('public/js/apibase.js');
   const destino = async (hostname) => {
@@ -164,7 +171,7 @@ await cobra('AL5', 'o navegador em host local chama a própria origem', async ()
     const { apiUrl, ROTAS_NO_BACKEND } = await import(`data:text/javascript,${encodeURIComponent(`${fonte}\n//${hostname}`)}`);
     return [...ROTAS_NO_BACKEND].map((rota) => apiUrl(`/api/${rota}`)).filter((url) => !url.startsWith('/'));
   };
-  for (const host of ['localhost', '127.0.0.1', '[::1]', '192.168.0.12', '10.0.0.4', '172.16.5.9'])
+  for (const host of HOSTS_LOCAIS)
     assert.deepEqual(await destino(host), [], `em ${host} sai direto para fora`);
   for (const host of ['www.corosolto.com.br', 'csb-staging.exemplo.workers.dev', 'espelho.exemplo'])
     assert.ok((await destino(host)).every((url) => url.startsWith(PRODUCAO)) && (await destino(host)).length > 0, `em ${host} o destino mudou`);
@@ -175,9 +182,12 @@ await cobra('AL6', 'no site publicado o fetch sai sem embrulho', async () => {
   const chamadas = [], buscar = async (url, init) => { chamadas.push([url, init]); return new Response('{}'); };
   for (const url of ['https://www.corosolto.com.br/api/register', 'https://pr-1.csb-preview.exemplo.workers.dev/api/online'])
     assert.equal(saidaPara(new Request(url), false, buscar), buscar, `${new URL(url).hostname} recebeu a trava do servidor local`);
-  // `wrangler dev` roda o pacote publicado, sem a marca de desenvolvimento: o host loopback basta.
-  const local = saidaPara(new Request('http://localhost:8787/api/register'), false, buscar);
-  assert.equal((await local(`${PRODUCAO}/api/register`, { method: 'POST' })).status, 403, 'wrangler dev gravou na produção');
+  // `wrangler dev` roda o pacote publicado, sem a marca de desenvolvimento: o host local basta.
+  const em = (host) => saidaPara(new Request(`http://${host}:8787/api/register`), false, buscar);
+  for (const host of HOSTS_LOCAIS)
+    assert.equal((await em(host)(`${PRODUCAO}/api/register`, { method: 'POST' })).status, 403, `wrangler dev aberto em ${host} gravou na produção`);
+  const local = em('192.168.0.12');
+  assert.equal((await local('http://192.168.0.20:8080/api/x', { method: 'POST' })).status, 403, 'gravou em outra máquina da rede');
   assert.equal(chamadas.length, 0, 'a gravação recusada saiu');
   await local('http://127.0.0.1:1/api/x', { method: 'POST' });
   assert.equal(chamadas[0][1].redirect, 'manual', 'um redirect do loopback levaria a gravação para fora');
