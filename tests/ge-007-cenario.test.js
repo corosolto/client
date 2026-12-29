@@ -70,9 +70,10 @@ test('pending splash gesture skips announcements for a scenario', async () => {
 test('scenario exit tears down then reloads without the scenario, auto launch and screen parameters', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const lobby = await readFile(new URL('../public/js/lobby-online.js', import.meta.url), 'utf8');
   const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
   assert.match(quit, /soltarPartida\(\);[\s\S]*location\.replace\(urlDeSaidaDoCenario\(location\.href\)\);/);
-  assert.match(source, /game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
+  assert.match(lobby, /game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
   // reiniciar e revanche (startGame) repetem o cenário no mesmo link; só a saída para o menu o remove
   assert.match(source, /async function startGame\([^\n]*\) \{\n[^\n]*\n  if \([^\n]*game\?\.cenario\) \{ if \(online\) quitToMenu\(\); else repetirCenario\(\); return; \}/);
   const repetir = source.match(/function repetirCenario\(\) \{([\s\S]*?)\n\}\n/)[1];
@@ -81,8 +82,8 @@ test('scenario exit tears down then reloads without the scenario, auto launch an
   assert.match(source, /popstate', \(\) => \{ if \(cenario\) quitToMenu\(\)/);
   // home legado (?home=legacy): sem o bloco do hub, o voltar do navegador também encerra o cenário
   assert.match(source, /\n\} else \{\n[^\n]*\n  addEventListener\('popstate', \(\) => \{ if \(cenario\) quitToMenu\(\); \}\);\n\}\n/);
-  assert.match(source, /async function abrirMultiplayer\(\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
-  assert.match(source, /async function mpEntrar\([^\n]*\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
+  assert.match(lobby, /async function abrirMultiplayer\(\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
+  assert.match(lobby, /async function mpEntrar\([^\n]*\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
   // com `debug=1&auto=…` ou `tela=…` no link, sair não pode cair numa partida comum nem numa tela de inspeção
   // nem reabrir uma janela do hub, como `janela=configuracoes`
   const { estadoDaUrl } = await import('../public/js/rotas.js');

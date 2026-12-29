@@ -28,6 +28,7 @@ eval:weapon-passe
 eval:workflowguards
 eval:chromiumdeps
 eval:passe
+eval:ge-007-cenario
 eval:hookorcamento
 eval:fora-do-ar
 eval:packpublish
