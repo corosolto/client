@@ -13,6 +13,7 @@
      CD7 action: a chave muda com a imagem do runner e com o Playwright, a pasta é a mesma nos três passos, nada usa --with-deps
      CD8 o push no staging aquece o cache dos PRs, com teto no checkout, e mudar a action ou o script acorda o portão e o smoke
      CD9 cache que instalaria pela metade: decide antes de chamar o dpkg, porque um pacote sem a dependência trava todo apt-get seguinte
+     CD10 o erro só culpa o espelho quando o prazo estourou
 
    uso: node tools/eval/chromium-deps-check.mjs [--mutantes | --mutante=<nome>] */
 import { execFile, spawnSync } from 'node:child_process';
@@ -40,6 +41,7 @@ const MUTANTES = {
   'instala-antes': ['CD9', SCRIPT, '  if cobre; then\n', '  if true; then\n'],
   'sem-ensaio': ['CD9', SCRIPT, '  apt-get -s -y install --no-remove', '  true'],
   'ensaio-com-as-listas': ['CD9', SCRIPT, '-o Dir::State::lists="$(mktemp -d)" ', ''],
+  'culpa-o-espelho': ['CD10', SCRIPT, 'if [ "$1" = 124 ]; then', 'if true; then'],
   'chave-sem-imagem': ['CD7', ACTION, 'echo "versao=$ImageVersion"', 'echo "versao=1"'],
   'with-deps-volta': ['CD7', ACTION, 'playwright install chromium', 'playwright install --with-deps chromium'],
   'guarda-outra-pasta': ['CD7', ACTION, 'instala-deps-chromium.sh "$RUNNER_TEMP/chromium-deps"', 'instala-deps-chromium.sh "$RUNNER_TEMP/deps"'],
@@ -63,7 +65,7 @@ shift; exec "$@"`,
 [ -f "$E/travado" ] && { echo "E: Unmet dependencies" >&2; exit 100; }
 if [ "$1" = -s ]; then case "$*" in *.deb*) ;; *) for p in $(faltam); do echo "Inst $p [0] ($PEDE Ubuntu:26.04/resolute [amd64])"; done; exit 0;; esac
   case "$*" in *Dir::State::lists=*) for a in "$@"; do case "$a" in *.deb) grep -q 3 "$a" && exit 100;; esac; done;; esac; exit 0; fi
-echo "apt-get $1" >> "$E/log"; [ "$1" = update ] && { [ "$LENTO" = arrasta ] && sleep 1.2; exit 0; }
+echo "apt-get $1" >> "$E/log"; [ "$1" = update ] && { [ "$LENTO" = arrasta ] && sleep 1.2; [ "$LENTO" = recusa ] && exit 100; exit 0; }
 pasta="$E/sistema"; baixa=1; for a in "$@"; do case "$a" in Dir::Cache::archives=*) pasta="\${a#*=}";; --no-download) baixa=;; esac; done
 for a in "$@"; do case " ${LISTA.join(' ')} " in *" $a "*) if [ -n "$baixa" ]; then mkdir -p "$pasta/partial"; touch "$pasta/lock"; echo 2 > "$pasta/\${a}_2_amd64.deb"; elif [ -z "$QUEBRA" ]; then echo 2 > "$E/inst/$a"; fi;; esac; done; exit 0`,
   dpkg: `[ "$1" = --compare-versions ] && { [ "\${2:-0}" -ge "$4" ] 2>/dev/null; exit; }
@@ -134,7 +136,9 @@ function mede(nome = '') {
   const [update, install] = cortes(roda(script, { lento: 'arrasta' }));
   cobra('CD5', install < update, `o update gastou parte do prazo e o install recebeu ${install} s de ${update}`);
   const morto = roda(script, { lento: 'morto' });
-  cobra('CD5', morto.rc !== 0 && cortes(morto).length === 3 && /::error::nenhum espelho/.test(morto.texto), `sem espelho nenhum saiu ${morto.rc}`);
+  cobra('CD5', morto.rc !== 0 && cortes(morto).length === 3 && /::error::o espelho não entregou .* em 600 s/.test(morto.texto), `sem espelho nenhum saiu ${morto.rc}`);
+  const recusa = roda(script, { lento: 'recusa' });
+  cobra('CD10', recusa.rc !== 0 && /::error::o apt saiu com código 100/.test(recusa.texto) && !/espelho não entregou/.test(recusa.texto), `apt que falha sem estourar o prazo saiu ${recusa.rc}: ${recusa.texto.match(/::error::.*/)?.[0]}`);
   cobra('CD6', roda(script, { quebra: '1' }).rc !== 0, 'faltou fonte e o passo ficou verde');
 
   const passos = parse(le(ACTION)).runs.steps, onde = (f) => passos.findIndex(f);

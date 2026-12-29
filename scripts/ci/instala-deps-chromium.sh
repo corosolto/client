@@ -37,16 +37,17 @@ fi
 # O prazo, em segundos, é das duas metades juntas.
 baixa() {
   local fim=$((SECONDS + $1))
-  sudo timeout "$1" apt-get update -qq || return 1
+  sudo timeout "$1" apt-get update -qq || return
   faltam="$(confere | sed -n 's/^  //p')"
   sudo timeout $((fim > SECONDS ? fim - SECONDS : 1)) apt-get install -y -qq --download-only --no-install-recommends -o Dir::Cache::archives="$guarda" $faltam
 }
+motivo() { if [ "$1" = 124 ]; then echo "o espelho não entregou os pacotes do Chromium em $2 s"; else echo "o apt saiu com código $1; a causa está acima"; fi; }
 # Fora da região lenta cada metade leva 1 s. A última tentativa tem 10 min: o pior caso visto precisou de 584 s (29/12/2026),
 # e lenta é melhor que vermelha.
 baixa 20 || {
-  echo "::warning::espelho lento; tenta o seguinte da lista"
+  echo "::warning::$(motivo $? 20); tenta o seguinte da lista"
   if [ -f "${ESPELHOS:=/etc/apt/apt-mirrors.txt}" ]; then sudo sed -i.antes '/azure\.archive/d' "$ESPELHOS"; fi
-  baixa 20 || baixa 600 || { echo "::error::nenhum espelho entregou os pacotes do Chromium em 10 min"; exit 1; }
+  baixa 20 || baixa 600 || { echo "::error::$(motivo $? 600)"; exit 1; }
 }
 sudo apt-get install -y -qq --no-download --no-install-recommends -o Dir::Cache::archives="$guarda" $faltam
 sudo rm -rf "$guarda/partial" "$guarda/lock"
