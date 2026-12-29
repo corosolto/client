@@ -81,17 +81,9 @@ try {
 } catch (e) { console.error(`infra no preload das armas: ${e.message}`); process.exit(78); }
 
 /* ── fonte do produto (mutável em memória; o do disco é intocado) ── */
-let src;
-try { src = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8'); }
-catch (e) { console.error(`infra na leitura do game.js: ${e.message}`); process.exit(78); }
-if (modo === 'mutante') {
-  if (src.split(ANCORA).length !== 2) { console.error('mutante: chamada do constructor não é âncora única'); process.exit(78); }
-  src = src.replace(ANCORA, '');
-}
-const { gameClasseDe } = await import(pathToFileURL(path.join(ROOT, 'tools/eval/match-pickup-mode-check.mjs')).href);
 console.info = () => {};
 let Game;
-try { Game = await gameClasseDe(src, `pickup-init-${modo}`); }
+try { ({ Game } = await (await import('./lib/codigo-do-jogo.mjs')).jogoCom(modo === 'mutante' ? [[ANCORA, '']] : [])); }
 catch (e) { console.error(`infra na classe variante: ${e.message}`); process.exit(78); }
 
 h.MAPS[MAPA] = { name: 'invasao_javaporcos (stub da régua)', build: h.MAPS[MAPA_COMUM].build };

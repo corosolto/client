@@ -102,7 +102,7 @@ async function abrir() {
     await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('if (mag < ZONA_MORTA) aoMover(0, 0);', 'if (mag < ZONA_MORTA) { aoMover(0, 0); this.comandos.atira(); }'));
   }
   if (MUT === 'foco-preso') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace('this._blur = () => this._releaseInput();', 'this._blur = () => { this.keys = {}; };'));
+    await reescreve(/\/js\/pagina-da-partida\.js/, (t) => t.replace('this._blur = () => this._releaseInput();', 'this._blur = () => { this.keys = {}; };'));
   }
   if (MUT === 'dedo-alheio') {
     await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('if (t.identifier === id) larga();', 'larga();'));

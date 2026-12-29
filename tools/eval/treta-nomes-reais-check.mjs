@@ -61,10 +61,10 @@ for(const arquivo of ['treta-store.js','treta-vitrine.js']){
     olhar(arquivo,texto);
   }
 }
-let hub=fs.readFileSync('src/pages/index.astro','utf8').match(/<section id="treta-vitrine"[\s\S]*?<\/section>/)?.[0];
-assert(hub,'bloco da vitrine sumiu do index.astro: a régua não está lendo o que o menu mostra');
+let hub=fs.readFileSync('public/jogo/telas/partida.html','utf8').match(/<section id="treta-vitrine"[\s\S]*?<\/section>/)?.[0];
+assert(hub,'bloco da vitrine sumiu de partida.html: a régua não está lendo o que o menu mostra');
 if(mutant==='vitrine-html')hub=hub.replace('SKINS NOVAS','SKINS DO BOLSONARO');
-olhar('index.astro (vitrine)',hub.replace(/<[^>]*>/g,' ').replace(/\s+/g,' '));
+olhar('partida.html (vitrine)',hub.replace(/<[^>]*>/g,' ').replace(/\s+/g,' '));
 const componentes=fs.readdirSync('src/components').filter(f=>/^Treta.*\.astro$/.test(f));
 assert(componentes.includes('TretaStore.astro') && componentes.includes('TretaDialogs.astro'),`componentes da loja mudaram de nome: ${componentes}`);
 for(const f of componentes){

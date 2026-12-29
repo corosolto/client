@@ -86,9 +86,9 @@ const item = (id, erros, msg) => { if (erros.length) falhas.push(`${id} ${msg}: 
   const comunidade = readFileSync('public/js/community.js', 'utf8');
   const clas = readFileSync('public/js/clans.js', 'utf8');
   const pontos = [
-    ['fim de partida', hub, /<button id="btn-share-match"/, main, /ligarCompartilhar\(\$\('btn-share-match'\)[^\n]*linkCompartilhavel\(/],
-    ['sala', hub, /<button id="mp-modal-compartilhar"/, main, /ligarCompartilhar\(mpEl\('mp-modal-compartilhar'\)[^\n]*linkDeConvite\(sala\.convite\)/],
-    ['ranking', hub, /<button id="hub-rank-share"/, main, /ligarCompartilhar\(\$\('hub-rank-share'\)[^\n]*linkCompartilhavel\('\/comunidade\/ranking', 'ranking'\)/],
+    ['fim de partida', hub, /<button id="btn-share-match"/, main, /host\.social\.compartilharPartida\(\$\('btn-share-match'\)[\s\S]*compartilharPartida\(botao, partida\) \{\s*ligarCompartilhar\(botao,[\s\S]{0,260}linkCompartilhavel\(`\/\?map=/],
+    ['sala', hub, /<button id="mp-modal-compartilhar"/, main, /host\.social\.compartilharSala\(mpEl\('mp-modal-compartilhar'\)[^\n]*linkDeConvite\(sala\.convite\)[\s\S]*compartilharSala\(botao, \{ convite, url \}\) \{\s*ligarCompartilhar\(botao,[^\n]*\burl \}/],
+    ['ranking', hub, /<button id="hub-rank-share"/, main, /host\.social\.compartilharRanking\(\$\('hub-rank-share'\)\)[\s\S]*compartilharRanking\(botao\) \{\s*ligarCompartilhar\(botao,[^\n]*linkCompartilhavel\('\/comunidade\/ranking', 'ranking'\)/],
     ['skin', loja, /<button id="treta-share"/, loja, /ligarCompartilhar\(\$\('treta-share'\)[^\n]*linkCompartilhavel\('\/loja','skin'\)/],
     ['perfil', comunidade, /button\('COMPARTILHAR PERFIL'/, comunidade, /import\('\.\/compartilhar\.js'\)[^\n]*linkCompartilhavel\(p\.url,'perfil'\)/],
     ['clã', clas, /element\('button', 'COMPARTILHAR CLÃ'/, clas, /linkCompartilhavel\(`\/clans\/\$\{encodeURIComponent\(clan\.id\)\}`, 'cla'\)/],

@@ -324,6 +324,49 @@ for (const [fim, encerra] of [
   });
 }
 
+/* Duas cargas na mesma conexão, com o serve.mjs parado entre elas por mais tempo que o prazo padrão do Node (5 s + 1 s). */
+async function pedeDepoisDaPausa({ prazoPadrao }) {
+  const modulo = (codigo) => `data:text/javascript,${encodeURIComponent(codigo)}`;
+  const astro = modulo('export const dev = async () => ({ handle: (_, res) => res.end("ok"), stop: async () => {} });');
+  const loader = modulo(`export const resolve = (s, c, n) => (s === 'astro' ? { url: ${JSON.stringify(astro)}, shortCircuit: true } : n(s, c));`);
+  const mutante = modulo("import http from 'node:http'; Object.defineProperty(http.Server.prototype, 'listen', { value: ((liga) => function (...a) { this.keepAliveTimeout = 5000; return liga.apply(this, a); })(http.Server.prototype.listen) });");
+  const srv = await subirServe(await portaLivre(), { env: { ...process.env, NODE_OPTIONS: `--no-warnings --experimental-loader=${loader}${prazoPadrao ? ` --import=${mutante}` : ''}` } });
+  const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const conexao = net.connect(new URL(srv.base).port, '127.0.0.1');
+  let recebido = '', cortada = false;
+  conexao.setEncoding('utf8').on('data', (parte) => { recebido += parte; }).on('error', () => { cortada = true; }).on('close', () => { cortada = true; });
+  const respostas = () => recebido.split('HTTP/1.1 200 OK').length - 1;
+  const pede = async (n) => {
+    conexao.write('GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n');
+    for (const fim = Date.now() + PRAZO_SUBIR_MS; respostas() < n && !cortada && Date.now() < fim;) await espera(20);
+  };
+  try {
+    await pede(1);
+    assert.equal(respostas(), 1, 'o primeiro pedido precisa ter sido respondido');
+    srv.filho.kill('SIGSTOP');
+    await espera(7000);
+    srv.filho.kill('SIGCONT');
+    await espera(300);
+    await pede(2);
+    const t0 = Date.now(), total = respostas();
+    srv.kill();
+    await srv.saiu;
+    return { total, saida: srv.filho.exitCode, saiuEm: Date.now() - t0 };
+  } finally {
+    srv.filho.kill('SIGCONT');
+    srv.kill();
+    await srv.saiu;
+    conexao.destroy();
+  }
+}
+
+test('serve real responde na conexão que ficou parada, e sai com ela aberta', async () => {
+  const [hoje, mutante] = await Promise.all([pedeDepoisDaPausa({ prazoPadrao: false }), pedeDepoisDaPausa({ prazoPadrao: true })]);
+  assert.equal(hoje.total, 2, 'o servidor cortou a conexão parada');
+  assert.equal(hoje.saida, 0, `o servidor precisa sair sozinho, sem o SIGKILL de 1 s (${hoje.saiuEm} ms)`);
+  assert.equal(mutante.total, 1, 'com o prazo padrão do Node a conexão tem que cair: sem isso o teste não mede nada');
+});
+
 test('a porta do renderer fica fora da faixa de conexões de saída', async () => {
   for (const sorteio of [0, 0.5, 0.999999]) {
     const porta = await portaInterna(() => sorteio);

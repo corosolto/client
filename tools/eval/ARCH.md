@@ -20,6 +20,9 @@
 | `public/js/movimento.js` | 512 | 32 |
 | `public/js/escolhas-da-partida.js` | 134 | 11 |
 | `public/js/corpo-3p.js` | 410 | 13 |
+| `public/js/itens-no-chao.js` | 146 | 11 |
+| `public/js/telas-da-partida.js` | 176 | 13 |
+| `public/js/pagina-da-partida.js` | 446 | 30 |
 | `public/js/partida-na-tela.js` | 7 | 1 |
 | `public/js/main.js` | 5811 | 449 |
 | `public/js/glbchars.js` | 2187 | 157 |
@@ -61,10 +64,10 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **ARMAS / VIEWMODEL** | `284–287` `386–480` `510–531` `1397–1684` `3198–3233` `3468–3568` `3640–3786` `3802–3817` `3864–3891` `4210–4252` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` `public/js/efeitos.js` |
 | **BOTS / JOGABILIDADE** | `4333–4456` `6072–6437` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` `public/js/movimento.js` |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
-| **GRÁFICOS / FX** | `3089–3103` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` |
-| **UI / HUD / MENU** | `1497–1544` `3552–3574` `3590–3599` `3615–3634` `4834–4834` `4884–4926` `9415–9423` `9463–9468` `9484–9501` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
+| **GRÁFICOS / FX** | `3085–3099` `4646–4650` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` `public/js/telas-da-partida.js` |
+| **UI / HUD / MENU** | `2678–2698` `2714–2723` `2739–2752` `3739–3739` `3789–3813` `4250–4261` `5169–5191` `5205–5210` `5226–5244` | `public/js/main.js` `public/js/hud-partida.js` `public/js/pagina-da-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
-| **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` `public/js/corpo-3p.js` |
+| **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` `public/js/corpo-3p.js` `public/js/itens-no-chao.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |
 
 **🔴 Zonas vermelhas (append-only, qualquer frente pode precisar):** `update()` 10128–10225 · `_dom()` 1473–1519 · `constructor()` 824–1472
@@ -80,7 +83,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 72 | `QS` | 3 |
 | 78 | `ANNOUNCER_LAB` | 4 |
 | 82 | `VMLAB` | 3 |
-| 87 | `VM_QA_CICLO` | 3 |
 | 91 | `VM_QA_ADS` | 4 |
 | 96 | `FLASH_DEBUG_N` | 3 |
 | 99 | `NADE_ESTOQUE` | 8 |
@@ -124,39 +126,24 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 720 | `rollBotSkill` | 7 |
 | 727 | `botTier` | 4 |
 | 833 | `aplicarCenarioVida` | 10 |
+| 706 | `PAGINA_MUDA` | 4 |
 | 759 | `Game` | 3 |
 | 649 | 824 | `constructor()` | 🔴 append-only |
-| 1473 | `_dom()` | 47 |
 | 1520 | `_buildEnv()` | 57 |
 | 1577 | `_buildViewModels()` | 3 |
 | 1580 | `_vmFrame` | 285 |
 | 1865 | `_vmFrame` | 142 |
 | 2007 | `_vmMontarTardio` | 15 |
 | 2022 | `_texLocal()` | 2 |
-| 2188 | `_input()` | 6 |
-| 2194 | `_kd` | 73 |
-| 2267 | `_ku` | 5 |
-| 2272 | `_md` | 44 |
-| 2316 | `_mu` | 10 |
-| 2326 | `_mm` | 20 |
-| 2346 | `_wh` | 17 |
-| 2363 | `_cc` | 1 |
-| 2364 | `_blur` | 1 |
-| 2365 | `_hiddenInput` | 1 |
-| 2366 | `_plc` | 24 |
 | 2335 | `_comandosDoToque()` | 27 |
 | 2531 | `_releaseInput()` | 11 |
 | 2542 | `_touchLook()` | 12 |
 | 2554 | `_syncTouchWeps()` | 18 |
 | 2572 | `_aimAssist()` | 28 |
-| 2600 | `_requestLock()` | 27 |
-| 2627 | `_travaAtalhos()` | 17 |
-| 2644 | `_soltaAtalhos()` | 6 |
 | 2650 | `espectando()` | 2 |
 | 2652 | `_acceptInput()` | 7 |
 | 2659 | `travarEntrada()` | 13 |
 | 2672 | `_chatSeguraPausa()` | 5 |
-| 2677 | `_pauseBackdrop()` | 7 |
 | 2684 | `_radioShow()` | 6 |
 | 2690 | `_radioUi()` | 10 |
 | 2700 | `_emoteToggle()` | 10 |
@@ -175,7 +162,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 2853 | `_updateMotocaCharge()` | 10 |
 | 2863 | `_recordRoutePoint()` | 11 |
 | 2874 | `_routePing()` | 23 |
-| 2897 | `_tickRoutePings()` | 12 |
 | 2909 | `_objectiveInteractionMultiplier()` | 14 |
 | 2923 | `start()` | 5 |
 | 2928 | `_startAnnouncerLab()` | 9 |
@@ -191,8 +177,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 3374 | `_modeId()` | 1 |
 | 3375 | `_teamPopulation()` | 5 |
 | 80 | 3380 | `_endMatch()` |  |
-| 3460 | `_ensureDolly()` | 41 |
-| 3501 | `_tickDolly()` | 23 |
 | 3524 | `setPaused()` | 23 |
 | 3547 | `_now()` | 3 |
 | 3550 | `pauseArmed()` | 1 |
@@ -262,7 +246,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4946 | `_playerKillFeedback()` | 18 |
 | 4964 | `_acertoPrevisto()` | 5 |
 | 4969 | `_hitmarker()` | 15 |
-| 4984 | `_dmgNumber()` | 20 |
 | 5004 | `_feed()` | 19 |
 | 5273 | `_vmTetoTela()` | 10 |
 | 5283 | `_muzzleWorld()` | 43 |
@@ -275,12 +258,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5509 | `_flagTexFor()` | 25 |
 | 5534 | `_legadoSimbolo()` | 8 |
 | 5542 | `_loadCtfSymbols()` | 22 |
-| 5564 | `_makeCtfZoneTex()` | 31 |
-| 5595 | `_makeSmokeTex()` | 10 |
-| 5810 | `_cegarJogador()` | 7 |
-| 5817 | `_limparCegueira()` | 6 |
-| 5823 | `_tickCegueiraJogador()` | 18 |
-| 5841 | `_capturarRetida()` | 27 |
 | 5944 | `_teamColor()` | 12 |
 | 5956 | `_teamInk()` | 7 |
 | 5963 | `_factionOf()` | 1 |
@@ -288,7 +265,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5966 | `_teamName()` | 1 |
 | 5967 | `_teamTag()` | 6 |
 | 5973 | `_plaqueta()` | 17 |
-| 5990 | `_uiV3()` | 1 |
 | 5991 | `_mirror()` | 2 |
 | 5993 | `_defNoLado()` | 3 |
 | 86 | 6052 | `_initCTF()` |  |
@@ -296,7 +272,45 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 6204 | `_ctfWin()` | 25 |
 | 6492 | `_updateCtfHud()` | 76 |
 | 6866 | `_noteHit()` | 17 |
+| 1473 | `_dom()` | 47 |
+| 2188 | `_input()` | 6 |
+| 4252 | `_soltaPagina()` | 1 |
+| 2600 | `_requestLock()` | 27 |
+| 4254 | `_ponteiroPreso()` | 1 |
+| 4255 | `_soltaPonteiro()` | 1 |
+| 2627 | `_travaAtalhos()` | 17 |
+| 2644 | `_soltaAtalhos()` | 6 |
+| 5990 | `_uiV3()` | 1 |
+| 4259 | `_naPagina()` | 1 |
+| 4260 | `_contaVisita()` | 1 |
+| 4984 | `_dmgNumber()` | 20 |
+| 8304 | `_teamMarkTex()` | 23 |
+| 3460 | `_ensureDolly()` | 41 |
+| 3501 | `_tickDolly()` | 23 |
+| 4265 | `_dollyDescartado()` | 2 |
+| 9827 | `_banner()` | 26 |
 | 6883 | `_deathFeedback()` | 45 |
+| 5810 | `_cegarJogador()` | 7 |
+| 5817 | `_limparCegueira()` | 6 |
+| 5823 | `_tickCegueiraJogador()` | 18 |
+| 5841 | `_capturarRetida()` | 27 |
+| 4640 | `_telasDescartadas()` | 1 |
+| 5595 | `_makeSmokeTex()` | 10 |
+| 5564 | `_makeCtfZoneTex()` | 31 |
+| 4643 | `_brilhoDoCeu()` | 2 |
+| 18 | `_montaEfeitos()` | 86 |
+| 5384 | `_updateFx()` | 75 |
+| 4254 | `_desenhaRota()` | 1 |
+| 3913 | `_fxSet()` | 1 |
+| 5207 | `_flash()` | 66 |
+| 5103 | `_tracer()` | 30 |
+| 5160 | `_puff()` | 39 |
+| 4651 | `_impactSfx()` | 17 |
+| 4604 | `_fleshImpact()` | 38 |
+| 2111 | `_bloodSpatter()` | 18 |
+| 2129 | `_bloodPoolAt()` | 6 |
+| 5133 | `_landingFx()` | 27 |
+| 5459 | `_ejectCasing()` | 18 |
 | 6941 | `setCamView()` | 19 |
 | 6928 | `_toggleCamView()` | 6 |
 | 6934 | `_swapShoulder()` | 7 |
@@ -318,8 +332,15 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8005 | `_largarArma()` | 3 |
 | 8008 | `_grabNearPickup()` | 10 |
 | 8018 | `_grabPickup()` | 36 |
-| 8054 | `_assentarNoChao()` | 10 |
 | 8064 | `refreshPickupModels()` | 24 |
+| 5345 | `_armasDoMapaPostas()` | 1 |
+| 5346 | `_armaCaiu()` | 1 |
+| 5347 | `_armaPega()` | 1 |
+| 5348 | `_armaDisponivel()` | 1 |
+| 5349 | `_armaSumiu()` | 1 |
+| 5350 | `_armaAoAlcance()` | 1 |
+| 5351 | `_chaoVaiEsvaziar()` | 1 |
+| 5352 | `_chaoDescartado()` | 2 |
 | 8088 | `_dropWeapon()` | 20 |
 | 8154 | `_objectiveEvent()` | 2 |
 | 8108 | `_sumirDrop()` | 36 |
@@ -327,7 +348,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8147 | `_spawnYaw()` | 8 |
 | 8155 | `_pickSpawn()` | 25 |
 | 8180 | `_respawnPlayer()` | 48 |
-| 8304 | `_teamMarkTex()` | 23 |
 | 8327 | `_makeTeamMark()` | 20 |
 | 8347 | `_trocarPersonagem()` | 19 |
 | 8366 | `_syncRemoteWeapon()` | 24 |
@@ -336,7 +356,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8483 | `_botOuve()` | 15 |
 | 9550 | `_flushTraining()` | 13 |
 | 91 | 9736 | `_updateRadar()` |  |
-| 9827 | `_banner()` | 26 |
 | 9853 | `_resultadoDaRodada()` | 4 |
 | 9556 | `_quadroDoPlacar()` | 9 |
 | 9884 | `_showScoreboard()` | 63 |
@@ -428,24 +447,26 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 2053 | `_makeBloodPoolTex()` | 21 |
 | 2074 | `_bloodDecal()` | 16 |
 | 2090 | `_makeBloodFx()` | 21 |
-| 2111 | `_bloodSpatter()` | 18 |
-| 2129 | `_bloodPoolAt()` | 6 |
+| 191 | `_bloodSpatter()` | 18 |
+| 209 | `_bloodPoolAt()` | 6 |
 | 2135 | `_updateBlood()` | 14 |
 | 2149 | `_makeFlashTex()` | 21 |
 | 2170 | `_makeFlashSoftTex()` | 8 |
 | 2178 | `_makeFlashCoreTex()` | 10 |
-| 4604 | `_fleshImpact()` | 38 |
+| 269 | `_fleshImpact()` | 38 |
 | 4642 | `_fxVoice()` | 9 |
-| 4651 | `_impactSfx()` | 17 |
+| 316 | `_impactSfx()` | 17 |
 | 4668 | `_tintFx()` | 17 |
-| 5103 | `_tracer()` | 30 |
-| 5133 | `_landingFx()` | 27 |
-| 5160 | `_puff()` | 39 |
+| 351 | `_tracer()` | 30 |
+| 381 | `_landingFx()` | 27 |
+| 408 | `_puff()` | 39 |
 | 5199 | `_holeDecalMat()` | 8 |
-| 5207 | `_flash()` | 66 |
-| 5384 | `_updateFx()` | 75 |
-| 5459 | `_ejectCasing()` | 18 |
-| 3913 | `_fxSet()` | 1 |
+| 455 | `_flash()` | 62 |
+| 517 | `_updateFx()` | 75 |
+| 592 | `_desenhaRota()` | 19 |
+| 2897 | `_tickRoutePings()` | 12 |
+| 592 | `_ejectCasing()` | 17 |
+| 609 | `_fxSet()` | 1 |
 | 3914 | `aplicarEfeitosAdaptativos()` | 20 |
 
 </details>
@@ -534,6 +555,75 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 329 | `_tpDeath()` | 55 |
 | 384 | `_tpRevive()` | 19 |
 | 403 | `_sincronizarArmaduraVisual()` | 7 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>itens-no-chao.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 8 | `_armaCaiu()` | 15 |
+| 23 | `_armaPega()` | 1 |
+| 24 | `_armaDisponivel()` | 1 |
+| 25 | `_armaSumiu()` | 1 |
+| 26 | `_chaoVaiEsvaziar()` | 6 |
+| 32 | `_chaoDescartado()` | 2 |
+| 34 | `_armasDoMapaPostas()` | 5 |
+| 39 | `_armaAoAlcance()` | 73 |
+| 8054 | `_assentarNoChao()` | 10 |
+| 122 | `refreshPickupModels()` | 24 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>telas-da-partida.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 11 | `_banner()` | 12 |
+| 23 | `_deathFeedback()` | 46 |
+| 69 | `_cegarJogador()` | 7 |
+| 76 | `_limparCegueira()` | 6 |
+| 82 | `_tickCegueiraJogador()` | 18 |
+| 100 | `_capturarRetida()` | 9 |
+| 109 | `_telasDescartadas()` | 10 |
+| 119 | `_makeCtfZoneTex()` | 31 |
+| 150 | `_makeSmokeTex()` | 24 |
+| 174 | `_brilhoDoCeu()` | 2 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>pagina-da-partida.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 8 | `QS` | 3 |
+| 14 | `_dom()` | 37 |
+| 51 | `_input()` | 6 |
+| 2194 | `_kd` | 73 |
+| 2267 | `_ku` | 5 |
+| 2272 | `_md` | 44 |
+| 2316 | `_mu` | 10 |
+| 2326 | `_mm` | 20 |
+| 2346 | `_wh` | 17 |
+| 2363 | `_cc` | 1 |
+| 2364 | `_blur` | 1 |
+| 2365 | `_hiddenInput` | 1 |
+| 2366 | `_plc` | 24 |
+| 251 | `_soltaPagina()` | 13 |
+| 264 | `_requestLock()` | 27 |
+| 291 | `_travaAtalhos()` | 17 |
+| 308 | `_soltaAtalhos()` | 4 |
+| 312 | `_ponteiroPreso()` | 1 |
+| 313 | `_soltaPonteiro()` | 1 |
+| 314 | `_uiV3()` | 2 |
+| 316 | `_naPagina()` | 1 |
+| 317 | `_contaVisita()` | 6 |
+| 2677 | `_pauseBackdrop()` | 7 |
+| 331 | `_dmgNumber()` | 21 |
+| 352 | `_teamMarkTex()` | 27 |
+| 379 | `_ensureDolly()` | 41 |
+| 420 | `_tickDolly()` | 22 |
+| 442 | `_dollyDescartado()` | 4 |
 
 </details>
 

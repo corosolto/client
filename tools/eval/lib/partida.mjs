@@ -28,7 +28,31 @@ export function sorteioComSemente(semente) {
    troca, granada, fim de rodada). Este entra pelos mesmos tratadores de tecla e mouse. */
 const TECLAS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'KeyR', 'KeyQ', 'KeyE', 'KeyI'];
 const MOVIMENTOS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'ShiftLeft', 'Space'];
+/* O Game sem tela não tem teclado nem mouse: a mesma ordem vai direto à regra. */
+function maosSemTela(g) {
+  const ordem = g._comandosDoToque();
+  const faz = { Digit1: 'primary', Digit2: 'secondary', Digit3: 'knife', Digit4: 'smoke', Digit5: 'frag', Digit6: 'flash' };
+  return {
+    _kd({ code }) {
+      g.keys[code] = true;
+      if (!g._acceptInput()) return;
+      if (faz[code]) ordem.arma(faz[code]);
+      const ultima = g.player.lastInv;
+      if (code === 'KeyQ' && ultima && ultima !== g.player.weapon) g._switchWeapon(ultima);
+      if (code === 'KeyR') ordem.recarrega();
+      if (code === 'KeyE') ordem.pega();
+      if (code === 'KeyI') g._inspectWeapon();
+    },
+    _ku({ code }) { g.keys[code] = false; },
+    _md({ button }) {
+      if (!g._acceptInput()) return;
+      if (button) ordem.mira(); else { g.mouseDown0 = true; g._tryShoot(); }
+    },
+    _mu({ button }) { if (button) ordem.paraDeMirar(); else ordem.paraDeAtirar(); },
+  };
+}
 function jogadorRoteirizado(game, fluxo) {
+  const maos = game._kd ? game : maosSemTela(game);
   const tecla = (code) => ({ code, preventDefault() {} });
   const escolhe = (lista) => lista[(fluxo() * lista.length) | 0];
   let segurando = [];
@@ -42,13 +66,13 @@ function jogadorRoteirizado(game, fluxo) {
       p.pitch = Math.atan2(dy, Math.hypot(dx, dz));
     }
     if (quadro % 45 === 0) {
-      for (const code of segurando) game._ku(tecla(code));
+      for (const code of segurando) maos._ku(tecla(code));
       segurando = ['KeyW', escolhe(MOVIMENTOS), escolhe(MOVIMENTOS)];
-      for (const code of segurando) game._kd(tecla(code));
+      for (const code of segurando) maos._kd(tecla(code));
     }
-    if (quadro % 90 === 30) { game._kd(tecla(escolhe(TECLAS))); }
-    if (quadro % 60 === 10) game._md({ button: fluxo() < 0.8 ? 0 : 2 });
-    if (quadro % 60 === 40) { game._mu({ button: 0 }); game._mu({ button: 2 }); }
+    if (quadro % 90 === 30) { maos._kd(tecla(escolhe(TECLAS))); }
+    if (quadro % 60 === 10) maos._md({ button: fluxo() < 0.8 ? 0 : 2 });
+    if (quadro % 60 === 40) { maos._mu({ button: 0 }); maos._mu({ button: 2 }); }
   };
 }
 

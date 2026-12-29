@@ -35,7 +35,7 @@ function assertObjectiveJSON(value) {
     active.add(v); pending.push({ value: v, exit: true });
     for (const key of keys) {
       const d = Object.getOwnPropertyDescriptor(v, key);
-      if (typeof key !== 'string' || !d.enumerable || !Object.hasOwn(d, 'value')) throw new TypeError('objective_json');
+      if (typeof key !== 'string' || !d.enumerable || !Object.prototype.hasOwnProperty.call(d, 'value')) throw new TypeError('objective_json');
       pending.push({ value: d.value });
     }
   }

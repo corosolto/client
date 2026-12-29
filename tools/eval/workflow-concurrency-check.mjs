@@ -48,7 +48,7 @@ const POR_PR = [
   'autofix.yml', 'csbrasil-bot-pr-classify.yml',
   'smoke-web.yml', 'pr-gates.yml', 'csbrasil-bot-automerge.yml',
 ];
-const NUNCA_CANCELA = ['ops-diag.yml', 'crash-fix.yml', 'vigia-cron-deploy.yml'];
+const NUNCA_CANCELA = ['ops-diag.yml', 'crash-fix.yml', 'vigia-cron-deploy.yml', 'juncao-staging.yml'];
 
 /* Bloco `concurrency:` na coluna 0 (nível do workflow), lido por indentação: a
    régua roda no check:deploy, que é node puro e sem dependência de YAML. */

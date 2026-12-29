@@ -61,18 +61,27 @@ eval:bordaperto
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:lotes-do-diff
+eval:juncao
+eval:jobsnavegador
 eval:camadas
+eval:jogo-sozinho
+eval:jogo-sozinho:browser
+eval:fumaca-ao
 eval:game-puro
 eval:boot-sem-partida
 eval:host
+eval:escolha-atrasada
+eval:codigo-da-pagina
 eval:host:browser
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida
+eval:momentos-da-tela
 eval:economia-dedicada
 eval:mundo-pronto
 eval:i18n-pagina
 eval:pacote
+eval:sem-hasown
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([
@@ -88,7 +97,7 @@ eval:weapon-passe eval:dispose eval:bot-olho eval:bot-ceu eval:workflowguards
 `);
 
 const CORE = lista(`
-syntax eval:modgraph eval:camadas eval:host eval:error-console arch:check docs:check media:check menuwalls:check anims:check anims:merge:check travessao:check eval:medianet eval:posters eval:mutcega eval:autofix eval:deploygate eval:portaointeiro eval:mutantes-anunciados eval:wfsecret eval:wflocal eval:wftimeout eval:comentario eval:fixture eval:sonda eval:docsautoria eval:contagens-pr eval:check-sem-escrita eval:wfconcurrency eval:wfcheckout eval:portaogatilho eval:sondafilho
+syntax eval:modgraph eval:camadas eval:host eval:escolha-atrasada eval:codigo-da-pagina eval:error-console arch:check docs:check media:check menuwalls:check anims:check anims:merge:check travessao:check eval:medianet eval:posters eval:mutcega eval:autofix eval:deploygate eval:portaointeiro eval:mutantes-anunciados eval:wfsecret eval:wflocal eval:wftimeout eval:comentario eval:fixture eval:sonda eval:docsautoria eval:contagens-pr eval:check-sem-escrita eval:wfconcurrency eval:wfcheckout eval:portaogatilho eval:sondafilho
 eval:workflowguards
 `);
 
@@ -131,7 +140,7 @@ eval:visual-map-contracts mut:flashbang eval:ads1p-public eval:campo-uv eval:ope
 eval:operacao-reset eval:operacao-clock eval:operacao-boarding eval:operacao-npc eval:javaporcos-client-room
 eval:arena-mode eval:lixo eval:lab-publico eval:art-002 eval:emotes-mocap eval:rig-census eval:rede3p
 eval:rigmaos eval:weapon-passe eval:passe eval:cfborda eval:urlassinada eval:tppistola-giro
-eval:bot-combat-loop eval:bot-ceu eval:mutantes-do-diff eval:lotes-do-diff eval:camera3p eval:miralente eval:lobbypegada eval:portecurto eval:portelongas eval:tpporte eval:look eval:bracocolete eval:porteelenco
+eval:bot-combat-loop eval:bot-ceu eval:mutantes-do-diff eval:lotes-do-diff eval:jobsnavegador eval:camera3p eval:miralente eval:lobbypegada eval:portecurto eval:portelongas eval:tpporte eval:look eval:bracocolete eval:porteelenco
 `);
 
 const JOGO = unicos(semBrowser(DEPLOY).filter((p) => !CORE.includes(p) && !CAROS.includes(p)));

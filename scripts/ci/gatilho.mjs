@@ -65,7 +65,8 @@ const COMUM = [
   /^(?:\.github\/actions\/setup-browser\/|scripts\/ci\/instala-deps-chromium\.sh$)/,
   /^scripts\/(aeo|module-cache|copy-wasm|install-git-hooks|adaptador|studio-pack-serving)\.mjs$/,
   /^package-lock\.json$/,
-  /^scripts\/ci\/gatilho\.mjs$/,
+  /^scripts\/ci\/(gatilho|jobs-navegador)\.mjs$/,
+  /^tools\/eval\/(mapa-de-dependencia|mutantes-do-diff)\.mjs$/,
   /^tools\/eval\/ci-navegador\.json$/,
 ];
 
@@ -93,7 +94,6 @@ export const GATILHOS = {
       /^scripts\/fetch-decals\.sh$/,
       /^tools\/viewmodels\/vm-assets\.manifest\.json$/,
       /^tools\/ops\//,
-      /^tools\/eval\/mutantes-do-diff\.mjs$/,
       /^tools\/eval\/lote-navegador\.mjs$/,
       /^tools\/eval\/(?:emotes-check|emote-partida-check|postura-check|canarinho-tail-check|qa-mobile-check|tp-anim3p-check|tp-reload-paired-check|remotos3p-(?:check|mutantes|mut-loader)|lobby-flavio-(?:browser|browser-gate|common|ego))\.mjs$/,
       /^tools\/eval\/lib\/(?:browser-routing|codigo-do-jogo|duration-shards|gpu-profile|tremor-arma)\.mjs$/,
@@ -102,7 +102,7 @@ export const GATILHOS = {
     ],
     /* `npm run` que o workflow chama. A régua cobra os dois lados: passo novo sem
        entrada aqui é vermelho, e entrada aqui sem passo também (passo que sumiu). */
-    passos: ['eval:serve', 'eval:map-fauna-curated:runtime', 'eval:grafite-atual', 'eval:select', 'eval:lobbyarmamao', 'eval:mira-public', 'eval:entrada', 'eval:perfilmobile:browser', 'eval:toquecontroles', 'eval:hudcelular', 'eval:brasilia_hd_placa', 'eval:render:medicao', 'eval:render:mutantes', 'eval:render:baixa:mutantes', 'eval:passe:browser:medicao', 'eval:passe:browser:mutantes', 'eval:vm-maos-mobile-desktop', 'eval:armas', 'eval:fumaca-ao', 'eval:boot', 'eval:vm-troca-sem-legado', 'eval:sertao-livestock-runtime', 'eval:grafite:ar', ...LOTE_NAVEGADOR],
+    passos: ['eval:serve', 'eval:map-fauna-curated:runtime', 'eval:grafite-atual', 'eval:select', 'eval:lobbyarmamao', 'eval:mira-public', 'eval:entrada', 'eval:perfilmobile:browser', 'eval:toquecontroles', 'eval:hudcelular', 'eval:brasilia_hd_placa', 'eval:render:medicao', 'eval:render:mutantes', 'eval:render:baixa:mutantes', 'eval:passe:browser:medicao', 'eval:passe:browser:mutantes', 'eval:vm-maos-mobile-desktop', 'eval:armas', 'eval:boot', 'eval:vm-troca-sem-legado', 'eval:sertao-livestock-runtime', 'eval:grafite:ar', ...LOTE_NAVEGADOR],
     /* Jobs que rodam também em PR draft. Os demais (fora o decide) esperam o `pronto`. */
     leves: [],
   },

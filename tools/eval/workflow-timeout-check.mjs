@@ -16,11 +16,15 @@
    fica dentro de um teto sensato (nenhum job deste repositório precisa de mais
    de 30 min; o mais lento, o smoke, roda em ~6).
 
-   Mutantes: sem-timeout (apaga um), timeout-absurdo (põe 300) e isencao-estourada
+   Nos workflows que todo PR dispara, o checkout tem teto próprio: em 28/12/2026 um `git fetch`
+   preso segurou a vaga pelos 30 min do job. Em 288 checkouts: mediana 32 s, pior 121 s.
+   Com histórico inteiro o teto é 10: ele já passou de 5 min em runner lento (#1130).
+
+   Mutantes: checkout-sem-teto e checkout-folgado (WT4), sem-timeout (apaga um), timeout-absurdo (põe 300) e isencao-estourada
    (passa um job isento do teto medido dele).
 
    Uso: node tools/eval/workflow-timeout-check.mjs
-        [--mutante=sem-timeout|timeout-absurdo|isencao-estourada|soundscape-timeout]
+        [--mutante=checkout-sem-teto|checkout-folgado|sem-timeout|timeout-absurdo|isencao-estourada|soundscape-timeout]
    ============================================================================ */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -28,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 
 const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || '';
 const mutante = arg('mutante');
-if (mutante && !['sem-timeout', 'timeout-absurdo', 'isencao-estourada', 'soundscape-timeout'].includes(mutante)) {
+if (mutante && !['checkout-sem-teto', 'checkout-folgado', 'sem-timeout', 'timeout-absurdo', 'isencao-estourada', 'soundscape-timeout'].includes(mutante)) {
   throw new Error(`mutante desconhecido: ${mutante}`);
 }
 
@@ -40,6 +44,9 @@ const TETO_MAX = 30;
 const TETO_ISENTO = { 'portao-browser.yml:portao': 45, 'ui-regression.yml:classify': 35, 'smoke-web.yml:chat-desktop': 40, 'ci.yml:mapas-e-site': 35 };
 /* O soundscape foi isolado justamente para ter fila curta: 10 min é contrato, não teto genérico. */
 const TETO_EXATO = { 'ci.yml:soundscape': 10 };
+
+const COM_TETO_NO_CHECKOUT = ['ci.yml', 'portao-browser.yml', 'smoke-web.yml', 'ui-regression.yml'];
+const TETO_CHECKOUT = 5, TETO_CHECKOUT_COM_HISTORICO = 10;
 
 /* Parser de indentação, não de YAML: a régua roda no `check:deploy`, que é node
    puro e sem dependência. `jobs:` na coluna 0, nome do job com 2 espaços, chaves
@@ -68,6 +75,14 @@ for (const arquivo of readdirSync(DIR).filter((f) => f.endsWith('.yml')).sort())
   if (mutante === 'timeout-absurdo' && arquivo === 'ci.yml') fonte = fonte.replace(/^ {4}timeout-minutes:.*$/m, '    timeout-minutes: 300');
   if (mutante === 'isencao-estourada' && arquivo === 'portao-browser.yml') fonte = fonte.replace(/^ {4}timeout-minutes:.*$/m, '    timeout-minutes: 60');
   if (mutante === 'soundscape-timeout' && arquivo === 'ci.yml') fonte = fonte.replace(/( {2}soundscape:\n[\s\S]*? {4}timeout-minutes: )10/, (_m, prefixo) => `${prefixo}11`);
+  if (mutante === 'checkout-sem-teto' && arquivo === 'portao-browser.yml') fonte = fonte.replace(/^ {8}timeout-minutes: 5\n/m, '');
+  if (mutante === 'checkout-folgado' && arquivo === 'ci.yml') fonte = fonte.replace(/^ {8}timeout-minutes: 5$/m, '        timeout-minutes: 10');
+  if (COM_TETO_NO_CHECKOUT.includes(arquivo)) {
+    const passos = fonte.split(/^(?= {6}- )/m).filter((passo) => /uses: actions\/checkout@/.test(passo));
+    if (!passos.length) falhas.push(`WT4 ${arquivo}: nenhum checkout encontrado`);
+    const soltos = passos.filter((passo) => !(Number(/^ {8}timeout-minutes: (\d+)$/m.exec(passo)?.[1] ?? Infinity) <= (/^ {10}fetch-depth: 0$/m.test(passo) ? TETO_CHECKOUT_COM_HISTORICO : TETO_CHECKOUT))).length;
+    if (soltos) falhas.push(`WT4 ${arquivo}: ${soltos} de ${passos.length} checkouts sem teto próprio de até ${TETO_CHECKOUT} min (${TETO_CHECKOUT_COM_HISTORICO} com histórico)`);
+  }
   const lista = jobs(fonte);
   if (!lista.length) falhas.push(`WT0 ${arquivo}: nenhum job encontrado — o parser não entendeu o arquivo`);
   for (const job of lista) {
