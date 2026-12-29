@@ -26,11 +26,11 @@
    WT6: com `filter: blob:none` e a árvore inteira, os arquivos descem no `git checkout`, que ninguém repete. Ali o job fica
    em 1.000 B/s: 34 de 3.017 checkouts bons desses passaram de 64 s, e o corte de 1 MB/s derrubou um `dco` (#1944).
 
-   Mutantes: corte-sem-repeticao (WT6), job-frouxo, lentidao-aceita e corte-tardio (WT5), checkout-sem-teto e checkout-folgado (WT4), sem-timeout (apaga um), timeout-absurdo (põe 300) e isencao-estourada
+   Mutantes: corte-sem-repeticao (WT6), job-frouxo, passo-frouxo, lentidao-aceita e corte-tardio (WT5), checkout-sem-teto e checkout-folgado (WT4), sem-timeout (apaga um), timeout-absurdo (põe 300) e isencao-estourada
    (passa um job isento do teto medido dele).
 
    Uso: node tools/eval/workflow-timeout-check.mjs
-        [--mutante=corte-sem-repeticao|job-frouxo|lentidao-aceita|corte-tardio|checkout-sem-teto|checkout-folgado|sem-timeout|timeout-absurdo|isencao-estourada|soundscape-timeout]
+        [--mutante=corte-sem-repeticao|job-frouxo|passo-frouxo|lentidao-aceita|corte-tardio|checkout-sem-teto|checkout-folgado|sem-timeout|timeout-absurdo|isencao-estourada|soundscape-timeout]
    ============================================================================ */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -38,7 +38,7 @@ import { fileURLToPath } from 'node:url';
 
 const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || '';
 const mutante = arg('mutante');
-if (mutante && !['corte-sem-repeticao', 'job-frouxo', 'lentidao-aceita', 'corte-tardio', 'checkout-sem-teto', 'checkout-folgado', 'sem-timeout', 'timeout-absurdo', 'isencao-estourada', 'soundscape-timeout'].includes(mutante)) {
+if (mutante && !['corte-sem-repeticao', 'job-frouxo', 'passo-frouxo', 'lentidao-aceita', 'corte-tardio', 'checkout-sem-teto', 'checkout-folgado', 'sem-timeout', 'timeout-absurdo', 'isencao-estourada', 'soundscape-timeout'].includes(mutante)) {
   throw new Error(`mutante desconhecido: ${mutante}`);
 }
 
@@ -76,6 +76,28 @@ function jobs(fonte) {
   return achados;
 }
 
+/* O valor que o git recebe num passo: vale o env do passo, depois o do job, depois o do topo. */
+const noEnv = (texto, recuo, nome) => new RegExp(`^ {${recuo}}env:\\n(?: {${recuo + 2}}.*\\n)*? {${recuo + 2}}${nome}: '?(\\d+)'?$`, 'm').exec(texto)?.[1];
+function velocidade(arquivo, fonte) {
+  const achados = new Set();
+  const [topo, corpo = ''] = fonte.split(/^jobs:\s*$/m);
+  for (const job of corpo.split(/^(?= {2}[\w-]+:\s*$)/m).slice(1)) {
+    const nome = `${arquivo} · job \`${job.slice(2, job.indexOf(':'))}\``;
+    const [cabeca, ...passos] = job.split(/^(?= {6}- )/m);
+    for (const passo of passos.filter((p) => /uses: actions\/checkout@/.test(p))) {
+      const [limite, tempo] = ['LIMIT', 'TIME'].map((n) => `GIT_HTTP_LOW_SPEED_${n}`).map((n) => Number(noEnv(passo, 8, n) ?? noEnv(cabeca, 4, n) ?? noEnv(topo, 0, n) ?? NaN));
+      if (/^ {10}filter: blob:none$/m.test(passo) && !/^ {10}sparse-checkout:/m.test(passo)) {
+        if (!(limite <= SO_SILENCIO)) achados.add(`WT6 ${nome} baixa os arquivos no git checkout, que ninguém repete, e corta em ${limite} B/s: ponha GIT_HTTP_LOW_SPEED_LIMIT: '${SO_SILENCIO}' no env do job`);
+        continue;
+      }
+      if (!(limite >= LENTO_DEMAIS)) achados.add(`WT5 ${nome} aceita ${limite} B/s num checkout que repete, e o lento prende o job: use GIT_HTTP_LOW_SPEED_LIMIT de ${LENTO_DEMAIS} ou mais`);
+      const pior = 2 * (tempo + PAUSA_S) + CHECKOUT_NORMAL_S;
+      if (!(pior <= TETO_CHECKOUT * 60)) achados.add(`WT5 ${nome}: duas tentativas lentas e uma normal levam ${pior} s e o teto é ${TETO_CHECKOUT * 60}; reduza GIT_HTTP_LOW_SPEED_TIME`);
+    }
+  }
+  return achados;
+}
+
 const falhas = [];
 for (const arquivo of readdirSync(DIR).filter((f) => f.endsWith('.yml')).sort()) {
   let fonte = readFileSync(path.join(DIR, arquivo), 'utf8');
@@ -88,19 +110,10 @@ for (const arquivo of readdirSync(DIR).filter((f) => f.endsWith('.yml')).sort())
   if (mutante === 'lentidao-aceita' && arquivo === 'smoke-web.yml') fonte = fonte.replace("LOW_SPEED_LIMIT: '1000000'", "LOW_SPEED_LIMIT: '1000'");
   if (mutante === 'corte-tardio' && arquivo === 'ci.yml') fonte = fonte.replace("LOW_SPEED_TIME: '60'", "LOW_SPEED_TIME: '120'");
   if (mutante === 'job-frouxo' && arquivo === 'ci.yml') fonte = fonte.replace(/^( {2}soundscape:\n)/m, "$1    env:\n      GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n");
+  if (mutante === 'passo-frouxo' && arquivo === 'ci.yml') fonte = fonte.replace(/^( {2}soundscape:\n[\s\S]*?uses: actions\/checkout@.*\n)/m, "$1        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n");
   if (mutante === 'corte-sem-repeticao' && arquivo === 'ci.yml') fonte = fonte.replace(/^ {6}GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n/m, '');
-  for (const job of /^ {2}GIT_HTTP_LOW_SPEED_LIMIT:/m.test(fonte) ? fonte.split(/^(?= {2}[\w-]+:$)/m) : []) {
-    const semRepeticao = job.split(/^(?= {6}- )/m).some((passo) => /uses: actions\/checkout@/.test(passo) && /^ {10}filter: blob:none$/m.test(passo) && !/^ {10}sparse-checkout:/m.test(passo));
-    const frouxo = [...job.matchAll(/^ {4,}GIT_HTTP_LOW_SPEED_LIMIT: '(\d+)'$/gm)].find(([, v]) => Number(v) < LENTO_DEMAIS)?.[1];
-    if (frouxo && !semRepeticao && /uses: actions\/checkout@/.test(job)) falhas.push(`WT5 ${arquivo} · job \`${job.slice(2, job.indexOf(':'))}\` aceita ${frouxo} B/s num checkout que repete: tire GIT_HTTP_LOW_SPEED_LIMIT do job`);
-    const doJob = Number(/^ {4}env:\n(?: {6}.*\n)*? {6}GIT_HTTP_LOW_SPEED_LIMIT: '(\d+)'$/m.exec(job)?.[1] ?? NaN);
-    if (semRepeticao && !(doJob <= SO_SILENCIO)) falhas.push(`WT6 ${arquivo} · job \`${job.slice(2, job.indexOf(':'))}\` baixa os arquivos no git checkout, que ninguém repete: ponha GIT_HTTP_LOW_SPEED_LIMIT: '${SO_SILENCIO}' no env do job`);
-  }
+  if (/^ {2}GIT_HTTP_LOW_SPEED_LIMIT:/m.test(fonte) || COM_TETO_NO_CHECKOUT.includes(arquivo)) falhas.push(...velocidade(arquivo, fonte));
   if (COM_TETO_NO_CHECKOUT.includes(arquivo)) {
-    const [limite, tempo] = ['LIMIT', 'TIME'].map((n) => Number(new RegExp(`^ {2}GIT_HTTP_LOW_SPEED_${n}: '(\\d+)'$`, 'm').exec(fonte)?.[1] ?? NaN));
-    if (!(limite >= LENTO_DEMAIS)) falhas.push(`WT5 ${arquivo}: o git aceita ${limite} B/s e o checkout lento prende o job; use GIT_HTTP_LOW_SPEED_LIMIT de ${LENTO_DEMAIS} ou mais`);
-    const pior = 2 * (tempo + PAUSA_S) + CHECKOUT_NORMAL_S;
-    if (!(pior <= TETO_CHECKOUT * 60)) falhas.push(`WT5 ${arquivo}: duas tentativas lentas e uma normal levam ${pior} s e o teto é ${TETO_CHECKOUT * 60}; reduza GIT_HTTP_LOW_SPEED_TIME`);
     const passos = fonte.split(/^(?= {6}- )/m).filter((passo) => /uses: actions\/checkout@/.test(passo));
     if (!passos.length) falhas.push(`WT4 ${arquivo}: nenhum checkout encontrado`);
     const soltos = passos.filter((passo) => !(Number(/^ {8}timeout-minutes: (\d+)$/m.exec(passo)?.[1] ?? Infinity) <= (/^ {10}fetch-depth: 0$/m.test(passo) ? TETO_CHECKOUT_COM_HISTORICO : TETO_CHECKOUT))).length;
