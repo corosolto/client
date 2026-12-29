@@ -29,6 +29,10 @@ const nome = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || 
 const SELECAO = 'lotes-do-diff.mjs', MAPA = 'mapa-de-dependencia.mjs', PR_STAGING = "        if: github.event_name == 'pull_request' && github.base_ref == 'staging'\n        env:\n";
 const MUTANTES = {
   'sem-import': ['LD1', MAPA, 'preguicosos.has(v))) fila.push(v);', 'preguicosos.has(v))) ;'],
+  'bloco-cortado': ['LD1', MAPA, 'b[1] === familia).map((b) => b[0])', 'b[1] === familia).map((b) => b[0].split(/^function /m)[0])'],
+  'familia-so-simula': ['LD1', MAPA, '[...raizes, ...executa]', 'raizes'],
+  'familia-sem-comando': ['LD1', MAPA, "f ? expande(comando).replaceAll(INVARIANTES, '')", "f ? ''"],
+  'familia-mistura-passos': ['LD1', MAPA, "`${familia ?? ''}\\0${comando}`", 'familia ?? comando'],
   'sem-citacao': ['LD1', MAPA, 'if (citaArquivo(c, arquivo, a)) return', 'if (false) return'],
   'sem-pasta': ['LD1', MAPA, 'if (c.varre) return', 'if (false) return'],
   'lista-vira-caminho': ['LD1', MAPA, 'if (emLista(em)) itens.push(', 'if (false) itens.push('],
@@ -108,6 +112,9 @@ try {
     for (const [arquivo, passo, depende, porque] of [
       ['public/js/vmattach.js', 'Invariantes do viewmodel', true, 'simulação da família importa'],
       ['public/vendor/three.module.js', 'Invariantes do viewmodel', true, "`import 'three'`"],
+      ['tools/eval/lib/glb-materiais.mjs', 'Invariantes do viewmodel', true, 'import da régua que o bloco da família executa'],
+      ['tests/fresh-report.test.mjs', 'Seletores e invariantes de fonte', true, 'teste no mesmo passo da família'],
+      ['tests/fresh-report.test.mjs', 'Invariantes do viewmodel', false, 'teste do passo de outra família'],
       ['tests/map-fauna-curated.test.mjs', 'Fauna curada no mapa e preload mobile', true, 'caminho montado com o nome'],
       ['public/models/skins/manifest.json', 'eval:tpcotovelo', true, 'a régua cita'],
       ['.github/workflows/portao-browser.yml', 'ops:test', true, 'um teste do curinga cita'],
@@ -125,6 +132,7 @@ try {
       if (!u || !existsSync(arquivo)) { cobra('LD1', false, `alvo do teste sumiu: ${arquivo} ou ${passo}`); continue; }
       cobra('LD1', Boolean(mapa.motivo(u, arquivo)) === depende, `${arquivo} ${depende ? 'roda' : 'não roda'} "${passo}" (${porque})`);
     }
+    cobra('LD1', !mapa.motivo({ comando: 'cat saida', familia: 'fonte' }, 'tests/fresh-report.test.mjs'), 'passo que só publica a família não herda o comando do outro');
     // Cada dependência aqui tem um caminho só, para o mutante daquele caminho não se esconder atrás de outro.
     const texto = {
       'scripts/kit.mjs': "const DIR = join(RAIZ, 'public', 'img', 'textures'); readdirSync(DIR)",

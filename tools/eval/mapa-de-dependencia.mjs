@@ -171,17 +171,19 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
       if (le(`tools/eval/${arquivo}`) === null) throw new Error(`simulação ${id} sem arquivo conhecido`);
       return `tools/eval/${arquivo}`;
     });
-    const blocos = t.split(/^(?=bloco\(|function |const \w+ = |for \()/m).filter((b) => b.startsWith(`bloco('${familia}'`)).join('\n');
-    return { raizes, ids: ids.length ? ids : null, blocos };
+    // O bloco vai até o `});` dele: função declarada lá dentro não o termina.
+    const blocos = [...t.matchAll(/^bloco\('([\w-]+)'[\s\S]*?^\}(?:, \{.*\})?\);$/gm)].filter((b) => b[1] === familia).map((b) => b[0]).join('\n');
+    const executa = [...blocos.matchAll(/'(tools\/eval\/[\w./-]+\.mjs)'/g)].map((m) => m[1]).filter((a) => le(a) !== null);
+    return { raizes: [...raizes, ...executa], ids: ids.length ? ids : null, blocos };
   };
 
   const memo = new Map();
   /* Tudo o que o passo alcança: arquivos do fecho, os que são ferramenta (texto conta) e o texto do próprio comando. */
   const fecho = (unidade) => {
-    const { comando, familia } = unidade, chave = familia ? `inv:${familia}` : comando;
+    const { comando, familia } = unidade, chave = `${familia ?? ''}\0${comando}`;
     if (memo.has(chave)) return memo.get(chave);
-    const f = familia ? daFamilia(familia) : null, inteiro = f ? f.blocos : expande(comando);
-    const raizes = f ? f.raizes : [...inteiro.matchAll(/[\w./@*-]+\.(?:mjs|js|cjs|py|sh)\b/g)].flatMap((m) => (m[0].includes('*') ? rastreados.filter((a) => path.matchesGlob(a, m[0])) : path.posix.normalize(m[0])));
+    const f = familia ? daFamilia(familia) : null, chama = f ? expande(comando).replaceAll(INVARIANTES, '') : expande(comando), inteiro = f ? `${f.blocos}\n${chama}` : chama;
+    const raizes = [...(f?.raizes ?? []), ...[...chama.matchAll(/[\w./@*-]+\.(?:mjs|js|cjs|py|sh)\b/g)].flatMap((m) => (m[0].includes('*') ? rastreados.filter((a) => path.matchesGlob(a, m[0])) : path.posix.normalize(m[0])))];
     const arquivos = alcance(raizes, true);
     if (f) for (const a of [INVARIANTES, ...vizinhosDeImport(INVARIANTES)]) arquivos.add(a);
     const ferramentas = [...arquivos].filter((a) => le(a) !== null && !a.startsWith('public/') && !a.startsWith('src/') && !(f && a === INVARIANTES));
