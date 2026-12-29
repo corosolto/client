@@ -1,6 +1,6 @@
 /* Treta Pop · Ajustes (#settings-panel). Carregado por tp/ligar.js só com ?ui=v3. */
 import { tr, translateDom } from '../i18n.js';
-import { mountProfilePreferences } from '../account-entry.js';
+import { host } from '../host.js';
 
 const ABAS = [
   ['mira', 'MIRA'],
@@ -42,8 +42,8 @@ function trocarAba(painel, aba) {
 function montarPrivacidade(painel) {
   const caixa = painel.querySelector('.tp-aj-privacidade');
   if (!caixa || caixa.childElementCount) return;
-  /* o bloco vem do account-entry.js sem tr(): traduz depois de montar, e de novo quando a conta responde */
-  const pronto = mountProfilePreferences(caixa);
+  /* o bloco vem da plataforma sem tr(): traduz depois de montar, e de novo quando a conta responde */
+  const pronto = host.conta.mostrarPreferencias(caixa);
   translateDom(caixa);
   pronto.then(() => translateDom(caixa), () => {});
 }

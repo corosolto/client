@@ -32,7 +32,7 @@ const MUTANTES = ['campo-extra', 'coorte-fora', 'software-volta', 'sem-consentim
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
-let main = readFileSync(path.join(ROOT, 'public/js/main.js'), 'utf8');
+let main = readFileSync(path.join(ROOT, 'public/js/host-medicao.js'), 'utf8');
 const index = readFileSync(path.join(ROOT, 'src/pages/index.astro'), 'utf8');
 const trocar = (src, de, para) => {
   if (!src.includes(de)) throw new Error(`mutante ${mutante} não achou o alvo: ${de}`);
@@ -93,7 +93,7 @@ const conferir = (onde, caso, r) => {
 };
 
 const fnMain = extrair(main, 'function sinaisDeBuild()');
-if (!fnMain) falhas.push('TC1 sinaisDeBuild() sumiu de main.js');
+if (!fnMain) falhas.push('TC1 sinaisDeBuild() sumiu de host-medicao.js');
 else for (const caso of CASOS) {
   const r = vm.runInNewContext(`${fnMain}; sinaisDeBuild()`, ambiente(caso));
   conferir('TC1', caso, { ...r });
@@ -140,4 +140,4 @@ if (falhas.length) {
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`telemetria-coorte-check: PASS (${CASOS.length} casos em main.js e index.astro, ${usos} envios com consentimento)`);
+console.log(`telemetria-coorte-check: PASS (${CASOS.length} casos em host-medicao.js e index.astro, ${usos} envios com consentimento)`);

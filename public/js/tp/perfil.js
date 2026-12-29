@@ -66,7 +66,7 @@ const marcas = (r) => (r.symbol === 'star' ? '★' : '▲').repeat(r.marks);
    Ela só vale quando é do mesmo personagem base; sem ela (ou payload antigo) fica o retrato do base. */
 const SKINS = new Map(TRETA_SKINS.map((s) => [s.id, s]));
 function personagemDe(p) {
-  const base = Object.hasOwn(PROFILE_CHARACTERS, p?.last_character || '') ? PROFILE_CHARACTERS[p.last_character] : null;
+  const base = Object.prototype.hasOwnProperty.call(PROFILE_CHARACTERS, p?.last_character || '') ? PROFILE_CHARACTERS[p.last_character] : null;
   const skin = typeof p?.last_skin === 'string' ? SKINS.get(p.last_skin) : null;
   if (skin && (!base || skin.character === base.id)) {
     const src = `/img/skins/${skin.id}.webp`;

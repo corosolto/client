@@ -15,6 +15,7 @@
 
    Mutantes: --mutante=sem-ping-partida | ping-sem-conta | sem-modo-arma | ping-duplicado | ping-antes-guarda */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 if (mutante && !['sem-ping-partida', 'ping-sem-conta', 'sem-modo-arma', 'ping-duplicado', 'ping-antes-guarda'].includes(mutante)) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }
@@ -43,11 +44,11 @@ const extraiBloco = (src, ancora) => {
   }
   return '';
 };
-const chamadaPresenca = "  void api('/api/social', { action: 'presence', uid: getAnonId() });";
-let main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+const chamadaPresenca = "  host.conta.presente();";
+let main = codigoDaPagina();
 const community = readFileSync(new URL('../../public/js/community.js', import.meta.url), 'utf8');
 if (mutante === 'sem-ping-partida') main = muta(main, "  pingPresencaConta();   // posse navegador→conta + last_active desde o 1º segundo de jogo\n", '');
-if (mutante === 'ping-sem-conta') main = muta(main, '  if (!contaNick || testMode) return;\n  void api(', '  if (testMode) return;\n  void api(');
+if (mutante === 'ping-sem-conta') main = muta(main, '  if (!contaNick || testMode) return;\n  host.conta.', '  if (testMode) return;\n  host.conta.');
 if (mutante === 'sem-modo-arma') main = muta(main, "weaponMode: settings.wpnMode || 'all',", '');
 if (mutante === 'ping-duplicado') main = muta(main, chamadaPresenca, `${chamadaPresenca}\n${chamadaPresenca}`);
 if (mutante === 'ping-antes-guarda') main = muta(main, `  if (!contaNick || testMode) return;\n${chamadaPresenca}`, `${chamadaPresenca}\n  if (!contaNick || testMode) return;`);
@@ -56,9 +57,10 @@ const falhas = [];
 const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); console.log(`${id} ${ok ? 'PASSA' : 'FALHA'} — ${msg}`); };
 
 const fn = extraiBloco(main, 'function pingPresencaConta()');
+const envio = main.match(/^  presente\(\) \{([^\n]*)\},$/m)?.[1] || '';
 let pingPresencaConta;
 try {
-  pingPresencaConta = new Function('api', 'contaNick', 'testMode', 'getAnonId', fn);
+  pingPresencaConta = new Function('api', 'contaNick', 'testMode', 'getAnonId', `const host = { conta: { presente() {${envio}} } };\n${fn}`);
 } catch (error) {
   console.error(`PRESENCA-CONTA INFRA: função inválida — ${error.message}`);
   process.exit(2);
@@ -78,11 +80,10 @@ cobra('PC1', chamadasLogin.length === 1 && JSON.stringify(chamadasLogin[0]) === 
 cobra('PC2', executaPing('').length === 0 && executaPing('conta-logada', true).length === 0, 'sem conta logada ou em testMode não manda');
 const startGame = main.match(/async function _startGame\([^)]*\) \{([\s\S]{0,600})/)?.[1] || '';
 cobra('PC3', /pingPresencaConta\(\);/.test(startGame), '_startGame dispara a presença da conta');
-const onSession = main.match(/onSession:auth=>\{([\s\S]*?)\},onReady:/)?.[1] || '';
-const perfilLogado = extraiBloco(onSession, 'if(auth?.profile)');
-const trocaConta = extraiBloco(main, "document.addEventListener('cs-account-change',(e)=>");
+const onSession = extraiBloco(main, 'aoAbrir: (perfil) =>');
+const trocaConta = extraiBloco(main, 'aoTrocar: (nick) =>');
 const pingsNaTroca = trocaConta.match(/pingPresencaConta\(\)/g)?.length || 0;
-cobra('PC4', !perfilLogado.includes('pingPresencaConta()') && /mudou=Boolean\(nick && nick!==contaNick\)/.test(trocaConta) && /if\(mudou\)pingPresencaConta\(\)/.test(trocaConta) && pingsNaTroca === 1, 'onboarding deduplica eventos e manda uma presença');
+cobra('PC4', onSession !== '' && !onSession.includes('pingPresencaConta()') && /mudou = Boolean\(nick && nick !== contaNick\)/.test(trocaConta) && /if \(mudou\) pingPresencaConta\(\)/.test(trocaConta) && pingsNaTroca === 1, 'onboarding deduplica eventos e manda uma presença');
 cobra('PC5', !/setInterval[\s\S]{0,120}pingPresencaConta/.test(main) && /setInterval[\s\S]{0,180}api\('\/api\/social',presenca\(\)\)[\s\S]{0,300},30000\)/.test(community), 'community.js mantém o único pulso de 30 s');
 cobra('PC6', /sendMatchEvent[\s\S]{0,900}weaponMode: settings\.wpnMode \|\| 'all'/.test(main), 'sendMatchEvent leva weaponMode');
 
