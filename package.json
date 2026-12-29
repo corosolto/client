@@ -394,7 +394,7 @@
     "eval:mutcega": "node tools/eval/mutacao-cega-check.mjs && node --test tests/mutantes-juntos.test.mjs",
     "eval:wfsecret": "node tools/eval/workflow-secret-check.mjs",
     "eval:workflowguards": "node --test tests/workflow-guards.test.mjs tests/instala-ffmpeg.test.mjs",
-    "//eval:chromiumdeps": "O Chromium do CI vem do cache e só vai ao espelho do apt quando falta pacote: em 28/12/2026 o espelho lento levou o passo de 21 s a 524 s. Roda o script com apt de mentira; CD1 a CD8, 13 mutantes.",
+    "//eval:chromiumdeps": "O Chromium do CI vem do cache e só vai ao espelho do apt quando falta pacote: em 28/12/2026 o espelho lento levou o passo de 21 s a 524 s. Roda o script com apt de mentira; CD1 a CD8, 15 mutantes.",
     "eval:chromiumdeps": "node tools/eval/chromium-deps-check.mjs && node tools/eval/chromium-deps-check.mjs --mutantes",
     "eval:wflocal": "node tools/eval/workflow-local-action-check.mjs",
     "eval:wftimeout": "node tools/eval/workflow-timeout-check.mjs",

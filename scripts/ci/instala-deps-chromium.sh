@@ -16,16 +16,19 @@ if compgen -G "$guarda/*.deb" > /dev/null; then
   rm -f "$guarda"/*.deb
 fi
 
+# O prazo, em segundos, é das duas metades juntas.
 baixa() {
-  sudo "$@" apt-get update -qq || return 1
+  local fim=$((SECONDS + $1))
+  sudo timeout "$1" apt-get update -qq || return 1
   faltam="$(confere | sed -n 's/^  //p')"
-  sudo "$@" apt-get install -y -qq --download-only --no-install-recommends -o Dir::Cache::archives="$guarda" $faltam
+  sudo timeout $((fim > SECONDS ? fim - SECONDS : 1)) apt-get install -y -qq --download-only --no-install-recommends -o Dir::Cache::archives="$guarda" $faltam
 }
-# Fora da região lenta cada metade leva 1 s. A última tentativa não tem corte: lenta é melhor que vermelha.
-if ! baixa timeout 20; then
+# Fora da região lenta cada metade leva 1 s. A última tentativa tem 10 min: o pior caso visto precisou de 584 s (29/12/2026),
+# e lenta é melhor que vermelha.
+if ! baixa 20; then
   echo "::warning::espelho lento; tenta o seguinte da lista"
   if [ -f "${ESPELHOS:=/etc/apt/apt-mirrors.txt}" ]; then sudo sed -i.antes '/azure\.archive/d' "$ESPELHOS"; fi
-  baixa timeout 20 || baixa env
+  baixa 20 || baixa 600 || { echo "::error::nenhum espelho entregou os pacotes do Chromium em 10 min"; exit 1; }
 fi
 sudo apt-get install -y -qq --no-download --no-install-recommends -o Dir::Cache::archives="$guarda" $faltam
 sudo rm -rf "$guarda/partial" "$guarda/lock"
