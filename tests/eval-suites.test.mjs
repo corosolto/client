@@ -77,6 +77,51 @@ for (const nome of Object.keys(BASELINE_SHA256)) {
   });
 }
 
+const FONTE_SUITES = readFileSync(new URL('../tools/eval/suites.mjs', import.meta.url), 'utf8');
+const LISTA = /const (\w+) = lista\(`\n([\s\S]*?)\n`\)/g;
+const foraDaForma = (fonte) => [...fonte.matchAll(LISTA)].flatMap(([, nome, texto]) => {
+  const linhas = texto.split('\n');
+  return linhas.flatMap((linha, i) => {
+    if (!/^\S+$/.test(linha)) return [`${nome}: ponha uma régua por linha em tools/eval/suites.mjs ("${linha.slice(0, 60)}")`];
+    return linhas.indexOf(linha) === i ? [] : [`${nome}: ${linha} aparece duas vezes em tools/eval/suites.mjs`];
+  });
+});
+
+test('cada lista tem uma régua por linha, sem repetir', () => {
+  assert.equal(FONTE_SUITES.match(/= lista\(/g).length, [...FONTE_SUITES.matchAll(LISTA)].length, 'há uma lista fora do formato, que este teste não lê');
+  assert.deepEqual(foraDaForma(FONTE_SUITES), []);
+});
+
+test('régua repetida, em qualquer linha de qualquer lista, reprova; duas na mesma linha também', () => {
+  for (const [bloco, nome, texto] of FONTE_SUITES.matchAll(LISTA)) {
+    const linhas = texto.split('\n');
+    const com = (novas) => foraDaForma(bloco.replace(texto, novas.join('\n')));
+    for (const [i, passo] of linhas.entries()) assert.deepEqual(com(linhas.toSpliced(i, 0, passo)), [`${nome}: ${passo} aparece duas vezes em tools/eval/suites.mjs`]);
+    assert.match(com([`${linhas[0]} ${linhas[1]}`, ...linhas.slice(2)]).join(), /ponha uma régua por linha/);
+  }
+});
+
+test('dois PRs com réguas novas em pontos diferentes juntam sem conflito; com a lista numa linha só, conflitam', () => {
+  const [a, b] = [['eval:mapid', 'eval:mapa-novo'], ['eval:nick', 'eval:nick-novo']];
+  const depoisDe = (fonte, [vizinha, nova]) => {
+    const com = fonte.replace(`\n${vizinha}\n`, `\n${vizinha}\n${nova}\n`);
+    assert.notEqual(com, fonte, `${vizinha} saiu da fast: escolha outra vizinha`);
+    return com;
+  };
+  const junta = (base, nosso, deles) => {
+    const dir = mkdtempSync(join(tmpdir(), 'junta-suites-'));
+    try {
+      const arquivos = Object.entries({ nosso, base, deles }).map(([nome, texto]) => { const arquivo = join(dir, nome); writeFileSync(arquivo, texto); return arquivo; });
+      return spawnSync('git', ['merge-file', '-p', ...arquivos], { encoding: 'utf8' });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const r = junta(FONTE_SUITES, depoisDe(FONTE_SUITES, a), depoisDe(FONTE_SUITES, b));
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, depoisDe(depoisDe(FONTE_SUITES, a), b));
+  const numaLinha = (fonte) => fonte.replace(LISTA, (_, nome, texto) => `const ${nome} = lista(\`\n${texto.replaceAll('\n', ' ')}\n\`)`);
+  assert.equal(junta(...[FONTE_SUITES, depoisDe(FONTE_SUITES, a), depoisDe(FONTE_SUITES, b)].map(numaLinha)).status, 1);
+});
+
 test('fast adds staging, Studio, rig checks, season-pass and production-crash checks without deleting migrated steps', () => {
   assert.ok(SUITES.fast.includes('eval:portalembed'));
   assert.ok(SUITES.fast.includes('eval:lixo'));
