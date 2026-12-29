@@ -26,10 +26,14 @@
 
    USO: BASE=http://127.0.0.1:9347 node tools/eval/postura-check.mjs [ids]
         --mutante=morto (PS1) | atras (PS2) | tremor (PS6) | solto (PS4)
+        --coleta: recolhe memória logo depois de cada medição, o instante em que o Chrome 151
+          perdia a promessa. Mutantes: promessa-solta (volta ao page.evaluate, com a coleta;
+          não mede nada em Chrome que segura a promessa, saída 78) | medicao-trava (o limite)
    ============================================================================ */
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { medeNaPagina } from './lib/mede-na-pagina.mjs';
 import { subirServe } from './lib/serve-eval.mjs';
 import { TREMOR_MAX } from './lib/tremor-arma.mjs';
 
@@ -37,6 +41,10 @@ const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORTA || 9362}`
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const IDS = process.argv.slice(2).filter((a) => !a.startsWith('-') && !a.startsWith('--mutante'));
 const ARMAS = ['ak', 'pistol', 'knife'];
+const DA_MEDIDA = ['promessa-solta', 'medicao-trava'];
+const COLETA = process.argv.includes('--coleta') || MUT === 'promessa-solta';
+// A régua inteira levou no máximo 44 s em 17 lotes verdes do CI (27 e 28/12/2026): uma combinação não chega a 60 s.
+const LIMITE_MS = MUT === 'medicao-trava' ? 5000 : 60000;
 
 const servidor = process.env.BASE ? null : await subirServe(process.env.PORTA || 9362, { url: BASE });
 
@@ -59,29 +67,33 @@ const DIVIDA = new Set([
 const ESPERADO = {
   morto: ['PS1'], atras: ['PS2'], tremor: ['PS6'], solto: ['PS4'], 'cotovelo-reto': ['PS5'],
 };
-if (MUT && !ESPERADO[MUT]) throw new Error(`mutante desconhecido: ${MUT}`);
+if (MUT && !ESPERADO[MUT] && !DA_MEDIDA.includes(MUT)) throw new Error(`mutante desconhecido: ${MUT}`);
 
 const gRoot = execSync('npm root -g').toString().trim();
 const pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
 const chromium = pw.chromium || pw.default?.chromium;
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--headless=new', '--mute-audio'],
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--headless=new', '--mute-audio', ...(COLETA ? ['--js-flags=--expose-gc'] : [])],
 });
 const page = await browser.newPage({ viewport: { width: 320, height: 320 } });
 page.on('pageerror', (e) => console.error('[pageerror]', e.message));
 await page.goto(`${BASE}/modelviewer.html?id=canarinho&wpn=pistol${MUT ? `&mut=${MUT}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
 
-const ids = IDS.length ? IDS : await page.evaluate(async () => {
+const ids = IDS.length ? IDS : await medeNaPagina(page, async () => {
   const C = await import('./js/characters.js');
   const G = await import('./js/glbchars.js');
   return C.CHARACTERS.filter((c) => G.GLB_CHARS.has(c.id)).map((c) => c.id);
-});
+}, null, { nome: 'lista de personagens', limiteMs: LIMITE_MS });
 
+const mede = MUT === 'promessa-solta' ? (pagina, medir, argumento) => pagina.evaluate(medir, argumento) : medeNaPagina;
 const linhas = [];
+let quedaDaMedida = '';
+medicao:
 for (const id of ids) {
   for (const wid of ARMAS) {
-    const r = await page.evaluate(async ([cid, w, mut]) => {
+    const r = await mede(page, async ([cid, w, mut, coleta]) => {
+      if (mut === 'medicao-trava') await new Promise(() => {});
       const THREE = await import('three');
       const G = await import('./js/glbchars.js');
       const C = await import('./js/characters.js');
@@ -161,12 +173,26 @@ for (const id of ids) {
       };
       const mov = { walk: tremor('walk'), run: tremor('run') };
       if (mut === 'atras' && estados.idle) estados.idle.armaZrel = -0.05;
+      let coletas = coleta ? 8 : 0;
+      const recolhe = () => { if (coletas--) { globalThis.gc(); Promise.resolve().then(recolhe); } };
+      if (coleta) Promise.resolve().then(recolhe);
       return { id: cid, character, arma: w, oneHanded: !!m.ctrl.oneHanded, estados, mov };
-    }, [id, wid, MUT]);
+    }, [id, wid, MUT, COLETA], { nome: `${id} com ${wid}`, limiteMs: LIMITE_MS }).catch((e) => {
+      if (!DA_MEDIDA.includes(MUT)) throw e;
+      quedaDaMedida = e.message.split('\n')[0];
+    });
+    if (quedaDaMedida) break medicao;
     if (r) linhas.push(r);
   }
 }
+const versao = browser.version();
 await browser.close();
+if (DA_MEDIDA.includes(MUT)) {
+  const esperada = MUT === 'promessa-solta' ? /promise was garbage collected/ : new RegExp(`^${ids[0]} com ${ARMAS[0]}: a medição travou, sem resultado em 5 s$`);
+  const ok = esperada.test(quedaDaMedida), naoMede = !ok && !quedaDaMedida && MUT === 'promessa-solta';
+  console.log(`== ${MUT}: ${ok ? 'mutante reprovado como devia' : naoMede ? `não medido, o Chrome ${versao} segura a promessa` : 'MUTAÇÃO PASSOU'} (${quedaDaMedida || 'nenhuma queda'})`);
+  process.exit(ok ? 0 : naoMede ? 78 : 1);
+}
 
 /* ---------------- cláusulas ---------------- */
 const cobrarDivida = !IDS.length;   // com filtro de ids, quem ficou de fora não é dívida paga
