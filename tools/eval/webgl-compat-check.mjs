@@ -27,6 +27,7 @@
      --mutante=texture-lod-ext devolve a chamada que exige extensão e acende WG11
    ============================================================================ */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const MUT = (process.argv.find((arg) => arg.startsWith('--mutante=')) || '').split('=')[1] || '';
 let source = readFileSync('public/js/glcontext.js', 'utf8');
@@ -121,7 +122,7 @@ try {
   if (supplied !== null || contextCalls.length !== 1)
     failures.push(`WG9 canvas fornecido foi reutilizado após falha do renderer (${contextCalls.length} tentativas)`);
 
-  let main = readFileSync('public/js/main.js', 'utf8');
+  let main = codigoDaPagina();
   let characters = readFileSync('public/js/characters.js', 'utf8');
   const threeVendor = readFileSync('public/vendor/three.module.js', 'utf8');
   let site = readFileSync('public/js/site-bg.js', 'utf8');
@@ -136,7 +137,7 @@ try {
   if (forbidden) failures.push(`WG5 boot ainda abre ${forbidden} contexto(s) de sonda`);
   if (/new THREE\.WebGLRenderer\(\{ canvas, antialias: true, alpha: true \}\)/.test(main))
     failures.push('WG5 preview ainda abre renderer sem a factory de compatibilidade');
-  if (!main.includes("staticPreviews = LEAN && !ASSET_CHECK") || !main.includes("const LEAN = COMPAT_MODE || AUTO_LOW"))
+  if (!main.includes("soRetratos: LEAN && !ASSET_CHECK") || !main.includes("staticPreviews = pagina.soRetratos") || !main.includes("const LEAN = COMPAT_MODE || AUTO_LOW"))
     failures.push('WG5 modo degradado não desliga o renderer secundário fora do smoke de assets');
   if (!site.includes('{ optional: true }') || /throw new Error\(['\"]site-bg/.test(site))
     failures.push('WG6 fundo WebGL decorativo ainda pode derrubar a rota');

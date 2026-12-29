@@ -4,7 +4,7 @@ import { assetUrl } from './data/asseturl.js';
 import { cegueiraFlash } from './flashbang.js';
 
 export const comGranadas = (Base, {
-  FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, skyRadiance, GLTFLoader,
+  FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, GLTFLoader,
 }) => class extends Base {
   _updateSmokeHud() {
     if (this.el && this.el.smokeCount) this.el.smokeCount.textContent = '💨 ' + (this.player.smokes | 0) + '   🧨 ' + (this.player.frags | 0)
@@ -230,11 +230,11 @@ export const comGranadas = (Base, {
      Kill-switch: ?smokealb=<0..1> (?smokealb=2.07 reproduz o branco antigo no praca_poderes). */
   _corDaFumaca() {
     if (this._smokeCol) return this._smokeCol;
-    // `skyRadiance` devolve a radiância do céu DESTE mapa já em espaço linear de trabalho
+    // `_brilhoDoCeu` devolve a radiância do céu DESTE mapa já em espaço linear de trabalho
     // (bloom.js), então multiplicar por escalar é escalar radiância. NÃO se usa `scene.fog`
     // aqui de propósito: o piscina_treta é salão fechado e não tem névoa, mas o céu dele foi
     // medido igual — a régua tem que valer nos 5, inclusive no que não tem névoa.
-    const ceu = skyRadiance(this._mapId);
+    const ceu = this._brilhoDoCeu();
     const ov = parseFloat(QS.get('smokealb'));
     const alb = isFinite(ov) ? ov : 0.75;
     // BUG-186: cinza neutro com a MESMA luminância (FOG1 intacta) — tingida de céu, a

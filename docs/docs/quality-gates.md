@@ -410,11 +410,18 @@ O job `sem-dono` do `ci.yml` calcula, a cada execução, quais passos de `fast` 
 nenhum workflow cita, e roda todos em lotes. Régua nova entra no lote sozinha; ganhou job
 próprio, sai sozinha. Para ver a conta: `node tools/eval/ci-sem-dono.mjs --lista`.
 
-O que não cabe ali fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
-exige navegador, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
+Régua que exige servidor e navegador entra em `tools/eval/ci-navegador.json`, e o job
+`portao-sem-dono` do `portao-browser.yml` roda todas em lotes. Vermelho conhecido ali é dívida com o
+número medido e as cláusulas aceitas: cláusula nova na mesma régua barra.
+
+O que não cabe em nenhum dos dois fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
+só mede no hook, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
 dia em que ela passar, para que a lista só encolha. O hook local não roda dívida: ela barraria
 o push de quem não a causou. Quem garante que o job não some é o
 `npm run eval:ci-sem-dono`.
+
+Régua aposentada sai da suíte e entra em `fora`, no mesmo arquivo, com o motivo e com a régua que barra
+no lugar dela. O script continua valendo para auditoria manual.
 
 ## O PR só refaz a prova da régua que ele alcança
 
@@ -423,12 +430,70 @@ que ela quebra. Por isso o PR para o `staging` roda **todas as réguas** e só o
 o diff toca: o arquivo da régua, um módulo que ela importa, um fonte que ela cita, uma pasta que
 ela varre ou o comando dela no `package.json`. Quem decide é `tools/eval/mutantes-do-diff.mjs`,
 no job `setup`; o `runner.mjs` lê a lista e escreve "sem os mutantes" ao lado do passo. O job
-`portao-armas`, de navegador, usa a mesma escolha nos dois passos mais lentos, com `--roda <passo>`.
+`portao-armas`, de navegador, usa a mesma escolha no passo mais lento, com `--roda <passo>`.
 
 O PR do `staging` para a `main` não recebe a lista e roda todos os mutantes: régua que ficou cega
 por uma mudança distante aparece ali, antes da produção. Sem lista, tudo roda. Para ver a conta
 do seu branch: `node tools/eval/mutantes-do-diff.mjs --base=origin/staging`. Quem garante a
 escolha é o `npm run eval:mutantes-do-diff`.
+
+## O PR para o staging só roda o que ele alcança
+
+No PR para o `staging`, o job `setup` calcula quais passos do pr-fast o diff pode quebrar
+(`tools/eval/lotes-do-diff.mjs`). Um passo roda quando o diff toca um módulo que ele importa, um
+arquivo que ele cita, uma pasta que ele varre, um mapa que ele carrega ou o comando dele no `package.json`. O lote
+sem nenhum passo aparece como `skipped`, e o `build` só aceita esse `skipped` quando o `setup`
+citou o lote. O resumo do run mostra quantos passos rodaram em cada um.
+
+**Na dúvida, roda tudo:** qualquer arquivo em `.github/workflows/` ou `.github/actions/`, arquivo que
+nenhum passo conhece, `package-lock.json`, script `pre` ou `post` de outro, o que o `setup` roda ou
+qualquer erro na conta. Para pedir tudo, ponha a etiqueta `ci-completo`
+no PR e rode o `pr-fast` de novo.
+
+O PR do `staging` para a `main` é a **bateria completa**: roda todos os lotes e todos os mutantes.
+Merge novo no `staging` espera a bateria em andamento, e merges seguidos viram uma bateria só.
+Quando ela reprova, o job `merges-desde-a-verde` lista os merges desde a última verde.
+
+Para ver a conta do seu branch: `node tools/eval/lotes-do-diff.mjs --base=origin/staging`, com
+`--porque=<passo>` para saber o motivo de um passo. Passo caro novo no `ci.yml` pode ganhar a
+condição `passos_fora` com o próprio nome; sem ela, ele roda sempre que o lote roda. Quem garante a
+escolha é o `npm run eval:lotes-do-diff`.
+
+### Os jobs de navegador seguem a mesma ideia
+
+No PR para o `staging`, o job `decide` do `portao-browser` e do `smoke-web` diz quais jobs o diff não
+alcança (`scripts/ci/jobs-navegador.mjs`). Eles aparecem como `skipped`, e o agregador `portao` só
+aceita o pulo que o `decide` nomeou. `portao-core` e `smoke` rodam sempre que o jogo muda, porque
+provam que ele abre. As regras, na ordem:
+
+1. **mapa sob demanda:** módulo ou asset que só entra com um mapa roda só os jobs que abrem esse mapa;
+2. **página de arnês:** o job que abre só o `mapview.html` depende do que essa página importa;
+3. **`NAO_MEDEM`, regra escrita à mão:** por exemplo, a mão em primeira pessoa não muda o passe. O job
+   cuja régua cita o arquivo roda assim mesmo. A regra só vale quando o arquivo existe dos dois lados com
+   os mesmos imports e exports; apagado, renomeado ou com outra superfície, roda quem o importa;
+4. **qualquer outro arquivo roda todos**, como `game.js`, CSS, `src/`, workflow ou erro na conta. O
+   `smoke-cf`, que não bloqueia o PR, só roda quando muda o que o preview serve diferente.
+
+Os mutantes do passe e do render rodam quando muda a régua, o comando dela no `package.json` (com o `pre` e
+o `post`) ou o arquivo que ela quebra. A etiqueta `ci-completo` e o PR para a `main` rodam todos os jobs e
+lotes, mesmo quando nenhum arquivo do diff acordaria o portão. A exceção é o `smoke-cf`, que precisa de um
+preview publicado e segue o filtro do `cf-preview`. Quem garante a escolha é o `npm run eval:jobsnavegador`.
+
+## Depois do merge: a junção
+
+Cada PR é testado sozinho, e a staging costuma andar entre o teste e o merge. O workflow
+`juncao-staging` roda na staging depois de cada merge os passos node rápidos do pr-fast, sem mutantes,
+num job só. Merge que chega durante uma rodada espera, e vários seguidos viram uma rodada. **Ele só
+avisa:** não segura merge, não comenta e não abre issue. Quando reprova, o resumo do run lista os merges
+desde a última rodada verde.
+
+Para rodar a mesma coisa na sua máquina: `npm run check:juncao -- --jobs=6`. Sai 0 só com todos os
+passos medidos e verdes, 1 se algum reprovou e 78 se algum ficou sem medir. Passo novo entra sozinho. Os
+lentos ficam em `tools/eval/passos-lentos.json`: quem passou do limite entra com
+`node tools/eval/juncao.mjs --anota=<relatório>`, e `npm run check:juncao -- --mede --jobs=2`, com a máquina
+folgada, tira de lá quem voltou a caber. O que não mede nesta rodada também fica ali, com motivo: exige o site
+montado, o histórico do git ou o diff de um PR. Navegador, passo lento e mutante continuam com a bateria
+completa do PR do `staging` para a `main`. Quem garante isso é o `npm run eval:juncao`.
 
 ## Rodar o quality gate
 

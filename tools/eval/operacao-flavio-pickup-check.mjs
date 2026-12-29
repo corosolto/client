@@ -131,7 +131,7 @@ check('escolta não recolhe a arma caída antes do jogador', () => {
 });
 
 check('jogador pega a arma caída de inimigo e de aliado (E e PEGAR)', () => {
-  const fonte = gameSource.replace(/\s+/g, ' ');
+  const fonte = readFileSync(new URL('./pagina-da-partida.js', gameUrl), 'utf8').replace(/\s+/g, ' ');
   assert.ok(fonte.includes("if (e.code === 'KeyE') this._grabNearPickup();"), 'tecla E chama _grabNearPickup');
   // inimigo e aliado para os dois lados: E mata guarda (inimigo) / vê atacante cair (aliado), e vice-versa.
   for (const lado of ['E', 'B']) for (const quem of ['guarda', 'atacante']) for (const toque of [false, true]) comJogo(lado, (game) => {

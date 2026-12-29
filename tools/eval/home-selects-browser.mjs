@@ -18,8 +18,8 @@
      VIEWPORT=390x844 (celular) · OUT=<pasta> grava uma figura por select aberto
      --mutante=lista-fora  empurra a lista para fora da tela (HS2 tem de reprovar)
      --mutante=sem-efeito  engole o clique da opção (HS3 tem de reprovar)
-     --mutante=sem-tr      serve o main.js com os rótulos sem tr() (HS5 tem de reprovar)
-     --mutante=tab-aberta  serve o main.js sem o fechamento no focusout (HS6 tem de reprovar) */
+     --mutante=sem-tr      serve o mapas-menu.js com os rótulos sem tr() (HS5 tem de reprovar)
+     --mutante=tab-aberta  serve o mapas-menu.js sem o fechamento no focusout (HS6 tem de reprovar) */
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -42,8 +42,8 @@ const cobra = (ok, msg) => { console.log(`  ${ok ? 'ok  ' : 'FALHA'} ${msg}`); i
 const ORDEM = ['mapa', 'modo', 'armas', 'time', 'inimigos', 'rounds'];
 const ROTULOS = ['MAPA', 'MODO', 'ARMAS', 'SEU TIME', 'INIMIGOS', 'ROUNDS'];
 const ROTULOS_EN = ['MAP', 'MODE', 'WEAPONS', 'YOUR TEAM', 'ENEMIES', 'ROUNDS'];
-// Mutante de fonte: serve o main.js com as trocas pedidas, sem tocar no arquivo.
-const mutarMain = (page, trocas) => page.route(/\/js\/main\.js/, async (route) => {
+// Mutante de fonte: serve o módulo dos selects com as trocas pedidas, sem tocar no arquivo.
+const mutarSelects = (page, trocas) => page.route(/\/js\/mapas-menu\.js/, async (route) => {
   const resp = await route.fetch();
   let body = await resp.text();
   for (const [de, para] of trocas) { if (!body.includes(de)) throw new Error(`mutante não achou: ${de}`); body = body.replace(de, para); }
@@ -76,7 +76,7 @@ try {
     localStorage.setItem('awpbr_nick', 'RUBAO'); localStorage.setItem('cs_lang', 'pt');
     localStorage.setItem('awpbr_settings', JSON.stringify({ map: 'praca_poderes', mapPinned: true, wpnMode: 'all', allyBots: 3, enemyBots: 4, rounds: 5, ctfRounds: 3 }));
   });
-  if (MUT === 'tab-aberta') await mutarMain(page, [["box.addEventListener('focusout', sair); lista.addEventListener('focusout', sair);", '']]);
+  if (MUT === 'tab-aberta') await mutarSelects(page, [["box.addEventListener('focusout', sair); lista.addEventListener('focusout', sair);", '']]);
   await page.goto(`${BASE}/?ui=legacy&secao=jogar&partida=singleplayer`, { waitUntil: 'domcontentloaded' });
   await entrar(page);
   await page.waitForTimeout(800);
@@ -166,7 +166,7 @@ try {
   // HS5: em inglês os rótulos e as opções de modo saem traduzidos
   const en = await browser.newPage({ viewport: { width: W, height: H } });
   await en.route(/corosolto\.com\.br/, (r) => r.abort());
-  if (MUT === 'sem-tr') await mutarMain(en, [["`<small>${tr(rotulo)}</small>", "`<small>${rotulo}</small>"], ["t: tr('MATA-MATA')", "t: 'MATA-MATA'"]]);
+  if (MUT === 'sem-tr') await mutarSelects(en, [["`<small>${tr(rotulo)}</small>", "`<small>${rotulo}</small>"], ["t: tr('MATA-MATA')", "t: 'MATA-MATA'"]]);
   await en.addInitScript(() => {
     sessionStorage.setItem('cs_login_prompt_seen', '1');
     localStorage.setItem('awpbr_nick', 'RUBAO');

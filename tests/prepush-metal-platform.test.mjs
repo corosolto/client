@@ -7,11 +7,11 @@ const sha = 'a'.repeat(40);
 const refs = `refs/heads/work ${sha} refs/heads/work ${'0'.repeat(40)}\n`;
 
 test('Linux excludes only the Metal gate and binds its notice to the pushed head', () => {
-  const steps = ['syntax', metal, 'eval:ui-v3:lobby-flavio:gate'];
+  const steps = ['syntax', metal, 'eval:bootorcamento'];
   const plan = planejarPrepushPlataforma(steps, 'linux', refs);
-  assert.deepEqual(plan.passos, ['syntax', 'eval:ui-v3:lobby-flavio:gate']);
+  assert.deepEqual(plan.passos, ['syntax', 'eval:bootorcamento']);
   assert.deepEqual(plan.avisos, [`metal: pendente no Mac @ ${sha}`]);
-  assert.deepEqual(steps, ['syntax', metal, 'eval:ui-v3:lobby-flavio:gate']);
+  assert.deepEqual(steps, ['syntax', metal, 'eval:bootorcamento']);
 });
 
 test('other platforms and selections without the Metal gate remain unchanged', () => {
@@ -31,7 +31,7 @@ test('Linux hook executes every selected step except Metal', async () => {
   const { tmpdir } = await import('node:os');
   const { join, delimiter } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
-  const { SUITES } = await import('../tools/eval/suites.mjs');
+  const { HOOK } = await import('../tools/eval/suites.mjs');
   const dir = mkdtempSync(join(tmpdir(), 'prepush-metal-'));
   try {
     writeFileSync(join(dir, 'npm'), '#!/bin/sh\nprintf "%s\\n" "$3" >> "$TEST_STEPS"\n', { mode: 0o755 });
@@ -42,6 +42,6 @@ test('Linux hook executes every selected step except Metal', async () => {
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, new RegExp(`metal: pendente no Mac @ ${sha}`));
     const ran = readFileSync(out, 'utf8').trim().split('\n');
-    assert.deepEqual(ran.sort(), [...SUITES.core, ...SUITES.jogo].sort());
+    assert.deepEqual(ran.sort(), Object.keys(HOOK).sort());
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

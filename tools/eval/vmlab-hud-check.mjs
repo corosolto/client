@@ -24,11 +24,12 @@
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const JS = path.join(ROOT, 'public/js');
-const HTML = readFileSync(path.join(ROOT, 'src/pages/index.astro'), 'utf8');
+const HTML = paginaDoJogo();
 const MUTANTE = (process.argv.find((arg) => arg.startsWith('--mutante=')) || '').split('=')[1];
 const JSON_OUT = process.argv.includes('--json');
 

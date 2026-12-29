@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const option = (n) => process.argv.find((a) => a.startsWith(n + '='))?.slice(n.length + 1);
-const gameFile = path.resolve(option('--game-module') || path.join(ROOT, 'public/js/game.js'));
+const gameFile = path.resolve(option('--game-module') || path.join(ROOT, 'public/js/partida-na-tela.js'));
 const netFile = path.resolve(option('--netgame-module') || path.join(ROOT, 'public/js/netgame.js'));
 
 const { THREE, initTextures, renderer, sfx, seedRandom, CHARACTERS } =

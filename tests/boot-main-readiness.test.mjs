@@ -40,7 +40,7 @@ function fixture({ splashReady = true } = {}) {
   const context = vm.createContext({
     clearInterval() {},
     clearTimeout() {},
-    contagem: { evento: (event) => events.push(event) },
+    host: { medicao: { contou: (event) => events.push(event), marco: (event) => events.push(event), entrouNoLobby() {} } },
     directRoute: false,
     dockLoadingCharacter() {},
     document: {
@@ -52,7 +52,6 @@ function fixture({ splashReady = true } = {}) {
     inspectionScreen: true,
     loadingStage: { hide() {} },
     mapasDoMenu: () => [],
-    marcoFunil: (event) => events.push(event),
     menuBackdropSettled: backdrop,
     MOBILE_AUTO: false,
     menuMusica: { entra: () => { entradas++; }, gesto: () => { armCalls++; } },
@@ -74,7 +73,6 @@ function fixture({ splashReady = true } = {}) {
       },
     },
     _entradaEm: 0,
-    _lobbyEntrou() {},
     _menuBackdropBypass: null,
     _splashReady: splashReady,
   });
