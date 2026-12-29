@@ -1,0 +1,96 @@
+<!-- Ranking (local + global quando ligado no servidor) -->
+<!-- MULTIPLAYER (tela cheia, redesign 30/08). Coluna esquerda = as DECISÕES na ordem em
+     que a pessoa decide: ONDE jogar (cartão por região com bandeira + ping medido - sem
+     essa coluna quem joga de fora do Brasil nao sabe que existe um no europeu), COMO
+     entrar (jogo rápido / código de convite BR-XXXX) e - se nenhuma sala servir - CRIAR
+     a sua. Coluna direita = as salas abertas, que é o que a tela existe pra mostrar.
+     O chip #mp-estado é o estado de conexão SEMPRE legível (medindo/online/fora do ar/
+     conectando): antes o único sinal era a lista vazia, indistinguível de "travou". -->
+<div id="mp-panel" class="screen hidden">
+  <div class="mp-shell">
+    <header class="mp-head">
+      <div class="mp-head-txt">
+        <div class="mp-kicker">// TRETA ONLINE</div>
+        <h2 class="mp-title">MULTIPLAYER</h2>
+      </div>
+      <div id="mp-estado" class="mp-estado" data-s="off" role="status">···</div>
+      <button id="mp-back" class="btn btn-back" type="button">◀ VOLTAR</button>
+    </header>
+
+    <div class="mp-grid">
+      <aside class="mp-lado">
+        <section class="mp-bloco">
+          <div class="mp-titulo">SERVIDOR <span class="mp-dica">o de menor ping é o seu</span></div>
+          <div id="mp-nos" class="mp-nos" role="radiogroup" aria-label="Região do servidor"></div>
+        </section>
+
+        <section class="mp-bloco">
+          <div class="mp-titulo">ENTRAR NA TRETA</div>
+          <button id="mp-quick" class="btn btn-big mp-quick" type="button">▶ JOGO RÁPIDO</button>
+          <!-- CRIAR SALA PRIVADA: um clique cria sala SEM senha (o código do convite é a
+               chave) e abre o modal de convite -->
+          <button id="mp-amigos" class="btn btn-big mp-amigos" type="button">CRIAR SALA PRIVADA</button>
+          <!-- form de verdade: Enter no campo entra, como todo campo de código que se cola -->
+          <form id="mp-convite-form" class="mp-convite">
+            <input id="mp-convite-in" type="text" maxlength="11" placeholder="BR-7K3M"
+                   autocomplete="off" spellcheck="false" aria-label="Código de convite (REGIÃO-CÓDIGO)">
+            <button class="btn" type="submit">ENTRAR</button>
+          </form>
+          <p class="mp-dica2">Recebeu um convite? Cola o código aqui.</p>
+        </section>
+
+        <details class="mp-bloco mp-criar">
+          <summary class="mp-titulo">MAIS OPÇÕES · CRIAR MINHA SALA</summary>
+          <div class="mp-form">
+            <label>NOME <input id="mp-nome" type="text" maxlength="24" placeholder="SALA DO ZÉ"></label>
+            <label>MAPAS
+              <select id="mp-rotacao">
+                <option value="todos">TODOS (sorteia a cada partida)</option>
+                <option value="oficiais">SÓ OFICIAIS</option>
+                <option value="comunidade">SÓ DA COMUNIDADE</option>
+                <option value="escolher">ESCOLHER A DEDO</option>
+              </select>
+            </label>
+            <div id="mp-mapas" class="mp-mapas" hidden>
+              <div class="mp-mapas-topo">
+                <span id="mp-mapas-conta" class="mp-mapas-conta">marque pelo menos um mapa</span>
+                <span class="mp-mapas-acoes">
+                  <button id="mp-mapas-todos" class="mp-mini" type="button">MARCAR TODOS</button>
+                  <button id="mp-mapas-limpar" class="mp-mini" type="button">LIMPAR</button>
+                </span>
+              </div>
+              <div id="mp-mapas-grade" class="mp-mapas-grade" role="group" aria-label="Mapas que a sala vai girar"></div>
+            </div>
+            <p class="mp-dica2 mp-lados-fixos">Toda sala é TIME E × TIME B. Escolha o time ao entrar.</p>
+            <label>MODO
+              <select id="mp-modo"><option value="rounds">MATA-MATA</option><option value="ctf">CAPTURE A BANDEIRA</option></select>
+            </label>
+            <label>JOGADORES POR TIME
+              <!-- teamSize no POST /rooms (backend PR #29): bots completam o que falta de
+                   gente; 1 com dois humanos = X1 puro. Relato do jogador, 21/09. -->
+              <select id="mp-teamsize" aria-label="Jogadores por time (bots completam)">
+                <option value="1">1 - X1 SEM BOTS</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5 (padrão)</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+              </select>
+            </label>
+            <label class="mp-check"><input id="mp-privada" type="checkbox"> SALA PRIVADA (só com senha)</label>
+            <label id="mp-senha-wrap" hidden>SENHA <input id="mp-senha" type="text" maxlength="32"></label>
+            <button id="mp-criar" class="btn" type="button">CRIAR E ENTRAR</button>
+          </div>
+        </details>
+      </aside>
+
+      <main class="mp-corpo">
+        <div class="mp-titulo">SALAS ABERTAS <button id="mp-atualizar" class="mp-mini" type="button">ATUALIZAR</button></div>
+        <div id="mp-salas" class="mp-salas" aria-live="polite"></div>
+        <div id="mp-erro" class="mp-erro" hidden></div>
+      </main>
+    </div>
+  </div>
+</div>

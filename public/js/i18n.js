@@ -428,6 +428,7 @@ const DICT = {
     'Something jammed while loading. The error was logged automatically, no password needed.',
   'RELATÓRIO LOCAL': 'LOCAL REPORT',
   'TENTAR DE NOVO': 'TRY AGAIN',
+  'A escolha de personagem não carregou. Tentar de novo': 'Character selection did not load. Try again',
   'REPORTAR ERRO': 'REPORT ERROR',
   'Se quiser, confirme o envio pelo botão acima.': 'If you like, confirm the submission with the button above.',
   'DICA': 'TIP', 'CORRIDA': 'RUN',

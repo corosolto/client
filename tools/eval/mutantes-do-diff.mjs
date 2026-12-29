@@ -21,7 +21,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const TODAS = ['package-lock.json', 'tools/eval/runner.mjs', 'tools/eval/mutantes-do-diff.mjs', '.github/actions/setup-ci-environment/action.yml'];
-const EH_MUTANTE = /\s--mut[a-z]*(?:[=\s]|$)/;
+export const EH_MUTANTE = /\s--mut[a-z]*(?:[=\s]|$)/;
 const CODIGO = /\.(?:mjs|js|cjs)$/;
 const IMPORTA = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"`](\.{1,2}\/[^'"`$]+)['"`]/g;
 const CITA_CODIGO = /['"`/]((?:public|tools|src|scripts|tests)\/[\w./-]+\.(?:mjs|js|cjs))\b/g;
@@ -37,6 +37,9 @@ export function semMutantes(script) {
   const todas = partes(script), normais = todas.filter((parte) => !EH_MUTANTE.test(parte));
   return normais.length && normais.length < todas.length ? normais.join(' && ') : null;
 }
+
+/* O comando do passo sem os mutantes. Com `pre` ou `post` fica o npm, que é quem os roda. */
+export const comandoCurto = (scripts, passo) => (scripts[`pre${passo}`] || scripts[`post${passo}`] ? null : semMutantes(scripts[passo]));
 
 export function leitor() {
   const cache = new Map();
@@ -65,12 +68,25 @@ function pastas(arquivo) {
   return p.map((_, i) => p.slice(0, i + 1).join('/')).filter((pasta) => pasta.includes('/'));
 }
 
+/* O npm roda pre, o passo, os `npm run` que ele chama e post: mudar qualquer um muda o que o passo mede. */
+export function scriptMudou(nome, antes = {}, depois = {}) {
+  const vistos = new Set(), fila = [nome];
+  for (const atual of fila) {
+    if (vistos.has(atual)) continue;
+    vistos.add(atual);
+    if (antes[atual] !== depois[atual]) return true;
+    if (!depois[atual]) continue;
+    fila.push(`pre${atual}`, `post${atual}`, ...[...depois[atual].matchAll(/npm run(?:-script)?\s+(?:--?[\w-]+\s+)*([\w:.-]+)/g)].map((m) => m[1]));
+  }
+  return false;
+}
+
 export function passosComMutantes({ arquivos, scripts, scriptsAntes, le = leitor() }) {
   const comando = ([nome, script]) => !nome.startsWith('//') && semMutantes(script) !== null;
   const candidatos = Object.entries(scripts).filter(comando);
   if (arquivos.some((arquivo) => TODAS.includes(arquivo))) return candidatos.map(([nome]) => nome);
   return candidatos.filter(([nome, script]) => {
-    if (scriptsAntes?.[nome] !== script) return true;
+    if (scriptMudou(nome, scriptsAntes, scripts)) return true;
     const arvore = fecho(script, le);
     if (arquivos.some((arquivo) => arvore.has(arquivo))) return true;
     const ferramentas = [...arvore].filter((arquivo) => !arquivo.startsWith('public/')), textos = ferramentas.map(le);
@@ -92,9 +108,9 @@ export function lerLista(caminho) {
 
 /* Um passo só, com a saída ao vivo: no job de navegador, um log guardado até o fim some no limite de tempo. */
 function roda(passo) {
-  const { MUTANTES_DO_DIFF, ...env } = process.env, script = JSON.parse(readFileSync('package.json', 'utf8')).scripts[passo];
-  if (!script) { console.error(`mutantes-do-diff: \`${passo}\` não existe no package.json`); return 2; }
-  const lista = lerLista(MUTANTES_DO_DIFF), curto = lista && !lista.has(passo) ? semMutantes(script) : null;
+  const { MUTANTES_DO_DIFF, ...env } = process.env, { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+  if (!scripts[passo]) { console.error(`mutantes-do-diff: \`${passo}\` não existe no package.json`); return 2; }
+  const lista = lerLista(MUTANTES_DO_DIFF), curto = lista && !lista.has(passo) ? comandoCurto(scripts, passo) : null;
   if (curto) console.log(`mutantes-do-diff: o diff não alcança os mutantes de ${passo}; roda só a régua`);
   env.PATH = `${path.resolve('node_modules/.bin')}${path.delimiter}${env.PATH}`;
   const [comando, args] = curto ? ['sh', ['-c', curto]] : ['npm', ['run', passo]];

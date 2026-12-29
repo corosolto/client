@@ -56,7 +56,7 @@ async function coletar() {
   const pub = await pedir(`/u/${HANDLE}`), priv = await pedir(`/u/${PRIVADO}`);
   globalThis.fetch = fetchReal;
   process.chdir(ROOT);
-  return { pub, priv, hub: readFileSync(path.join(ROOT, '.vercel/output/static/comunidade/index.html'), 'utf8'), main: read('public/js/main.js'), entry: read('public/js/account-entry.js'), community: read('public/js/community.js'), rotas: read('public/js/rotas.js') };
+  return { pub, priv, hub: readFileSync(path.join(ROOT, '.vercel/output/static/comunidade/index.html'), 'utf8'), main: read('public/js/main.js'), conta: read('public/js/host-conta.js'), loja: read('public/js/host-loja.js'), entry: read('public/js/account-entry.js'), community: read('public/js/community.js'), rotas: read('public/js/rotas.js') };
 }
 
 const head = (html) => html.slice(0, Math.max(0, html.search(/<\/head>/i)));
@@ -136,8 +136,10 @@ const CASOS = [
   ['PG6 · o jogo recebe o perfil compartilhado: sem convite por cima, conta recolhida, login fora do quadro', async (b) => {
     const decl = b.main.match(/^const perfilCompartilhado = ([^\n]*);$/m)?.[1];
     if (!decl) return 'perfilCompartilhado não encontrado em main.js';
-    for (const re of [/initAccountEntry\(\{skipPrompt:Boolean\([^\n]*?perfilCompartilhado\)/, /initLoginPrompt\(\{\.\.\.ready,skip:Boolean\([^\n]*?perfilCompartilhado\)/, /initTretaStore\(\{skipPrompt:Boolean\([^\n]*?perfilCompartilhado\)/])
-      if (!re.test(b.main)) return `convite sem a guarda do perfil compartilhado: ${re}`;
+    if (!/^  const semConvite = Boolean\([^\n]*\|\| perfilCompartilhado\);$/m.test(b.main)) return 'semConvite não guarda o perfil compartilhado';
+    for (const [fonte, re] of [[b.main, /host\.conta\.iniciar\(\{\s*semConvite,/], [b.main, /host\.loja\.iniciar\(\{\s*semConvite,/],
+      [b.conta, /initAccountEntry\(\{\s*skipPrompt: semConvite,/], [b.conta, /initLoginPrompt\(\{ \.\.\.pronto, skip: semConvite,/], [b.loja, /initTretaStore\(\{ skipPrompt: semConvite,/]])
+      if (!re.test(fonte)) return `convite sem a guarda do perfil compartilhado: ${re}`;
     const { estadoDaUrl } = await import(`data:text/javascript;base64,${Buffer.from(b.rotas).toString('base64')}`);
     const avalia = (url) => { const u = new URL(url, CANONICO); return vm.runInNewContext(decl, { params: u.searchParams, estadoDaUrl, location: { href: u.href }, Boolean }); };
     if (avalia(`/u/${HANDLE}`) !== true || avalia(`/u/${ID}/conquistas`) !== true) return 'convite de conta cobre /u/<perfil>';

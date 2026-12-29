@@ -19,7 +19,7 @@
 import { readFileSync } from 'node:fs'; import { registerHooks } from 'node:module';
 import { retrato } from './lib/porte-retrato.mjs';
 
-const CAM = 'js/camera3p.js', JOGO = 'js/game.js';
+const CAM = 'js/camera3p.js', JOGO = 'js/game.js', CORPO = 'js/corpo-3p.js';
 const MUTANTES = {
   'corpo-perto': ['TC1', CAM, 'QUADRIL = { atras: 2.75,', 'QUADRIL = { atras: 1.7,'],
   'corpo-no-meio': ['TC1', CAM, 'lado: 0.74, alto: -0.15', 'lado: 0.28, alto: -0.15'],
@@ -41,8 +41,8 @@ const MUTANTES = {
   'nasce-desligada': ['TC8', CAM, "get('camera3p') === '0'", "get('camera3p') !== '2'"],
   'zoom-fica': ['TC8', CAM, "if (g.camView !== 'third') { if (this.base === 1) return; this.base = 1; }", ''],
   'luneta-no-ombro': ['TC9', CAM, 'WEAPONS[p.weapon]?.scope ? k : 0', '0'],
-  'ombro-sem-luneta': ['TC9', JOGO, 'shoulder && WEAPONS[p.weapon]?.scope ? 1 - ads * ads * (3 - 2 * ads) : 1', '1'],
-  'corpo-na-luneta': ['TC9', JOGO, 'Math.min(boomLen, this._tpBoomClear ?? boomLen)', '(this._tpBoomClear ?? boomLen)'],
+  'ombro-sem-luneta': ['TC9', CORPO, 'shoulder && WEAPONS[p.weapon]?.scope ? 1 - ads * ads * (3 - 2 * ads) : 1', '1'],
+  'corpo-na-luneta': ['TC9', CORPO, 'Math.min(boomLen, this._tpBoomClear ?? boomLen)', '(this._tpBoomClear ?? boomLen)'],
   'degrau-seco': ['TC9', CAM, 'DEGRAU = 14', 'DEGRAU = 1e4'],
 };
 // a troca de texto entra antes do jogo ser carregado, e a bancada de porte já o carrega

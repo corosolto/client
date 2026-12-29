@@ -12,7 +12,7 @@
      é capturado numa Promise tratada (audio.js:46, main.js — música do menu).
 
    • #125 — `TypeError: network error` não capturado. Todo fetch do cliente pode
-     rejeitar (offline, CORS, servidor fora). O wrapper central `api()` de main.js
+     rejeitar (offline, CORS, servidor fora). O wrapper central `api()` de host-api.js
      embrulha o fetch em try/catch e devolve `null` em vez de estourar — é o que faz a
      telemetria/ranking falharem em SILÊNCIO sem quebrar a partida.
 
@@ -31,7 +31,7 @@
    lugar errado).
 
    ── CLÁUSULA API ───────────────────────────────────────────────────────────────────
-   O wrapper `api()` de main.js precisa embrulhar seu `fetch` em try/catch e RETORNAR do
+   O wrapper `api()` de host-api.js precisa embrulhar seu `fetch` em try/catch e RETORNAR do
    catch (fail-silent). É a rede de segurança do #125: sem ela, qualquer chamada de rede
    volta a poder estourar Promise não tratada.
 
@@ -43,7 +43,7 @@ import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const RAIZ = 'public/js';
-const MAIN = 'public/js/main.js';
+const MAIN = 'public/js/host-api.js';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 
 // PRIVADO: net.js/netgame.js e tudo em editor/ são o repo privado — fora de escopo.

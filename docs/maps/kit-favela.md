@@ -30,6 +30,16 @@ com `?hd=1`: Escadão (`public/js/map_escadao_hd.js`) e Quebrada
 | `kit_favela_costura.js` | `costuraDoKit({ gasto, chuva, trinca, grade, planta })`: um material só para o mapa que junta as paredes em poucas malhas ou tem casa girada. Cada face diz a matéria (`MATERIA`) e traz as medidas nos atributos `kfFace` e `kfFio`, no lugar do `medeCaixa` |
 | `kit_favela_horizonte.js` | `morroDoKit({ planta, picos, pedras, leve })`: encosta, casario, mata e pedra ao longe. As fotos das árvores são as CC0 de `public/models/brasilia-hd/FONTE.md` |
 | `kit_favela_leitura.js` | lê o mapa pronto: `lajesLivres`, `vaosDe`, `pisoPerto`, `sondaDe` (o que segura uma peça e se o caminho de um fio está livre) e a altura mínima `ALTURA_LIVRE` |
+| `kit_favela_piso.js` | os trechos de chão da costura: asfalto, cimentado, degrau, faixa pintada e quadra. Asfalto e cimentado repetem o trecho de `kit_favela_chao.js`, sem poça |
+
+Na costura, cada vértice traz dois atributos. `pincel.quad` escreve e `kit_favela_base.js` lê nesta ordem:
+
+| Atributo | x | y | z | w |
+|---|---|---|---|---|
+| `kfFace` | metro ao longo da face, a partir do centro | altura na face, a partir do centro | meia largura | meia altura |
+| `kfFio` | metro corrido da parede | altura do piso na frente da parede | sorte da casa | matéria (`MATERIA`) |
+
+O desenho da parede segue `kfFio.x`, para continuar na parede vizinha. Borda e vão seguem `kfFace`.
 
 `molde` serve para casa pronta em GLB: a foto dela diz onde é bloco e onde é tinta,
 e o material passa a ser o do kit. `foto` serve quando a foto já é boa: ela fica e só
@@ -49,6 +59,14 @@ de pino a pino, de poste ou de braço preso na parede. A régua `npm run eval:ki
 roda em todo mapa de `VESTIDOS`. Poste, braço ou cruzeta da lista que não acha apoio
 reprova o mapa, com o nome dele em `semAncora`. Fio que uma parede corta conta à parte,
 em `cortados`, e não reprova.
+
+## O inimigo tem de aparecer
+
+O kit escurece o pé da parede e o vão sob a casa. Na Quebrada em qualidade baixa a exposição
+sobe de 0,62 para 0,84 (`LUZ_BAIXA`) e devolve o contraste entre o personagem e o fundo. Clarear
+só a parede do fundo piora: ela se aproxima da cor de quem está na frente. No Escadão, e em alta
+nos dois mapas, o contraste já alcança o do mapa sem o kit. A régua é `npm run eval:kit_leitura --
+--mapa=quebrada --qualidade=low`; ela abre o navegador e por isso roda à mão.
 
 ## O que não pode mudar
 

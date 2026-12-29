@@ -14,7 +14,8 @@ cd "$(dirname "$0")/.."
 # e com eles sumiam 513 das 4.671 peças de grafite dos 5 mapas (30% da Quebrada). Ninguém
 # tinha como ver isso até o `npm run assert:assets` do T1, que agora reprova o build se o
 # pacote vier atrás do que o jogo pede.
-URL="${DECALS_PACK_URL:-https://github.com/corosolto/client/releases/download/decals-pack-v2/decals-pack.zip}"
+GAME_REPO="$(node scripts/game-repo.mjs)"
+URL="${DECALS_PACK_URL:-https://github.com/$GAME_REPO/releases/download/decals-pack-v2/decals-pack.zip}"
 DEST="public/img/decals"
 
 # Sentinela exige o acervo completo. `pixo-lajes-01.png` é versionado mas integra a
