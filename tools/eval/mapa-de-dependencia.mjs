@@ -13,9 +13,12 @@ const CODIGO = /\.(?:mjs|js|cjs|ts|astro|py|sh)$/;
 const JS = /\.(?:mjs|js|cjs|ts|astro)$/;
 const IMPORTA = /(?:\bfrom\s*|\bimport\s*\(?\s*|\bnew URL\(\s*)['"`]((?:\.{1,2})?\/[^'"`$]+)['"`]/g;
 const TEM_EXTENSAO = /\.[a-z0-9]{2,5}$/i;
-const VARRE = /\breaddir|\bopendir|\bglob\w*\(|ls-files|os\.walk|\brglob\(|\.iterdir\(/;
+const VARRE = /\breaddir|\bopendir|\bglob\w*\(|ls-files|git grep|os\.walk|\brglob\(|\.iterdir\(/;
 /* Mede o repositório inteiro ou o próprio diff: vale para qualquer PR, e por isso não prova que conhece arquivo nenhum. */
 const MEDE_TUDO = /['"]ls-files['"](?:\s*,\s*['"]-[\w-]+['"])*\s*[\],]\s*[,{)]|\bbase-ref\.mjs['"]|['"]diff['"]\s*,\s*['"]--name/;
+/* `function anda(dir) { readdirSync(dir) }` chamada com a raiz do checkout também mede o repositório inteiro. */
+const andaNaRaiz = (t) => [...t.matchAll(/^const (\w+) = process\.cwd\(\);/gm)].some(([, raiz]) => [...t.matchAll(new RegExp(`\\b(\\w+)\\(${raiz}\\)`, 'g'))]
+  .some(([, f]) => new RegExp(`^function\\*? ${f}\\([^\\n]*\\n(?:(?!\\}).*\\n)*?.*\\breaddir`, 'm').test(t)));
 /* Quem mede o site montado (dist ou `astro dev`) depende de tudo o que entra no build. */
 const MEDE_SITE = /\bdist\/|['"]dist['"]|['"]astro['"]|astro dev|npm run dev/;
 const ENTRA_NO_SITE = /^(?:src|public|scripts)\/|^(?:astro\.config\.mjs|borda\.json|tools\/viewmodels\/vm-assets\.manifest\.json|CHANGELOG\.md|tsconfig\.json|vercel\.json|middleware\.js|wrangler[\w.-]*\.toml)$/;
@@ -30,10 +33,27 @@ const cita1 = (t, palavra) => new RegExp(`\\b${palavra}\\b`).test(t);
 const semPrefixo = (p) => p.replace(/^(?:\.{1,2}\/)+/, '').replace(/^\//, '');
 const semComentario = (t) => t.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
-/* Nomes e pastas que um texto cita. `join(RAIZ, 'public', 'js')` e `public\/js` valem como `public/js`. */
+/* Diz, em ordem crescente de posição, se o colchete ou parêntese aberto mais perto é uma lista. */
+const leitorDeListas = (t) => {
+  const abertos = [];
+  let i = 0;
+  return (ate) => {
+    for (; i < ate; i++) if (t[i] === '(' || t[i] === '[') abertos.push(t[i]); else if (t[i] === { '(': ')', '[': ']' }[abertos.at(-1)]) abertos.pop();
+    return abertos.at(-1) === '[';
+  };
+};
+/* Nomes e pastas que um texto cita. `join(RAIZ, 'public', 'js')` e `public\/js` valem como `public/js`;
+   `['src', 'public/js']` e `git grep x -- src public/js` valem também como cada item sozinho. */
 export function citacoes(texto) {
-  const nomes = new Set(), pastas = new Set();
-  const corpo = texto.replace(/\\\//g, '/').replace(/([\w@\].-]+)['"`]\s*[,/]\s*['"`](?=[\w@.[-]+['"`/])/g, (tudo, antes) => (TEM_EXTENSAO.test(antes) ? tudo : `${antes}/`));
+  const nomes = new Set(), pastas = new Set(), limpo = texto.replace(/\\\//g, '/'), emLista = leitorDeListas(limpo), itens = [];
+  const junto = limpo.replace(/([\w@\].-]+)['"`]\s*[,/]\s*['"`](?=[\w@.[-]+['"`/])/g, (tudo, antes, em) => {
+    if (TEM_EXTENSAO.test(antes)) return tudo;
+    const depois = em + tudo.length;
+    if (emLista(em)) itens.push(/[^'"`\n]*$/.exec(limpo.slice(Math.max(0, em - 200), em + antes.length))[0], /^[^'"`\n]*/.exec(limpo.slice(depois, depois + 200))[0]);
+    return `${antes}/`;
+  });
+  for (const m of limpo.matchAll(/\bgit (?:grep|ls-files|ls-tree)\b[^\n]*? -- ([\w./ -]+)/g)) itens.push(...m[1].trim().split(/\s+/));
+  const corpo = [junto, ...itens.map((i) => `'${i}'`)].join('\n');
   for (const m of corpo.matchAll(/[\p{L}\p{N}_@.+/[\]-]+/gu)) {
     const cru = m[0], fim = m.index + cru.length, seguinte = corpo.slice(fim, fim + 1);
     const t = semPrefixo(cru).replace(/^file:\/+/, '');
@@ -80,7 +100,7 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
   const textos = new Map(), importa = new Map();
   const texto = (a) => { if (!textos.has(a)) { const t = le(a); textos.set(a, t === null ? null : JS.test(a) ? semComentario(t) : t); } return textos.get(a); };
   const cita = new Map();
-  const citaDe = (a) => { if (!cita.has(a)) { const t = texto(a) ?? ''; cita.set(a, { ...citacoes(t), varre: VARRE.test(t), tudo: MEDE_TUDO.test(t) || a === FECHO_ALHEIO, site: JS.test(a) && MEDE_SITE.test(t) }); } return cita.get(a); };
+  const citaDe = (a) => { if (!cita.has(a)) { const t = texto(a) ?? ''; cita.set(a, { ...citacoes(t), varre: VARRE.test(t), tudo: MEDE_TUDO.test(t) || andaNaRaiz(t) || a === FECHO_ALHEIO, site: JS.test(a) && MEDE_SITE.test(t) }); } return cita.get(a); };
 
   /* id do mapa -> módulo que o maps.js carrega sob demanda */
   const mapas = new Map();
@@ -151,17 +171,19 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
       if (le(`tools/eval/${arquivo}`) === null) throw new Error(`simulação ${id} sem arquivo conhecido`);
       return `tools/eval/${arquivo}`;
     });
-    const blocos = t.split(/^(?=bloco\(|function |const \w+ = |for \()/m).filter((b) => b.startsWith(`bloco('${familia}'`)).join('\n');
-    return { raizes, ids: ids.length ? ids : null, blocos };
+    // O bloco vai até o `});` dele: função declarada lá dentro não o termina.
+    const blocos = [...t.matchAll(/^bloco\('([\w-]+)'[\s\S]*?^\}(?:, \{.*\})?\);$/gm)].filter((b) => b[1] === familia).map((b) => b[0]).join('\n');
+    const executa = [...blocos.matchAll(/'(tools\/eval\/[\w./-]+\.mjs)'/g)].map((m) => m[1]).filter((a) => le(a) !== null);
+    return { raizes: [...raizes, ...executa], ids: ids.length ? ids : null, blocos };
   };
 
   const memo = new Map();
   /* Tudo o que o passo alcança: arquivos do fecho, os que são ferramenta (texto conta) e o texto do próprio comando. */
   const fecho = (unidade) => {
-    const { comando, familia } = unidade, chave = familia ? `inv:${familia}` : comando;
+    const { comando, familia } = unidade, chave = `${familia ?? ''}\0${comando}`;
     if (memo.has(chave)) return memo.get(chave);
-    const f = familia ? daFamilia(familia) : null, inteiro = f ? f.blocos : expande(comando);
-    const raizes = f ? f.raizes : [...inteiro.matchAll(/[\w./@*-]+\.(?:mjs|js|cjs|py|sh)\b/g)].flatMap((m) => (m[0].includes('*') ? rastreados.filter((a) => path.matchesGlob(a, m[0])) : path.posix.normalize(m[0])));
+    const f = familia ? daFamilia(familia) : null, chama = f ? expande(comando).replaceAll(INVARIANTES, '') : expande(comando), inteiro = f ? `${f.blocos}\n${chama}` : chama;
+    const raizes = [...(f?.raizes ?? []), ...[...chama.matchAll(/[\w./@*-]+\.(?:mjs|js|cjs|py|sh)\b/g)].flatMap((m) => (m[0].includes('*') ? rastreados.filter((a) => path.matchesGlob(a, m[0])) : path.posix.normalize(m[0])))];
     const arquivos = alcance(raizes, true);
     if (f) for (const a of [INVARIANTES, ...vizinhosDeImport(INVARIANTES)]) arquivos.add(a);
     const ferramentas = [...arquivos].filter((a) => le(a) !== null && !a.startsWith('public/') && !a.startsWith('src/') && !(f && a === INVARIANTES));

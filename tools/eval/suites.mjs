@@ -60,8 +60,12 @@ eval:bordaperto
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:lotes-do-diff
+eval:juncao
 eval:jobsnavegador
 eval:camadas
+eval:jogo-sozinho
+eval:jogo-sozinho:browser
+eval:fumaca-ao
 eval:game-puro
 eval:boot-sem-partida
 eval:host
@@ -76,6 +80,7 @@ eval:economia-dedicada
 eval:mundo-pronto
 eval:i18n-pagina
 eval:pacote
+eval:sem-hasown
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([

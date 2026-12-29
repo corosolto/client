@@ -191,8 +191,8 @@ try {
   {
     const de = JSON.parse(readFileSync('package.json', 'utf8')).scripts, passo = 'eval:passe:browser:mutantes', outro = 'eval:brasilia_hd_placa';
     const { passosComMutantes } = await import(pathToFileURL(path.join(tmp, MUTANTES_DIFF)));
-    const acorda = (gancho) => passosComMutantes({ arquivos: ['package.json'], scripts: { ...de, [gancho]: 'exit 19' }, scriptsAntes: de }).includes('eval:fumaca-ao');
-    cobra('JN6', acorda('preeval:fumaca-ao') && acorda('posteval:fumaca-ao') && !acorda(`pre${outro}`), 'no portao-armas, mudar o pre ou o post do passo acorda os mutantes dele');
+    const acorda = (gancho) => passosComMutantes({ arquivos: ['package.json'], scripts: { ...de, [gancho]: 'exit 19' }, scriptsAntes: de }).includes('eval:vm-maos-mobile-desktop');
+    cobra('JN6', acorda('preeval:vm-maos-mobile-desktop') && acorda('posteval:vm-maos-mobile-desktop') && !acorda(`pre${outro}`), 'no portao-armas, mudar o pre ou o post do passo acorda os mutantes dele');
     const muda = (depois) => S.mutantesDe('portao-passe', { arquivos: ['package.json'], selecao: selecao.portao, comandoMuda: () => S.passoMudou('portao-passe', selecao.portao, de, { ...de, ...depois }) });
     cobra('JN6', muda({ [passo]: 'exit 19' }) && muda({ [`pre${passo}`]: 'exit 19' }) && muda({ [`post${passo}`]: 'exit 19' }) && !muda({ [outro]: 'exit 19' }), 'mudar o comando dos mutantes do passe, o pre ou o post acorda esses mutantes; o comando de outro job, não');
   }

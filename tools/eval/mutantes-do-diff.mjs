@@ -21,7 +21,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const TODAS = ['package-lock.json', 'tools/eval/runner.mjs', 'tools/eval/mutantes-do-diff.mjs', '.github/actions/setup-ci-environment/action.yml'];
-const EH_MUTANTE = /\s--mut[a-z]*(?:[=\s]|$)/;
+export const EH_MUTANTE = /\s--mut[a-z]*(?:[=\s]|$)/;
 const CODIGO = /\.(?:mjs|js|cjs)$/;
 const IMPORTA = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"`](\.{1,2}\/[^'"`$]+)['"`]/g;
 const CITA_CODIGO = /['"`/]((?:public|tools|src|scripts|tests)\/[\w./-]+\.(?:mjs|js|cjs))\b/g;
