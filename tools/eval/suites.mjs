@@ -345,6 +345,7 @@ eval:preview-grip-phase
 eval:knife-skin-markings
 eval:campo-uv
 eval:sondafilho
+eval:checkoutleitura
 eval:shot-final-pose
 eval:operacao-flavio
 eval:operacao-reset
@@ -558,6 +559,7 @@ eval:knife-skin-markings
 eval:campo-uv
 eval:grafite-atual:prova
 eval:sondafilho
+eval:checkoutleitura
 eval:shot-final-pose
 eval:javaporcos-client-room
 eval:operacao-flavio:browser-gate
@@ -605,6 +607,7 @@ eval:wfconcurrency
 eval:wfcheckout
 eval:portaogatilho
 eval:sondafilho
+eval:checkoutleitura
 eval:workflowguards
 `);
 
