@@ -8,7 +8,6 @@
    ============================================================================ */
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import fs from 'node:fs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const JS = path.resolve(HERE, '../../public/js');
@@ -74,20 +73,6 @@ function plantGlobals() {
   globalThis.Audio = class { play() {} pause() {} };
 }
 
-function plantThreeShim() {
-  const root = path.resolve(HERE, '../../..');
-  const shim = path.join(root, 'node_modules', 'three');
-  if (!fs.existsSync(path.join(shim, 'index.js'))) {
-    fs.mkdirSync(shim, { recursive: true });
-    fs.writeFileSync(path.join(shim, 'package.json'), JSON.stringify({
-      name: 'three', version: '0.160.0', type: 'module', main: 'index.js',
-      exports: { '.': './index.js', './addons/*': './addons/*' },
-    }));
-    try { fs.symlinkSync(path.resolve(HERE, '../../public/vendor/three.module.js'), path.join(shim, 'index.js')); } catch {}
-    try { fs.symlinkSync(path.resolve(HERE, '../../public/vendor/addons'), path.join(shim, 'addons'), 'dir'); } catch {}
-  }
-}
-
 export function makeRenderer() {
   const base = {
     capabilities: { getMaxAnisotropy: () => 4, isWebGL2: true }, shadowMap: { enabled: true, type: 0 },
@@ -110,8 +95,7 @@ export function seedRandom(seed) {
 // Sobe os globais + shim e importa os módulos do jogo. Chamar UMA vez por processo.
 export async function initHarness() {
   plantGlobals();
-  plantThreeShim();
-  const THREE = await import('three');
+  const { THREE } = await import('./three-node.mjs');
   const { MAPS } = await import(`${JS}/maps.js`);
   const { initTextures } = await import(`${JS}/textures.js`);
   const { Game } = await import(`${JS}/game.js`);
