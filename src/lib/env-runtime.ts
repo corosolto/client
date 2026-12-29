@@ -11,9 +11,13 @@ const FALLBACK_PUBLIC: Record<string, string | undefined> = {
   PUBLIC_API_BASE: import.meta.env.PUBLIC_API_BASE,
 };
 
+// Só o servidor de desenvolvimento define (scripts/api-local.mjs); no build é undefined.
+declare const __API_DEV__: string | undefined;
+const destinoDev = () => (typeof __API_DEV__ === 'string' ? __API_DEV__ : '');
+
 // Base do backend lida por chamada (PUBLIC_API_BASE é [vars] no Workers); mesmo
 // default que as rotas usavam quando a env não está configurada.
-export const backendUrl = () => envRuntime('PUBLIC_API_BASE') || 'https://csbrasil-backend-hupd3weo5q-rj.a.run.app';
+export const backendUrl = () => destinoDev() || envRuntime('PUBLIC_API_BASE') || 'https://csbrasil-backend-hupd3weo5q-rj.a.run.app';
 
 // O fetch de toda chamada ao backend: servidor local não grava fora do loopback.
 export const saidaDoBackend = (request: Request): typeof fetch => saidaPara(request, import.meta.env.DEV);
