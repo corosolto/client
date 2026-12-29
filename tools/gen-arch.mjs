@@ -56,19 +56,19 @@ const FRENTES = {
     consts: [],
   },
   'GRÁFICOS / FX': {
-    arquivos: ['public/js/bloom.js', 'public/js/textures.js', 'public/js/vao.js', 'public/js/stylize.js', 'public/js/gpuparticles.js', 'public/js/efeitos.js'],
+    arquivos: ['public/js/bloom.js', 'public/js/textures.js', 'public/js/vao.js', 'public/js/stylize.js', 'public/js/gpuparticles.js', 'public/js/efeitos.js', 'public/js/telas-da-partida.js'],
     simbolos: ['_updateFx', '_puff', '_makePuffTexture', '_makeFlashTex', '_makeFlashCoreTex', '_applyQuality'],
     consts: [],
   },
   'UI / HUD / MENU': {
-    arquivos: ['public/js/main.js', 'public/js/hud-partida.js', 'public/js/radar.js', 'public/js/lista-abates.js', 'public/js/icones-arma.js', 'public/js/menu-armas.js', 'public/js/faixa-bandeiras.js', 'public/js/status-hud.js', 'public/js/placar.js', 'public/js/arco-dano.js', 'public/style.css', 'src/pages/index.astro'],
+    arquivos: ['public/js/main.js', 'public/js/hud-partida.js', 'public/js/pagina-da-partida.js', 'public/js/radar.js', 'public/js/lista-abates.js', 'public/js/icones-arma.js', 'public/js/menu-armas.js', 'public/js/faixa-bandeiras.js', 'public/js/status-hud.js', 'public/js/placar.js', 'public/js/arco-dano.js', 'public/style.css', 'src/pages/index.astro'],
     simbolos: ['_dom', '_updateHud', '_showScoreboard', '_feed', '_hitmarker', '_dmgNumber',
       '_updateRadar', '_dmgArc', 'setPaused', 'applySettings', 'onResize'],
     consts: [],
   },
   'ÁUDIO': { arquivos: ['public/js/audio.js'], simbolos: [], consts: [] },
   'PERSONAGENS': {
-    arquivos: ['public/js/characters.js', 'public/js/glbchars.js'],
+    arquivos: ['public/js/characters.js', 'public/js/glbchars.js', 'public/js/corpo-3p.js', 'public/js/itens-no-chao.js'],
     simbolos: [], consts: ['CHARACTERS', 'CHAR_WEAPON', 'GLB_CHARS'],
   },
   'SITE / BACKEND': { arquivos: ['src/', 'supabase/'], simbolos: [], consts: [] },

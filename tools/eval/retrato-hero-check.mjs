@@ -3,7 +3,7 @@
    retrato-hero-check.mjs — NENHUM CÓDIGO PEDE RETRATO QUE NÃO EXISTE
    ----------------------------------------------------------------------------
    O CASO (ops-diag #1231, 07/11/2026): o boot de produção pedia
-   `/img/chars-hero/julia-zanatta.webp` e levava 404. O `portraitUrl` do main.js
+   `/img/chars-hero/julia-zanatta.webp` e levava 404. O `portraitUrl` da prévia
    supunha hero para todo personagem ("os 44 têm arquivo" — comentário velho: o
    characters.js tem 63 ids e só 45 heros), e mais seis consumidores montavam a
    mesma URL na mão. A fonte única agora é `public/js/data/retratos.js`.
@@ -44,7 +44,7 @@ let fonteRetratos = ler('public/js/data/retratos.js');
 if (MUT === 'hero-fantasma') fonteRetratos = trocar(fonteRetratos, 'export const HERO_IDS = new Set([', "export const HERO_IDS = new Set(['julia-zanatta', ");
 if (MUT === 'helper-cego') fonteRetratos = trocar(fonteRetratos, '(HERO_IDS.has(id) ?', '(true ?');
 const retratos = await import(`data:text/javascript,${encodeURIComponent(fonteRetratos)}`);
-let fonteMain = ler('public/js/main.js');
+let fonteMain = ler('public/js/previa-personagem.js');
 if (MUT === 'consumidor-cru') fonteMain = trocar(fonteMain, '`${retratoFontes(def.id)[0]}?v=${VERSION}`', '`/img/chars-hero/${def.id}.webp?v=${VERSION}`');
 
 const falhas = [];
@@ -73,8 +73,8 @@ const ini = fonteMain.indexOf('const portraitUrl ='), fim = fonteMain.indexOf('l
 let main = null;
 if (ini < 0 || fim < ini) falhas.push('RH4 fatia portraitUrl…pvVidToken não achada no main.js — régua cega');
 else {
-  main = new vm.Script(`${fonteMain.slice(ini, fim)}\n({portraitUrl,portraitFallbackUrl})`).runInNewContext({
-    VERSION: 'regua', tretaSkinPresentation: () => null, retratoFontes: retratos.retratoFontes,
+  main = new vm.Script(`${fonteMain.slice(ini, fim).replaceAll('export const', 'const')}\n({portraitUrl,portraitFallbackUrl})`).runInNewContext({
+    VERSION: 'regua', host: { loja: { apresentaSkin: () => null } }, retratoFontes: retratos.retratoFontes,
   });
 }
 const semHero = ids.filter((id) => !existsSync(join(PUB, 'img/chars-hero', `${id}.webp`)));
@@ -104,7 +104,7 @@ anda(join(ROOT, 'src'));
 for (const arquivo of fontes) {
   const rel = relative(ROOT, arquivo);
   if (rel === join('public', 'js', 'data', 'retratos.js')) continue;
-  const texto = rel === join('public', 'js', 'main.js') ? fonteMain : readFileSync(arquivo, 'utf8');
+  const texto = rel === join('public', 'js', 'previa-personagem.js') ? fonteMain : readFileSync(arquivo, 'utf8');
   texto.split('\n').forEach((linha, i) => {
     if (MONTA_HERO.test(linha)) falhas.push(`RH5 ${rel}:${i + 1} monta URL de chars-hero na mão — use retratoFontes/heroUrl de data/retratos.js: ${linha.trim().slice(0, 100)}`);
   });

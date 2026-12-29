@@ -6,6 +6,10 @@ const KITS = {
     fonte: './map_sertao_hd.js', exportacao: 'aplicaSertaoHD',
     importa: () => import('./map_sertao_hd.js'), soComFlag: true,
   },
+  lajes: {
+    fonte: './map_lajes_hd.js', exportacao: 'aplicaLajesHD',
+    importa: () => import('./map_lajes_hd.js'), soComFlag: true,
+  },
   corrego: {
     fonte: './map_corrego_hd.js', exportacao: 'aplicaCorregoHD',
     importa: () => import('./map_corrego_hd.js'), soComFlag: true,
@@ -40,7 +44,7 @@ export function criaHdDaPartida({ renderer, escada, compat, contido, hdQ }) {
       console.warn('[kit-hd] teto', partida._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
       console.error('kit-hd-teto', partida._mapId, DEGRAUS[escada.degrau].nome);
     }
-    const forca = hdQ === '1' && resultado === 'pronto';
+    const forca = hdQ === '1';
     let anterior;
     const ativo = () => {
       const quadro = partida._rafFrames;
@@ -57,7 +61,7 @@ export function criaHdDaPartida({ renderer, escada, compat, contido, hdQ }) {
     }
     if (controle !== ctl) return;
     const tinhaKit = !!ctl.handle;
-    ctl.revela({ amostra, orcamento: escada.orcamentoMs, forca });
+    ctl.revela({ amostra, orcamento: escada.orcamentoMs, forca, resultado });
     if (tinhaKit && !ctl.handle) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   }
 

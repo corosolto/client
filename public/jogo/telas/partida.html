@@ -1,0 +1,100 @@
+<div id="menu-setup" class="cs-setup" data-step="match">
+  <div class="cs-setup-head"><small id="setup-step">PASSO 1 · A PARTIDA</small><span id="setup-title">MATA-MATA</span></div>
+
+  <!-- ---------- PASSO 1: A PARTIDA ---------- -->
+  <section class="setup-pane pane-match">
+    <!-- O cartaz do mapa é a tela inteira do passo: arte grande, nome grande e a
+         ficha da partida (modo · bots · armas) LIDA EM CIMA DA ARTE, não num form. -->
+    <div class="map-picker">
+      <button id="map-preview" type="button" aria-label="Ver mapa em tela cheia">
+        <img id="map-thumb" src="/img/map-previews/praca_poderes.jpg" alt="preview do mapa">
+      </button>
+      <button id="map-mode" type="button" title="Clique pra trocar entre ROUNDS e CAPTURE THE FLAG">ROUNDS</button>
+      <span id="map-dots" aria-hidden="true"></span>
+      <!-- Setas do carrossel: `title` além do aria-label porque o dono reprovou duas
+           vezes por elas não parecerem clicáveis. O aria-label só fala com leitor de
+           tela; o title dá a dica no mouse. Ids e handlers intocados (main.js:806). -->
+      <div class="map-arrows">
+        <button id="map-prev" class="map-arrow" type="button" aria-label="mapa anterior" title="Mapa anterior">‹</button>
+        <button id="map-next" class="map-arrow" type="button" aria-label="próximo mapa" title="Próximo mapa">›</button>
+      </div>
+      <div class="map-side">
+        <span class="map-kicker">O PALCO DA TRETA</span>
+        <span id="map-name"> - </span>
+        <span id="map-meta"></span>
+      </div>
+      <button id="hub-map-change" class="hub-map-change" type="button">TROCAR MAPA ▸</button>
+    </div>
+    <div id="hub-sels" class="hub-sels" role="group" aria-label="Opções da partida"></div>
+    <div class="hub-match-chips" role="group" aria-label="Opções da partida">
+      <button id="hub-mode-rounds" type="button" aria-pressed="true" title="Selecionar mata-mata"><strong>MATA-MATA</strong><small>MELHOR DE 5</small></button>
+      <button id="hub-mode-ctf" type="button" aria-pressed="false" title="Selecionar captura de bandeiras"><strong>CAPTURA</strong><small>MELHOR DE 3</small></button>
+      <button id="hub-mode-arena" type="button" aria-pressed="false" title="Selecionar Vira-Casaca"><strong>VIRA-CASACA</strong><small>QUEM CAI MUDA DE LADO</small></button>
+      <div class="match-opts">
+      <label class="map-label">ARMAS
+        <div class="dd" id="wpn-dd">
+          <button class="dd-btn" id="wpn-dd-btn" type="button"><span id="wpn-dd-label"></span><span class="dd-arrow">▾</span></button>
+          <div class="dd-list hidden" id="wpn-dd-list"></div>
+        </div>
+      </label>
+      <label class="map-label">SEU TIME
+        <div class="dd" id="ally-dd">
+          <button class="dd-btn" id="ally-dd-btn" type="button"><span id="ally-dd-label"></span><span class="dd-arrow">▾</span></button>
+          <div class="dd-list hidden" id="ally-dd-list"></div>
+        </div>
+      </label>
+      <label class="map-label">INIMIGOS
+        <div class="dd" id="enemy-dd">
+          <button class="dd-btn" id="enemy-dd-btn" type="button"><span id="enemy-dd-label"></span><span class="dd-arrow">▾</span></button>
+          <div class="dd-list hidden" id="enemy-dd-list"></div>
+        </div>
+      </label>
+      <!-- Dificuldade agora é RANDÔMICA por bot (50% ruins / 20% médios / 20% bons /
+           10% muito bons) - seletor removido. -->
+      </div>
+      <button id="hub-rounds" type="button" title="Alterar número de rounds"><small>ROUNDS</small><strong id="hub-rounds-value">5</strong></button>
+    </div>
+    <div class="cs-setup-actions">
+      <button id="btn-profile" class="btn btn-profile" type="button">
+        <span id="profile-name">SEM NICK</span>
+      </button>
+      <div class="cs-setup-row">
+        <button id="setup-back" class="btn btn-back" type="button">◀ VOLTAR</button>
+        <button id="btn-jogar" class="btn btn-big">▶ JOGAR</button>
+      </div>
+    </div>
+    <!-- Vitrine da loja (public/js/treta-vitrine.js): abaixo do JOGAR, escondida sem loja no ar. -->
+    <section id="treta-vitrine" class="treta-vitrine" aria-labelledby="treta-vitrine-titulo" hidden>
+      <header><h3 id="treta-vitrine-titulo">SKINS NOVAS</h3><button id="treta-vitrine-teaser" class="treta-vitrine-teaser" type="button" tabindex="-1" aria-hidden="true"></button><button id="treta-vitrine-loja" type="button">VER LOJA ▸</button></header>
+      <ul id="treta-vitrine-lista" class="treta-vitrine-lista"></ul>
+      <p id="treta-vitrine-aviso" class="treta-vitrine-aviso" aria-live="polite"></p>
+    </section>
+  </section>
+
+  <!-- ---------- PASSO À PARTE: O PERFIL ---------- -->
+  <section class="setup-pane pane-profile">
+    <div class="profile-card">
+      <div class="pc-title">NOME NA CAMISA</div>
+      <label class="map-label" for="nick-input">SEU NICK
+        <input id="nick-input" maxlength="32" placeholder="ex: Zé do AWP" autocomplete="off">
+      </label>
+      <div class="map-label">REDES SOCIAIS (OPCIONAL)
+        <div id="social-list"></div>
+        <button id="social-add" class="btn-ghost" type="button">+ REDE SOCIAL</button>
+      </div>
+      <div id="avatar-row" class="hidden">
+        <button id="avatar-btn" class="btn-ghost">+ FOTO DE PERFIL</button>
+        <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+        <span id="avatar-note"></span>
+      </div>
+      <div id="profile-preferences" class="profile-preferences"></div>
+      <button id="profile-feedback" class="btn-ghost" type="button">ENVIAR FEEDBACK ▸</button>
+      <p class="pc-note">É esse nome que aparece no killfeed. Escolha com carinho - a treta é pública.</p>
+    </div>
+    <div class="cs-setup-actions">
+      <button id="profile-back" class="btn btn-back" type="button">◀ VOLTAR</button>
+      <p id="profile-save-note" role="status" aria-live="polite" class="pc-note profile-save-note"></p>
+      <button id="profile-ok" class="btn btn-big" type="button">TÁ ANOTADO</button>
+    </div>
+  </section>
+</div>

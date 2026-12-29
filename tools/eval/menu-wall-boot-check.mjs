@@ -25,7 +25,7 @@ for (const semente of ['0', '20']) {
     };
   }, semente);
   if (MUTANTE === 'slot-pela-classe') {
-    await context.route(/\/js\/main\.js/, async (route) => {
+    await context.route(/\/js\/papeis-de-parede\.js/, async (route) => {
       const resposta = await route.fetch();
       const corpo = (await resposta.text()).replace("if (_menuWallSlot) applySetupWall();", "if ($('menu-setup')?.classList.contains('open')) applySetupWall();");
       await route.fulfill({ response: resposta, body: corpo });

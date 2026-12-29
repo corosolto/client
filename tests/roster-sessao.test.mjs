@@ -35,16 +35,15 @@ test('lançamento usa sua sessão após desconexão durante o preload', async ()
     { id: 3, team: 'B', char: 'desconhecido', skinId: 'skin', eyewearId: 'oculos' },
   ] } } };
   const ctx = vm.createContext({ mpSessao: sessao, CHARACTERS: [{ id: 'a' }, { id: 'b' }],
-    pingPresencaConta: noop, sendTelemetry: noop, noteLoginPromptMatch: noop,
-    telemetryGameContext: {}, clientUuid: () => 'partida', game: null,
+    pingPresencaConta: noop, host: { conta: { contouPartida: noop }, medicao: { partidaAbrindo: noop, escolhasDaPartida: noop } }, contextoPartida: {}, game: null,
     descartaJogo: () => { descartes++; },
     ladoOnline: (lado) => lado, resolvePlayerSide: (lado) => lado,
     currentEnemyFaction: 'B', currentMap: 'teste', matchMode: 'rounds', matchRounds: () => null, settings: { pinnedChars: [] },
-    _picks: noop, modoEfetivoAtual: () => 'rounds', menuMusica: { para: noop }, show: noop,
+    modoEfetivoAtual: () => 'rounds', menuMusica: { para: noop }, show: noop,
     testMode: true, loadingStage: { hide: noop }, dockLoadingCharacter: noop,
     document: { getElementById: () => null }, showLoading: noop, frase: () => '',
     MAPS: { teste: { name: 'Teste' } }, comMapaCarregado: () => preload,
-    sfxReady: Promise.resolve(), defineHora: noop,
+    sfxReady: Promise.resolve(), defineHora: noop, adiantaPartida: noop,
   });
   vm.runInContext(`${main.slice(ini, fim + 2)}\n${main.slice(inicio, fimRoster)}\nreturn matchRoster;\n}`, ctx);
   const partida = vm.runInContext("_startGame(1, 'E', 'a', 'B', true)", ctx);
