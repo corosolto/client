@@ -62,6 +62,7 @@ const COMUM = [
   /^src\/(components|layouts|lib|data|styles)\//,
   /^astro\.config\.mjs$/,
   /^tsconfig\.json$/,
+  /^(?:\.github\/actions\/setup-browser\/|scripts\/ci\/instala-deps-chromium\.sh$)/,
   /^scripts\/(aeo|module-cache|copy-wasm|install-git-hooks|adaptador|studio-pack-serving)\.mjs$/,
   /^package-lock\.json$/,
   /^scripts\/ci\/(gatilho|jobs-navegador)\.mjs$/,
