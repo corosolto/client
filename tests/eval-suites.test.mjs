@@ -14,18 +14,11 @@ import { problemaDoNode } from '../tools/eval/lib/node-minimo.mjs';
 delete process.env.MUTANTES_DO_DIFF;
 delete process.env.LOTES_DO_DIFF;
 
-/* Baseline congelado das duas linhas que existiam antes do manifesto, legível em
- * tests/fixtures/eval-suites-baseline.json e preso ao MESMO sha256 de sempre (a lista não
- * mudou, só deixou de ser opaca). A regra é catraca: a baseline tem de ser subsequência
- * ORDENADA da suite atual e nenhum passo roda duas vezes. Perder, reordenar ou duplicar um
- * passo migrado reprova; passo novo entra em qualquer posição sem editar este arquivo.
- * Antes, cada passo novo exigia somar o nome num registro NOVOS e a contagem total batia
- * por igualdade: 19 dos 27 commits deste arquivo entre 18/10 e 17/11 eram essa soma, e 5 PRs
- * reprovaram só por esquecê-la (runs 42580952308, 42623503905, 42635380158, 42735202297,
- * 42749663123 — "339 !== 338"). */
+/* Os passos de cada portão e a ordem deles em 29/12/2026, presos por sha256. É catraca: perder, reordenar ou
+ * duplicar um deles reprova; passo novo entra em qualquer posição sem editar este arquivo. */
 const BASELINE_SHA256 = {
-  fast: '05c5d2027a8229f379a4556ee991daf1bc0e9f45b04ee3515d4e458259d6bfdf',
-  deploy: '97c0ba3d2ba2a738f14a87865e0c96af7eeabd500136463e566adf6b6b6ee316',
+  fast: '3138ec3a1e3e93074cbf7a13fad84e9ed4d56446d9b3c72c36fa11ee19ff4bb0',
+  deploy: '49f6e05add80ce4e44e44ab4b08524a013540ce5c0f2b43d472bd7252c5bb2b1',
 };
 const FIXTURE_BASELINE = 'tests/fixtures/eval-suites-baseline.json';
 const BASELINE = JSON.parse(readFileSync(new URL(`../${FIXTURE_BASELINE}`, import.meta.url), 'utf8'));
@@ -70,17 +63,64 @@ for (const nome of Object.keys(BASELINE_SHA256)) {
     comNovo.splice(Math.floor(atual.length / 2), 0, 'eval:passo-novo-sem-registro');
     assert.deepEqual(violacoesDaBaseline(nome, base, comNovo), []);
 
-    const semPasso = atual.filter((passo) => passo !== base[17]);
-    assert.match(violacoesDaBaseline(nome, base, semPasso).join('\n'), new RegExp(`${base[17]} sumiu`));
+    for (const passo of base) {
+      const [sumiu, ...resto] = violacoesDaBaseline(nome, base, atual.filter((p) => p !== passo));
+      assert.ok(sumiu?.startsWith(`${passo} sumiu de check:${nome}`) && !resto.length, `perder ${passo} não reprova`);
+      const [repetido] = violacoesDaBaseline(nome, base, [...atual, passo]);
+      assert.ok(repetido?.startsWith(`${passo} aparece 2×`), `repetir ${passo} não reprova`);
+    }
 
     const reordenado = [...atual];
     const [a, b] = [reordenado.indexOf(base[3]), reordenado.indexOf(base[19])];
     [reordenado[a], reordenado[b]] = [reordenado[b], reordenado[a]];
     assert.match(violacoesDaBaseline(nome, base, reordenado).join('\n'), /saiu da ordem migrada/);
-
-    assert.match(violacoesDaBaseline(nome, base, [...atual, base[5]]).join('\n'), new RegExp(`${base[5]} aparece 2×`));
   });
 }
+
+const FONTE_SUITES = readFileSync(new URL('../tools/eval/suites.mjs', import.meta.url), 'utf8');
+const LISTA = /const (\w+) = lista\(`\n([\s\S]*?)\n`\)/g;
+const foraDaForma = (fonte) => [...fonte.matchAll(LISTA)].flatMap(([, nome, texto]) => {
+  const linhas = texto.split('\n');
+  return linhas.flatMap((linha, i) => {
+    if (!/^\S+$/.test(linha)) return [`${nome}: ponha uma régua por linha em tools/eval/suites.mjs ("${linha.slice(0, 60)}")`];
+    return linhas.indexOf(linha) === i ? [] : [`${nome}: ${linha} aparece duas vezes em tools/eval/suites.mjs`];
+  });
+});
+
+test('cada lista tem uma régua por linha, sem repetir', () => {
+  assert.equal(FONTE_SUITES.match(/= lista\(/g).length, [...FONTE_SUITES.matchAll(LISTA)].length, 'há uma lista fora do formato, que este teste não lê');
+  assert.deepEqual(foraDaForma(FONTE_SUITES), []);
+});
+
+test('régua repetida, em qualquer linha de qualquer lista, reprova; duas na mesma linha também', () => {
+  for (const [bloco, nome, texto] of FONTE_SUITES.matchAll(LISTA)) {
+    const linhas = texto.split('\n');
+    const com = (novas) => foraDaForma(bloco.replace(texto, novas.join('\n')));
+    for (const [i, passo] of linhas.entries()) assert.deepEqual(com(linhas.toSpliced(i, 0, passo)), [`${nome}: ${passo} aparece duas vezes em tools/eval/suites.mjs`]);
+    assert.match(com([`${linhas[0]} ${linhas[1]}`, ...linhas.slice(2)]).join(), /ponha uma régua por linha/);
+  }
+});
+
+test('dois PRs com réguas novas em pontos diferentes juntam sem conflito; com a lista numa linha só, conflitam', () => {
+  const [a, b] = [['eval:mapid', 'eval:mapa-novo'], ['eval:nick', 'eval:nick-novo']];
+  const depoisDe = (fonte, [vizinha, nova]) => {
+    const com = fonte.replace(`\n${vizinha}\n`, `\n${vizinha}\n${nova}\n`);
+    assert.notEqual(com, fonte, `${vizinha} saiu da fast: escolha outra vizinha`);
+    return com;
+  };
+  const junta = (base, nosso, deles) => {
+    const dir = mkdtempSync(join(tmpdir(), 'junta-suites-'));
+    try {
+      const arquivos = Object.entries({ nosso, base, deles }).map(([nome, texto]) => { const arquivo = join(dir, nome); writeFileSync(arquivo, texto); return arquivo; });
+      return spawnSync('git', ['merge-file', '-p', ...arquivos], { encoding: 'utf8' });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const r = junta(FONTE_SUITES, depoisDe(FONTE_SUITES, a), depoisDe(FONTE_SUITES, b));
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, depoisDe(depoisDe(FONTE_SUITES, a), b));
+  const numaLinha = (fonte) => fonte.replace(LISTA, (_, nome, texto) => `const ${nome} = lista(\`\n${texto.replaceAll('\n', ' ')}\n\`)`);
+  assert.equal(junta(...[FONTE_SUITES, depoisDe(FONTE_SUITES, a), depoisDe(FONTE_SUITES, b)].map(numaLinha)).status, 1);
+});
 
 test('fast adds staging, Studio, rig checks, season-pass and production-crash checks without deleting migrated steps', () => {
   assert.ok(SUITES.fast.includes('eval:portalembed'));
