@@ -4,7 +4,7 @@
      JB3 nenhum erro de página e nenhum arquivo do pacote que falte
      JB4 nada é pedido a outro endereço nem às rotas /api do site
      JB5 sem uma tela, ou sem o main.js, aparece o aviso; "tentar de novo" abre o jogo
-   Mutantes: --mutante=sem-hud (JB1) | main-antes-das-telas (JB1) | arquivo-que-falta (JB3) | chama-fora (JB4) |
+   Mutantes: --mutante=sem-hud (JB1) | main-antes-das-telas (JB1) | tecla-morta (JB2) | arquivo-que-falta (JB3) | chama-fora (JB4) |
              chama-api (JB4) | sem-aviso (JB5)
    Outros: --foto=<pasta>  --medida=<arquivo.json> (tudo que a partida baixou, com tamanho) */
 import { spawnSync } from 'node:child_process';
@@ -16,7 +16,7 @@ import { chromium } from 'playwright';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const MUT = arg('mutante'), FOTO = arg('foto');
-if (MUT && !['sem-hud', 'main-antes-das-telas', 'arquivo-que-falta', 'chama-fora', 'chama-api', 'sem-aviso'].includes(MUT)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
+if (MUT && !['sem-hud', 'main-antes-das-telas', 'tecla-morta', 'arquivo-que-falta', 'chama-fora', 'chama-api', 'sem-aviso'].includes(MUT)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 const PUBLICO = fileURLToPath(new URL('../../public/', import.meta.url));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.ico': 'image/x-icon' };
 
@@ -63,6 +63,11 @@ try {
     if (url.protocol.startsWith('http') && url.origin !== base) { fora.add(url.host + url.pathname); return rota.abort(); }
     if (MUT === 'sem-hud' && url.pathname === '/jogo/telas/hud.html') return rota.fulfill({ status: 404, body: '' });
     if (MUT === 'main-antes-das-telas' && url.pathname === '/jogo/abre.js') return rota.fulfill({ contentType: 'text/javascript', body: "import('../js/main.js');" });
+    if (MUT === 'tecla-morta' && url.pathname === '/js/game.js') {
+      const r = await rota.fetch(), corpo = await r.text(), frente = '- (this.keys.KeyW ? 1 : 0)';
+      if (corpo.split(frente).length !== 2) { console.error('mutante tecla-morta não aplicou'); process.exit(2); }
+      return rota.fulfill({ response: r, body: corpo.replace(frente, '- 0') });
+    }
     if (MUT === 'arquivo-que-falta' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('js/nao-existe.js');\n${await r.text()}` }); }
     if (MUT === 'chama-fora' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('https://example.com/').catch(() => {});\n${await r.text()}` }); }
     if (MUT === 'chama-api' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('/api/online').catch(() => {});\n${await r.text()}` }); }
@@ -107,16 +112,26 @@ try {
     if (!['arquivo-que-falta', 'chama-fora', 'chama-api'].includes(MUT)) {
       await pagina.locator('#btn-jogar').click();
       await pagina.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 120_000 });
-      const lugar = () => pagina.evaluate(() => ({ x: window.__game.player.pos.x, z: window.__game.player.pos.z }));
-      const antes = await lugar();
-      await pagina.keyboard.down('KeyW'); await pagina.waitForTimeout(1500); await pagina.keyboard.up('KeyW');
-      const depois = await lugar(), andou = Math.hypot(depois.x - antes.x, depois.z - antes.z);
+      /* Só conta o que ele anda vivo e na mesma vida: quem morre renasce longe, sem tecla nenhuma.
+         O prazo é quase o triplo do pior tempo medido: 10,8 s, em 4 CPUs sem placa e com a máquina ocupada (29/12/2026). */
+      const anda = () => {
+        const { state, player: { alive, pos } } = window.__game, m = (window.__andou ||= { metros: 0 });
+        if (state !== 'live' || !alive) { m.de = null; return false; }
+        m.de ||= { x: pos.x, z: pos.z };
+        m.metros = Math.hypot(pos.x - m.de.x, pos.z - m.de.z);
+        return m.metros > 0.3;
+      };
+      const t = Date.now();
+      await pagina.keyboard.down('KeyW');
+      const andou = await pagina.waitForFunction(anda, null, { timeout: 30_000 }).then(() => true, () => false), levou = (Date.now() - t) / 1000;
+      await pagina.keyboard.up('KeyW');
+      const metros = await pagina.evaluate(() => window.__andou.metros);
       await foto('partida');
       await pagina.evaluate(() => { window.__game.timeLeft = 0; });   // só o relógio da rodada zera; o fim é o do jogo
       const acabou = await pagina.locator('#match-end').waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false);
       const titulo = (await pagina.locator('#match-title').textContent()).trim();
       await pagina.waitForTimeout(1200); await foto('fim');
-      cobra('JB2', andou > 0.3 && acabou && /VITÓRIA|DERROTA|EMPATE/.test(titulo), `andou ${andou.toFixed(1)} m; resultado: ${acabou ? titulo : 'não apareceu'}`);
+      cobra('JB2', andou && acabou && /VITÓRIA|DERROTA|EMPATE/.test(titulo), `andou ${metros.toFixed(1)} m em ${levou.toFixed(1)} s; resultado: ${acabou ? titulo : 'não apareceu'}`);
       if (arg('medida')) writeFileSync(arg('medida'), JSON.stringify({ menu: Object.fromEntries(ate), partida: Object.fromEntries(baixados) }, null, 1));
     }
     const ausentes = semOsDeFora([...faltam]), pedidos = [...fora, ...api];
