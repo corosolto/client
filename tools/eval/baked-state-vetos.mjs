@@ -49,6 +49,8 @@ export const RUNTIME_VETOS = Object.freeze({
   'funkraiz/idle': 'eval:select 0.424/23.8 > teto 0.675/23.6',
   'hipster/idle': 'eval:select 0.617/23.7 > teto 0.675/23.6',
   'mandrake/idle': 'eval:select referência do teto: o idle assado baixa o teto global 0.675/23.6 → 0.545/17.5 e reabre a dívida do elenco',
+  'padati/idle1h': 'eval:selectmount ESTICADO frenteZ 0.233→0.41 (teto 0.28)',
+  'raul/idle1h': 'eval:selectmount ESTICADO frenteZ 0.252→0.429 (teto 0.28)',
   'pagodeiro/idle1h': 'eval:select referência do teto: o idle1h assado baixa o teto global 0.675/23.6 → 0.545/17.5 e reabre a dívida do elenco',
   ...RIG_VETOS,
 });
