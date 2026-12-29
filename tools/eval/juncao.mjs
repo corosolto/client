@@ -9,7 +9,10 @@
    dívida declarada e o que está em passos-lentos.json. Lá só mora passo MEDIDO acima do limite ou que não
    mede nesta rodada, com motivo; passo novo não está lá, então roda.
 
-   O QUE NÃO VÊ: navegador, passo lento, mutante, as famílias do invariants.mjs e o passo do ci.yml que depende
+   NAVEGADOR: o passo rápido que abre um roda depois dos outros, sozinho. No runner do GitHub, dividindo a máquina com três
+   réguas, eval:jogo-sozinho:browser levou 139 e 148 s, contra 45 a 57 s sozinho, e passou do prazo de abrir o jogo (28/12/2026).
+
+   O QUE NÃO VÊ: navegador com job próprio, passo lento, mutante, as famílias do invariants.mjs e o passo do ci.yml que depende
    de variável do GitHub. Quem cobre é a bateria do PR do staging para a main.
 
    uso: npm run check:juncao -- [--jobs=6] [--prazo=<s>] [--arvore=<pasta>] [--plano] [--json-out=<arquivo>]
@@ -18,7 +21,7 @@
    Sai 0 só com todos os passos escolhidos medidos e verdes; 1 se algum reprovou; 78 se faltou medir algum. */
 import './lib/node-minimo.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -53,6 +56,18 @@ export function candidatos({ suites, ci, scripts, excecoes }) {
 
 export const escolhe = (passos, lentos) => passos.filter((passo) => !(lentos.segundos[passo] > lentos.limite) && !Object.hasOwn(lentos.fora, passo));
 
+/* Segue os imports relativos: o navegador pode estar numa biblioteca da régua. */
+export function abreNavegador(comando, vistos = new Set()) {
+  const abre = (arquivo) => {
+    if (vistos.has(arquivo) || !existsSync(arquivo)) return false;
+    vistos.add(arquivo);
+    const texto = readFileSync(arquivo, 'utf8');
+    if (/['"/]playwright(?:-core)?['"/]/.test(texto)) return true;
+    return [...texto.matchAll(/(?:from |import |import\()\s*['"](\.[^'"]+\.m?js)['"]/g)].some((m) => abre(path.join(path.dirname(arquivo), m[1])));
+  };
+  return [...comando.matchAll(/[\w./-]+\.m?js\b/g)].some((m) => abre(path.normalize(m[0])));
+}
+
 /* Passo que não terminou não conta como verde, e rodada sem passo nenhum reprova. */
 export function veredito({ escolhidos, relatorio, saida }) {
   const por = new Map((relatorio?.resultados ?? []).map((r) => [r.passo, r.status]));
@@ -84,25 +99,40 @@ export async function daArvore() {
   const { SUITES } = await import(pathToFileURL(path.resolve('tools/eval/suites.mjs')).href);
   const lado = { suites: SUITES, ci: readFileSync(CI, 'utf8'), scripts: JSON.parse(readFileSync('package.json', 'utf8')).scripts, excecoes: lerExcecoes() };
   const nomeados = candidatos(lado), avulsos = soltos(lado, nomeados);
-  return { todos: [...nomeados, ...avulsos], comandos: Object.fromEntries(avulsos.map((x) => [x, x])) };
+  return { todos: [...nomeados, ...avulsos], scripts: lado.scripts, comandos: Object.fromEntries(avulsos.map((x) => [x, x])) };
 }
 
 function commit() {
   try { return execFileSync('git', ['describe', '--always', '--dirty', '--exclude=*'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return 'sem git'; }
 }
 
-function roda(escolhidos, { comandos, jobs, prazo, saida }) {
+function roda(escolhidos, { comandos, scripts, jobs, prazo, saida }) {
   const pasta = mkdtempSync(path.join(tmpdir(), 'juncao-')), lista = path.join(pasta, 'mutantes.json'), avulsos = path.join(pasta, 'comandos.json');
-  // Relatório velho não pode responder por esta rodada.
-  rmSync(saida, { force: true });
+  const sozinhos = escolhidos.filter((passo) => abreNavegador(comandos[passo] ?? scripts[passo] ?? '')), juntos = escolhidos.filter((passo) => !sozinhos.includes(passo));
+  const fim = Date.now() + prazo * 1000, feitos = [], saidas = [];
   try {
     writeFileSync(lista, JSON.stringify({ comMutantes: [] }));
     writeFileSync(avulsos, JSON.stringify(comandos));
     const { LOTES_DO_DIFF, ...env } = process.env;
-    const r = spawnSync(process.execPath, [path.join(AQUI, 'runner.mjs'), `--jobs=${jobs}`, '--independentes', `--comandos=${avulsos}`, `--prazo=${prazo}`, `--json-out=${saida}`, ...escolhidos], { stdio: 'inherit', env: { ...env, MUTANTES_DO_DIFF: lista } });
-    return { relatorio: lerRelatorio(saida), saida: r.status ?? r.signal };
+    for (const [passos, vagas] of [[juntos, jobs], [sozinhos, 1]].filter(([passos]) => passos.length)) {
+      if (passos === sozinhos) console.log(`\njuncao: ${passos.length} passo(s) com navegador, um por vez`);
+      // Relatório velho não pode responder por esta rodada.
+      rmSync(saida, { force: true });
+      const resto = Math.max(1, Math.ceil((fim - Date.now()) / 1000));
+      const r = spawnSync(process.execPath, [path.join(AQUI, 'runner.mjs'), `--jobs=${vagas}`, '--independentes', `--comandos=${avulsos}`, `--prazo=${resto}`, `--json-out=${saida}`, ...passos], { stdio: 'inherit', env: { ...env, MUTANTES_DO_DIFF: lista } });
+      saidas.push(r.status ?? r.signal);
+      feitos.push(lerRelatorio(saida));
+    }
+    const lidos = feitos.filter(Boolean), relatorio = lidos.length ? junta(lidos) : null;
+    if (relatorio) { mkdirSync(path.dirname(saida), { recursive: true }); writeFileSync(saida, `${JSON.stringify(relatorio, null, 2)}\n`); }
+    return { relatorio, saida: saidas.find((x) => x !== 0) ?? 0 };
   } finally { rmSync(pasta, { recursive: true, force: true }); }
 }
+
+const junta = (partes) => ({
+  ...partes[0], fim: partes.at(-1).fim, duracaoTotal: partes.reduce((s, r) => s + r.duracaoTotal, 0),
+  passos: partes.flatMap((r) => r.passos), resultados: partes.flatMap((r) => r.resultados), exitFinal: partes.find((r) => r.exitFinal)?.exitFinal ?? 0,
+});
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const opcao = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3);
@@ -119,11 +149,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   process.chdir(opcao('arvore') ?? '.');
   // Passo de mais de quatro vezes o limite não volta a caber por acaso: medir de novo só gasta.
   const mede = process.argv.includes('--mede'), volta = (passo) => lentos.segundos[passo] <= 4 * lentos.limite;
-  const { todos, comandos } = await daArvore(), escolhidos = mede ? todos.filter(volta) : escolhe(todos, lentos), arvore = commit();
+  const { todos, comandos, scripts } = await daArvore(), escolhidos = mede ? todos.filter(volta) : escolhe(todos, lentos), arvore = commit();
   if (process.argv.includes('--plano')) { console.log(escolhidos.join('\n')); process.exit(escolhidos.length ? 0 : 1); }
   const jobs = Number(opcao('jobs') ?? Math.max(1, Math.min(6, Math.floor(availableParallelism() / 2)))), inicio = Date.now();
   console.log(`juncao: ${escolhidos.length} de ${todos.length} passos em ${arvore}, ${jobs} por vez, sem mutantes`);
-  const r = escolhidos.length ? roda(escolhidos, { comandos, jobs, prazo: Number(opcao('prazo') ?? 900), saida }) : { relatorio: null, saida: 0 };
+  const r = escolhidos.length ? roda(escolhidos, { comandos, scripts, jobs, prazo: Number(opcao('prazo') ?? 900), saida }) : { relatorio: null, saida: 0 };
   if (mede && r.relatorio) grava(r.relatorio);
   const caros = mede ? [] : (r.relatorio?.resultados ?? []).filter((x) => x.status === 'ok' && x.duracao > 2 * lentos.limite);
   if (caros.length) console.log(`juncao: passaram do dobro de ${lentos.limite} s: ${caros.map((x) => `${x.passo} ${Math.round(x.duracao)}s`).join(', ')}. Se for sempre assim: --anota=${path.relative('.', saida)}`);
