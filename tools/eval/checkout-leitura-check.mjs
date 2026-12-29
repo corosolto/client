@@ -3,7 +3,7 @@
    checkout-leitura-check.mjs — O JOB SÓ LÊ O QUE O CHECKOUT DELE TRAZ
    ----------------------------------------------------------------------------
    POR QUE EXISTE
-   Cinco jobs de todo PR baixavam 1,1 GB para ler poucos arquivos, numa fase que o actions/checkout não repete:
+   Seis jobs de todo PR baixavam 1,1 GB para ler poucos arquivos, numa fase que o actions/checkout não repete:
    9 dos 33 checkouts travados de 15 a 29/12/2026 pararam nela. Com `sparse-checkout` cada um traz só o que lê, e o
    risco passa a ser outro: script que não acha um arquivo e segue calado, verde por falta de arquivo.
 
@@ -11,7 +11,7 @@
    workflow roda e anota tudo o que eles procuram (lib/rastro-de-leitura.mjs e lib/rastro-py/).
 
    CL4 · nenhum comando procura arquivo do git que ficou fora do disco, e todos terminam bem.
-   CL5 · os cinco jobs têm `sparse-checkout`, e a régua encontrou o que eles rodam.
+   CL5 · os seis jobs têm `sparse-checkout`, e a régua encontrou o que eles rodam.
    CL6 · a seleção de jobs falha, em vez de pular job, quando um arquivo do jogo fica fora do disco.
 
    Uso: node tools/eval/checkout-leitura-check.mjs [--mutante=nome | --mutantes]
@@ -23,13 +23,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { provaMutantes } from './lib/prova-mutantes.mjs';
 
-const JOBS = [['ci.yml', 'dco'], ['pr-gates.yml', 'ratchet'], ['portao-browser.yml', 'decide'], ['smoke-web.yml', 'decide'], ['ui-regression.yml', 'classify']];
+const JOBS = [['ci.yml', 'dco'], ['pr-gates.yml', 'ratchet'], ['portao-browser.yml', 'decide'], ['smoke-web.yml', 'decide'], ['ui-regression.yml', 'classify'], ['cf-preview.yml', 'decide']];
 /* arquivo, trecho, troca, job que mede (ou CL6) */
 const MUTANTES = {
   'le-fora-em-python': ['scripts/ci/dco_check.py', 'import json\n', 'import json\nimport pathlib\npathlib.Path("src/middleware.ts").exists()\n', 'dco'],
   'le-fora-em-node': ['scripts/ci/gatilho.mjs', "import { fileURLToPath } from 'node:url';\n", "import { fileURLToPath } from 'node:url';\ntry { readFileSync('public/img/reticle-pu.png'); } catch {}\n", 'smoke-web.yml'],
   'lista-pasta-fora': ['tools/eval/ratchet-check.mjs', "import { readFileSync } from 'node:fs';\n", "import { readFileSync, readdirSync } from 'node:fs';\nreaddirSync('tools/eval');\n", 'ratchet'],
   'lista-curta': ['.github/workflows/portao-browser.yml', '            !*.mp4\n', '            !*.mp4\n            !*.json\n', 'portao-browser.yml'],
+  'filtro-sem-lista-de-reguas': ['.github/workflows/cf-preview.yml', '            /tools/eval/ci-navegador.json\n', '', 'cf-preview.yml'],
   'npm-sem-arvore': ['.github/workflows/ui-regression.yml', '          set -o pipefail\n', '          set -o pipefail\n          npm run syntax\n', 'classify'],
   'sem-lista': ['.github/workflows/pr-gates.yml', '          sparse-checkout: |\n            /tools/eval/ratchet-check.mjs\n            /tools/eval/KNOWN-RED.json\n          sparse-checkout-cone-mode: false\n', '', 'ratchet'],
   'ausente-calado': ['tools/eval/mutantes-do-diff.mjs', '(fora ??= foraDoDisco()).has(', '(fora ??= new Set()).has(', 'CL6'],
@@ -39,6 +40,7 @@ provaMutantes(import.meta.url, {
   'le-fora-em-node': /✗ CL4 smoke-web\.yml · decide: .* procura public\/img\/reticle-pu\.png/,
   'lista-pasta-fora': /✗ CL4 pr-gates\.yml · ratchet: .* lista a pasta tools\/eval/,
   'lista-curta': /✗ CL4 portao-browser\.yml · decide: .* saiu/,
+  'filtro-sem-lista-de-reguas': /✗ CL4 cf-preview\.yml · decide: .* procura tools\/eval\/ci-navegador\.json/,
   'npm-sem-arvore': /✗ CL4 ui-regression\.yml · classify: `npm run syntax/,
   'sem-lista': /✗ CL5 pr-gates\.yml · ratchet: /,
   'ausente-calado': /✗ CL6 /,

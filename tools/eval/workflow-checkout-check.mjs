@@ -36,6 +36,7 @@ const REGISTRO = {
   'csbrasil-bot-pr-classify.yml': ['classify'],
   'autofix.yml': ['varredura'],
   'ui-regression.yml': ['classify'],
+  'cf-preview.yml': ['decide'],
 };
 if (MUT === 'registro-orfao') REGISTRO['ci.yml'] = [...REGISTRO['ci.yml'], 'job-que-sumiu'];
 const MESCLAM = { 'autofix.yml': ['autofix'] };
