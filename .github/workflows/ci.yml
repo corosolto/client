@@ -1384,6 +1384,8 @@ jobs:
   dco:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '1000'
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     steps:
       # Leve: o dco lê mensagem de commit (`git log`/`git show -s`), nunca blob (CL1).
