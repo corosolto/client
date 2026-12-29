@@ -52,3 +52,9 @@ export const RUNTIME_VETOS = Object.freeze({
   'pagodeiro/idle1h': 'eval:select referência do teto: o idle1h assado baixa o teto global 0.675/23.6 → 0.545/17.5 e reabre a dívida do elenco',
   ...RIG_VETOS,
 });
+
+/* Estado que a regra mantém só por esticamento e que o dono aceitou trocar: o inverso do veto.
+   O importador e a régua consomem este catálogo; sem entrada aqui, a regra decide. */
+export const ACEITES_DO_DONO = Object.freeze({
+  'esquerdomacho/walk1h': 'dono 23/12: calcanhar afunda 1.67→0 cm; censo de postura 9.27→2.32 no walk; stretch 3.895→4.863',
+});

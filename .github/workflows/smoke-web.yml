@@ -46,6 +46,7 @@ jobs:
     outputs:
       rodar: ${{ steps.filtro.outputs.rodar }}
       pronto: ${{ steps.rascunho.outputs.pronto }}
+      fora: ${{ steps.jobs.outputs.fora }}
     steps:
       - name: O PR está pronto para o smoke pesado?
         id: rascunho
@@ -62,15 +63,34 @@ jobs:
           fi
       # Leve: só árvore e commits; os blobs vêm sob demanda (o package.json, se mudou).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 10
         with:
           fetch-depth: 0
           filter: blob:none
+      # PR para a main e etiqueta `ci-completo` rodam tudo, diga o filtro de caminho o que disser. Etiqueta ilegível também.
+      - name: Este PR tem que rodar tudo?
+        id: completo
+        env:
+          EVENTO: ${{ github.event_name }}
+          DESTINO: ${{ github.base_ref }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          completo=true
+          if [ "$EVENTO" = "pull_request" ] && [ "$DESTINO" != "main" ] \
+            && etiquetas=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name') \
+            && ! grep -qx ci-completo <<< "$etiquetas"; then
+            completo=false
+          fi
+          echo "completo=$completo" | tee -a "$GITHUB_OUTPUT"
       - name: O PR toca o que smoke mede?
         id: filtro
         env:
           EVENTO: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          COMPLETO: ${{ steps.completo.outputs.completo }}
         run: |
           set -euo pipefail
           if [ "$EVENTO" != "pull_request" ]; then
@@ -85,6 +105,10 @@ jobs:
             exit 0
           fi
           echo "$(tr -cd '\0' < "$RUNNER_TEMP/arquivos.txt" | wc -c) arquivo(s) no diff"
+          if [ "$COMPLETO" != "false" ]; then
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+            echo 'PR para a main ou com ci-completo: roda sempre'; exit 0
+          fi
           node scripts/ci/gatilho.mjs smoke < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/veredito.txt" \
             || echo "rodar=true" > "$RUNNER_TEMP/veredito.txt"
           if grep -qx 'rodar=false' "$RUNNER_TEMP/veredito.txt"; then
@@ -92,6 +116,19 @@ jobs:
           else
             echo "rodar=true" >> "$GITHUB_OUTPUT"
           fi
+      # Só PR para o staging escolhe job. Main, push, dispatch, erro, arquivo sem regra e etiqueta
+      # `ci-completo` rodam todos: a saída diz quem pula (scripts/ci/jobs-navegador.mjs) e sai vazia.
+      - name: Quais jobs este PR alcança?
+        id: jobs
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging' && steps.completo.outputs.completo == 'false' && steps.filtro.outputs.rodar == 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+          node scripts/ci/jobs-navegador.mjs smoke < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/jobs.txt" \
+            && cat "$RUNNER_TEMP/jobs.txt" >> "$GITHUB_OUTPUT" \
+            || echo '::notice::sem a seleção de jobs: rodam todos'
 
   # DOIS JOBS EM PARALELO (14/10/2026). O roteiro desktop do chat de sala custa ~14,5 min
   # dos 12,7 a 27,7 min do smoke inteiro; separado, o relógio de parede cai para o maior
@@ -105,6 +142,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 5
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -141,11 +179,12 @@ jobs:
 
   chat-desktop:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[chat-desktop]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 5
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22

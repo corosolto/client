@@ -22,6 +22,7 @@
    MUTANTES: so-o-corpo  -> pinta só `mint.active` (o estado anterior) -> SC1/SC2 vermelhas
              marca-em-tudo -> decalque em toda peça -> SC3 vermelha */
 import { readFileSync } from 'node:fs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 import './harness.mjs';   // planta o DOM stub e a ponte do `three` vendorizado
 const { pecasDaPintura } = await import('../../public/js/authoredvm.js');
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -60,7 +61,7 @@ chk('SC2', nomes.includes('mint_part_mag'), `peça separada por splitParts ${nom
 chk('SC3', nomes[0] === corpo.name, `primeira peça (a que leva o decalque) = ${nomes[0]}`);
 chk('SC4', !nomes.includes('parafuso_do_corpo'), 'malha que já é filha do corpo não é pintada de novo');
 
-const game = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+const game = codigoDoJogo();
 chk('SC5', /buildCharacterModel\(def, \{ weaponId: w, weaponSkinId: skinTP(?:, gloveSkinId: this\.playerGloveId)? \}\)/.test(game)
   && /QS\.get\('skin3p'\)/.test(game),
 'corpo de 3ª pessoa recebe a skin equipada, com kill-switch ?skin3p=0');

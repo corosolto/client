@@ -33,9 +33,9 @@ const scripts = { ...pkg.scripts };
    (só o TEXTO entra na análise — esta régua não roda `npm run`, só lê string),
    que prova que MA1/MA2 mordem sem precisar sujar um par real. */
 if (MUT === 'anuncia-fantasma') {
-  // anuncia `fantasma-nao-ligado` e não roda --mutant(e)= nenhum: MA1 tem de acender.
-  scripts['//eval:__mutante_fake__'] = 'Régua fake só desta prova. Mutante: fantasma-nao-ligado.';
-  scripts['eval:__mutante_fake__'] = 'node tools/eval/__nao_existe__.mjs';
+  // anuncia `fantasma-nao-ligado` ao lado de dois que a lista da régua roda: MA1 tem de acender só para ele.
+  scripts['//eval:__mutante_fake__'] = 'Régua fake só desta prova. Mutantes: le-segredo, inlina-sentinela e fantasma-nao-ligado.';
+  scripts['eval:__mutante_fake__'] = 'node tools/eval/env-runtime-check.mjs --mutantes';
 } else if (MUT === 'executa-fantasma') {
   // anuncia só `real` mas a cadeia roda `real` E `fantasma-extra`: MA2 tem de acender.
   scripts['//eval:__mutante_fake__'] = 'Régua fake só desta prova. Mutante: real.';
@@ -63,9 +63,14 @@ function mutantesDeclarados(comentario) {
 }
 
 /* Todo `--mutant=x`/`--mutante=x` citado na cadeia do script, dentro ou fora
-   de uma negação `!`. */
+   de uma negação `!`, e os da lista de provaMutantes de cada régua chamada com `--mutantes`. */
 function mutantesExecutados(script) {
-  return [...new Set([...String(script).matchAll(/--mutant[e]?=([a-zA-Z0-9_-]+)/g)].map((x) => x[1]))];
+  const citados = [...String(script).matchAll(/--mutant[e]?=([a-zA-Z0-9_-]+)/g)].map((x) => x[1]);
+  const daLista = [...String(script).matchAll(/(tools\/eval\/[\w-]+\.mjs) --mutantes(?![\w=-])/g)].flatMap(([, regua]) => {
+    const lista = readFileSync(regua, 'utf8').match(/^provaMutantes\(import\.meta\.url, \{([\s\S]*?)\}\);/m)?.[1] ?? '';
+    return [...lista.matchAll(/(?:^|[{,\n])\s*'?([\w-]+)'?: \//g)].map((x) => x[1]);
+  });
+  return [...new Set([...citados, ...daLista])];
 }
 
 const falhas = [];

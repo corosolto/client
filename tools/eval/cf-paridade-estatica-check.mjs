@@ -22,6 +22,12 @@
    ============================================================================ */
 import { gerar, lerVercel, fonteParaPadrao } from '../cf/gen-headers-redirects.mjs';
 import { compilarHeader, compilarRedirect, headersPara, redirectPara } from '../../src/lib/regras-borda.mjs';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'sem-header': /^✗ CP1 /,
+  'sem-redirect': /^✗ CP2 /,
+});
 
 const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || '';
 const mutante = arg('mutante');

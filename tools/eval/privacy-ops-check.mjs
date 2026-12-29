@@ -110,7 +110,7 @@ intervals[0]();
 assert.equal(state.partida.mapa,null,'A failed persisted refusal must stop the real game collector locally');
 
 
-const main=read('public/js/main.js');
+const main=read('public/js/host-medicao.js');
 const start=main.indexOf('function _perfMedeFps('),end=main.indexOf('function _perfFinish(',start);
 assert(start>=0 && end>start,'Real FPS collector not found');
 let perf=main.slice(start,end);

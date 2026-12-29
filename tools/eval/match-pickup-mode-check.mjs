@@ -54,27 +54,20 @@ const LIMPA_TUDO_MUTADO = `    if (true) { /* mutante: strip sempre */`;
 const FILTRO_OFF = `    } else if (!this._ecoLigada) {
       this.world.pickups = (this.world.pickups || []).filter((pk) => {
         if (Object.prototype.hasOwnProperty.call(WEAPONS, pk.weapon) && this._pickupAllowed(pk.weapon)) return true;
-        pk.mesh?.removeFromParent?.();
+        this._armaSumiu(pk);
         return false;
       });
     }`;
 
-export function fonteMutante(src, variante) {
-  if (variante === 'reintroduz') {
-    if (src.split(NUNCA_STRIP).length !== 2) throw new Error('mutante: âncora whitelist não é única');
-    return src.replace(NUNCA_STRIP, NUNCA_STRIP_MUTADO);
-  }
-  if (variante === 'limpa-tudo') {
-    if (src.split(LIMPA_TUDO).length !== 2) throw new Error('mutante: âncora do strip não é única');
-    return src.replace(LIMPA_TUDO, LIMPA_TUDO_MUTADO);
-  }
-  if (src.split(FILTRO_OFF).length !== 2) throw new Error('mutante: filtro OFF não é âncora única');
-  return src.replace(FILTRO_OFF, '\n    }');
-}
+const TROCAS = {
+  reintroduz: [NUNCA_STRIP, NUNCA_STRIP_MUTADO],
+  'limpa-tudo': [LIMPA_TUDO, LIMPA_TUDO_MUTADO],
+  'sem-filtro': [FILTRO_OFF, '\n    }'],
+};
 
-/* Módulo-variante em memória: fonte reescrita com imports absolutos, dentro de
+/* O game.js de um commit antigo, sozinho: fonte reescrita com imports absolutos, dentro de
    node_modules/.gate-tmp para o shim 'three' do harness resolver. */
-export async function gameClasseDe(source, tag) {
+async function gameClasseDe(source, tag) {
   const { initTextures, renderer, sfx, seedRandom, CHARACTERS } =
     await import(pathToFileURL(path.join(ROOT, 'tools/eval/harness.mjs')));
   console.info = () => {};
@@ -221,7 +214,8 @@ async function main() {
   })();
 
   // Nominal primeiro em TODO modo: régua com instrumento quebrado não detecta nada.
-  const GameAtual = (await import(pathToFileURL(path.join(JS, 'game.js')).href)).Game;
+  const { jogoCom } = await import('./lib/codigo-do-jogo.mjs');
+  const { Game: GameAtual } = await jogoCom([]);
   const nominal = medir(GameAtual, h);
   console.log(nominal.linhas.join('\n'));
   if (nominal.falhas.length) {
@@ -243,8 +237,7 @@ async function main() {
   }
   const ALVOS = { reintroduz: ALVO_REINTRODUZ, 'limpa-tudo': ALVO_LIMPA_TUDO, 'sem-filtro': ALVO_SEM_FILTRO };
   if (ALVOS[modo]) {
-    const mut = fonteMutante(fs.readFileSync(path.join(JS, 'game.js'), 'utf8'), modo);
-    const res = medir(await gameClasseDe(mut, `mutante-${modo}`), h);
+    const res = medir((await jogoCom([TROCAS[modo]])).Game, h);
     console.log(res.linhas.join('\n'));
     console.log(`mutante ${modo}: falhas=${res.falhas.join(',') || '-'}`);
     if (!clausulasExatamente(res.falhas, ALVOS[modo])) {

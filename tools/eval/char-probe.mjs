@@ -127,24 +127,6 @@ const C3_TOL = 0.01;
    coxa não é contato com o chão. */
 const RX_PE = /foot|toe|ankle|heel|shin|calf|knee|(?<!up)leg/i;
 
-/* ── ponte do especificador nu `three` (idêntica ao botsim.mjs:88-111) ─────────
-   Os módulos do jogo fazem `import * as THREE from 'three'`, resolvido no browser pelo
-   import map do index.astro. Em node não há import map e `npm install` está bloqueado,
-   então plantamos um pacote-ponte FORA do repo apontando pro three vendorizado. */
-{
-  const raiz = path.resolve(HERE, '../../..');
-  const shim = path.join(raiz, 'node_modules', 'three');
-  if (!fs.existsSync(path.join(shim, 'index.js'))) {
-    fs.mkdirSync(shim, { recursive: true });
-    fs.writeFileSync(path.join(shim, 'package.json'), JSON.stringify({
-      name: 'three', version: '0.160.0', type: 'module', main: 'index.js',
-      exports: { '.': './index.js', './addons/*': './addons/*' },
-    }));
-    try { fs.symlinkSync(path.join(PUB, 'vendor/three.module.js'), path.join(shim, 'index.js')); } catch { /* já existe */ }
-    try { fs.symlinkSync(path.join(PUB, 'vendor/addons'), path.join(shim, 'addons'), 'dir'); } catch { /* já existe */ }
-  }
-}
-
 /* ── DOM mínimo: characters.js lê location.search, localStorage e cria um canvas
    (contactShadowTexture). É o subconjunto do stub do pickup-check.mjs. ───────── */
 const ctx2d = new Proxy({}, {
@@ -185,7 +167,7 @@ globalThis.window = globalThis;
 if (!globalThis.navigator) globalThis.navigator = { userAgent: 'node' };
 globalThis.self = globalThis;
 
-const THREE = await import('three');
+const { THREE } = await import('./three-node.mjs');
 const { CHARACTERS, buildCharacter, poseCharacter } = await import(`${JS}/characters.js`);
 
 /* ═══════════════════════════════════════════════════════════════════════════

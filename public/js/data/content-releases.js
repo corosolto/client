@@ -334,4 +334,4 @@ export const CHARACTER_RELEASES = Object.freeze({
 });
 
 export const characterRelease = (id) =>
-  (typeof id === 'string' && Object.hasOwn(CHARACTER_RELEASES, id) ? CHARACTER_RELEASES[id] : null);
+  (typeof id === 'string' && Object.prototype.hasOwnProperty.call(CHARACTER_RELEASES, id) ? CHARACTER_RELEASES[id] : null);

@@ -30,6 +30,7 @@
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { EMOTE_IDS } from '../../public/js/data/emote-catalog.js';
+import { moduloCom } from './lib/codigo-do-jogo.mjs';
 import { subirServe } from './lib/serve-eval.mjs';
 
 const BASE_EXTERNA = process.env.BASE;
@@ -72,19 +73,21 @@ const reescreve = (teste, troca) => page.route(teste, async (r) => {
   if (depois === antes) throw new Error(`mutante ${MUT} não aplicou em ${r.request().url()}`);
   await r.fulfill({ response: res, body: depois });
 });
+const doJogo = (trecho) => { const m = moduloCom(trecho); return (url) => url.pathname.endsWith(`/js/${m}`); };
+const reescreveJogo = (antes, depois) => reescreve(doJogo(antes), (t) => t.replace(antes, () => depois));
 /* A mecânica só existe com a porta aberta: EP1-EP5 medem o jogo com EMOTES_ENABLED
    ligado por reescrita do arquivo servido; EP6 mede o padrão de produção num contexto
    limpo, mais abaixo. O mutante `porta-aberta` só mexe no contexto de EP6. */
 const LIGA_FLAG = (t) => t.replace('EMOTES_ENABLED = false', 'EMOTES_ENABLED = true');
 await reescreve(/\/js\/emote-features\.js/, LIGA_FLAG);
-if (MUT === 'tecla-morta') await reescreve(/\/js\/game\.js/, (t) => t.replace("if (e.code === 'KeyT' && !e.repeat) { this._emoteToggle(); return; }", "if (false) { return; }"));
-if (MUT === 'camera-colada') await reescreve(/\/js\/game\.js/, (t) => t.replace("if (this.camView === 'first') { this.emoteCam = this.camView; this.setCamView('third'); }", "/* colada */"));
-if (MUT === 'anda-dancando') await reescreve(/\/js\/game\.js/, (t) => t.replace('const andou = Math.abs(input?.ax || 0) > 0.01 || Math.abs(input?.az || 0) > 0.01;', 'const andou = false;'));
-if (MUT === 'morto-dancando') await reescreve(/\/js\/game\.js/, (t) => t.replace('if (ent.isPlayer) this._emoteStop();   // ninguém dança morto', '/* cadaver dancando */'));
-if (MUT === 'camera-perto') await reescreve(/\/js\/game\.js/, (t) => t.replace('+ 1.5 * danca;', '+ 0 * danca;'));
+if (MUT === 'tecla-morta') await reescreveJogo("if (e.code === 'KeyT' && !e.repeat) { this._emoteToggle(); return; }", "if (false) { return; }");
+if (MUT === 'camera-colada') await reescreveJogo("if (this.camView === 'first') { this.emoteCam = this.camView; this.setCamView('third'); }", "/* colada */");
+if (MUT === 'anda-dancando') await reescreveJogo('const andou = Math.abs(input?.ax || 0) > 0.01 || Math.abs(input?.az || 0) > 0.01;', 'const andou = false;');
+if (MUT === 'morto-dancando') await reescreveJogo('if (ent.isPlayer) this._emoteStop();   // ninguém dança morto', '/* cadaver dancando */');
+if (MUT === 'camera-perto') await reescreveJogo('+ 1.5 * danca;', '+ 0 * danca;');
 if (MUT === 'passo-congelado') await reescreve(/\/js\/glbchars\.js/, (t) => t.replace('this._emoteT += dt;', 'this._emoteT += 0;'));
-if (MUT === 'corpo-sem-tick') await reescreve(/\/js\/game\.js/, (t) => t.replace('tp.ctrl.update(dt, sp > 0.6 ? 1 : 0, false, sp, back, lateral);', 'void dt;'));
-if (MUT === 'captura-sem-shift') await reescreve(/\/js\/game\.js/, (t) => t.replace('this._emoteAnel(e.shiftKey)', 'this._emoteAnel(false)'));
+if (MUT === 'corpo-sem-tick') await reescreveJogo('tp.ctrl.update(dt, sp > 0.6 ? 1 : 0, false, sp, back, lateral);', 'void dt;');
+if (MUT === 'captura-sem-shift') await reescreveJogo('this._emoteAnel(e.shiftKey)', 'this._emoteAnel(false)');
 if (MUT === 'menu-composicao') await reescreve(/\/js\/data\/emote-catalog\.js/, (t) => t.replace("{ id: 'passinho',", "{ id: 'capoeira',"));
 
 await page.goto(`${BASE}/?${PARTIDA}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -120,6 +123,7 @@ const tocando = await page.evaluate(() => ({
 }));
 const corpo = await page.evaluate(async () => {
   const T = await import('/vendor/three.module.js');
+  const ciclo = (await import('/js/data/emote-catalog.js')).emoteInfo('frevo').dur;
   const g = window.__game, tp = g.playerTP, ctrl = tp?.ctrl;
   const medido = { valido: false, motivo: '', direitoCm: 0, esquerdoCm: 0,
     tempoAntes: 0, tempoDepois: 0, continuo: true, corpoCm: 0 };
@@ -136,6 +140,8 @@ const corpo = await page.evaluate(async () => {
   // evitando contar a simples entrada na pose como uma dança contínua.
   for (let i = 0; i < 60; i++) ctrl.update(1 / 60, 0, false, 0, false, 0);
   if (!(ctrl._emoteK > 0.99) || !Number.isFinite(ctrl._emoteT)) return invalido('fade/relógio indisponível');
+  // A distância sai da pose inicial: sem partir sempre do começo do ciclo, o mesmo passo mede de 20 a 38 cm.
+  for (let falta = ciclo - ctrl._emoteT % ciclo; falta > 1e-6; falta -= 1 / 60) ctrl.update(Math.min(falta, 1 / 60), 0, false, 0, false, 0);
   medido.tempoAntes = ctrl._emoteT;
   const local = (nome) => tp.group.worldToLocal(ossos.get(nome).getWorldPosition(new T.Vector3()));
   const pes = () => {
@@ -251,11 +257,12 @@ const ctxP = await browser.newContext({ viewport: { width: 1280, height: 760 } }
 const pageP = await ctxP.newPage();
 await pageP.route(/\.astro\/eval-vite|dev-toolbar|@vite\/client/, (r) => r.fulfill({ contentType: 'text/javascript', body: STUB }));
 if (MUT === 'porta-aberta') {
-  await pageP.route(/\/js\/game\.js/, async (rota) => {
+  const PORTA = '    if (!EMOTES_ENABLED) return;\n';
+  await pageP.route(doJogo(PORTA), async (rota) => {
     const res = await rota.fetch();
     const antes = await res.text();
-    const depois = antes.replace('    if (!EMOTES_ENABLED) return;\n', '');
-    if (depois === antes) throw new Error('mutante porta-aberta não aplicou em game.js');
+    const depois = antes.replace(PORTA, '');
+    if (depois === antes) throw new Error('mutante porta-aberta não aplicou');
     await rota.fulfill({ response: res, body: depois });
   });
 }
