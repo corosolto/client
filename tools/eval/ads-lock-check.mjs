@@ -1,31 +1,21 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { initTextures, renderer, sfx, PCHAR } from './harness.mjs';
-import { replaceOnce } from './mutation.mjs';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 
 const mutante = process.argv.find(arg => arg.startsWith('--mutante='))?.slice(10) || null;
-let url = new URL('../../public/js/game.js', import.meta.url);
-if (mutante) {
-  const mutacoes = {
-    'sem-ads-lock': [
-      "this._adsAposLock = e.button === 2 && !this.player.nade && this.player.weapon !== 'knife';",
-      'this._adsAposLock = false;',
-    ],
-    'cancela-mouseup': [
-      'this._adsAposLock = false;   // clique rápido: soltar antes do lock não pode mirar depois',
-      ';',
-    ],
-  };
-  const [antes, depois] = mutacoes[mutante];
-  assert.ok(antes, 'mutante conhecido');
-  let source = readFileSync(url, 'utf8');
-  source = replaceOnce(source, antes, depois, `mutante ${mutante}`);
-  source = source.replace(/from\s+(['"])([^'"]+)\1/g, (_, quote, spec) =>
-    `from ${JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : spec)}`);
-  console.log(`Mutação aplicada: ${mutante}`);
-  url = new URL(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-}
-const { Game } = await import(url);
+const MUTACOES = {
+  'sem-ads-lock': [
+    "this._adsAposLock = e.button === 2 && !this.player.nade && this.player.weapon !== 'knife';",
+    'this._adsAposLock = false;',
+  ],
+  'cancela-mouseup': [
+    'this._adsAposLock = false;   // clique rápido: soltar antes do lock não pode mirar depois',
+    ';',
+  ],
+};
+if (mutante) assert.ok(MUTACOES[mutante], 'mutante conhecido');
+const { Game } = await jogoCom(mutante ? [MUTACOES[mutante]] : []);
+if (mutante) console.log(`Mutação aplicada: ${mutante}`);
 
 const game = new Game({ renderer, textures: initTextures(), sfx, settings: { bots: 0, quality: 'low' },
   playerCharId: PCHAR, playerTeam: 'E', mapId: 'ferro_velho', testMode: true, onQuit() {}, onMatchEnd() {} });

@@ -11,6 +11,10 @@ import {
   planejarShards,
 } from '../tools/eval/lib/duration-shards.mjs';
 
+// No PR o CI exporta as listas do diff; os runners simulados aqui rodam tudo o que pedem.
+delete process.env.MUTANTES_DO_DIFF;
+delete process.env.LOTES_DO_DIFF;
+
 const AGORA = Date.parse('2026-11-10T12:00:00.000Z');
 const CHAVE_CACHE_DURACOES = "eval-durations-v1-${{ hashFiles('tools/eval/out/durations.json') }}";
 const WORKFLOW_PRODUTOR = readFileSync(new URL('../.github/workflows/eval-duration-calibration.yml', import.meta.url), 'utf8');

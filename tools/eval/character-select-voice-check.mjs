@@ -4,6 +4,7 @@ import { importAudioProbe } from './audio-probe-module.mjs';
    O índice no elenco precisa produzir um arquivo distinto do pool da própria facção,
    e personagens com bordão conhecido precisam manter a identidade mesmo se o pool mudar. */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const mutante = process.argv.find((arg) => arg.startsWith('--mutante='))?.slice(10) || '';
 if (mutante && !['sem-clique', 'auto-fala', 'mesmo-som', 'sem-identidade', 'troca-clubber-rasta', 'faria-volta-lula', 'pack-antigo', 'manifest-antigo', 'fu-ia-volta'].includes(mutante)) {
@@ -11,7 +12,7 @@ if (mutante && !['sem-clique', 'auto-fala', 'mesmo-som', 'sem-identidade', 'troc
   process.exit(2);
 }
 
-let main = readFileSync('public/js/main.js', 'utf8');
+let main = codigoDaPagina();
 let fetchAudio = readFileSync('scripts/fetch-audio.sh', 'utf8');
 let audio = readFileSync('public/js/audio.js', 'utf8');
 let vercel = readFileSync('borda.json', 'utf8');

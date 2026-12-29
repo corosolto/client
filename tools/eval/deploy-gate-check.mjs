@@ -27,7 +27,8 @@
          de um job de 9 a 12, em série com todo o resto) e responde por todos:
          `needs:` cita todo job do pr-fast que roda no PR (menos o `dco`, que é contexto
          obrigatório próprio, e os de push/tag), roda com `if: always()` e reprova se
-         qualquer resultado não for `success`. Sem o `always()`, job necessário vermelho
+         qualquer resultado não for `success`. Lote pulado só passa quando o `setup` o citou
+         em `lotes_fora`: o script do passo é executado aqui com cada caso. Sem o `always()`, job necessário vermelho
          deixa o agregador SKIPPED, e o ruleset aceita contexto obrigatório pulado como
          verde: o PR passaria com as invariantes vermelhas.
    DG6 · os caches de áudio/decalques usam tag extraída da URL default e checksum de
@@ -36,12 +37,13 @@
 
    Uso: node tools/eval/deploy-gate-check.mjs [--mutante=<nome>]
    ============================================================================ */
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const MUTANTES = {
   'ci-sem-build': 'DG1', 'download-sem-retry': 'DG2', 'cf-sem-pull-request': 'DG3',
-  'agregador-sem-job': 'DG5', 'agregador-pula': 'DG5', 'agregador-cego': 'DG5', 'build-sem-agregador': 'DG5',
+  'agregador-sem-job': 'DG5', 'agregador-pula': 'DG5', 'agregador-cego': 'DG5', 'agregador-aceita-pulado': 'DG5', 'agregador-ignora-a-lista': 'DG5', 'job-depois-do-build': 'DG5', 'job-em-push-e-pr': 'DG5', 'build-sem-agregador': 'DG5',
   'soundscape-fora-build': 'DG5', 'cache-restaura-parcial': 'DG6', 'cache-audio-sem-checksum': 'DG6', 'cache-decals-tag-incerta': 'DG6',
 };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
@@ -128,28 +130,45 @@ const corposDeJob = (fonte) => {
 {
   let fonte = ci;
   if (MUT === 'build-sem-agregador') fonte = fonte.replace(/^ {2}build:\s*$/m, '  build-antigo:');
+  if (MUT === 'job-depois-do-build') fonte = fonte.replace(/^ {2}merges-desde-a-verde:\s*$/m, '  valida-extra:\n    needs: build\n    steps:\n      - run: exit 1\n  merges-desde-a-verde:');
+  if (MUT === 'job-em-push-e-pr') fonte = fonte.replace(/^ {2}merges-desde-a-verde:\s*$/m, "  valida-extra:\n    if: github.event_name == 'push' || github.event_name == 'pull_request'\n    steps:\n      - run: exit 1\n  merges-desde-a-verde:");
   const corpos = corposDeJob(fonte);
-  /* Fora do agregador: o próprio build, o dco (contexto obrigatório separado) e quem só
-     roda em push/tag (`if:` que exige push ou ref de tag). */
-  const soPushOuTag = (c) => /^ {4}if:[^\n]*(github\.event_name == 'push'|startsWith\(github\.ref, 'refs\/tags\/)/m.test(c);
+  /* Fora do agregador: o próprio build, o dco (contexto obrigatório separado), quem só roda em
+     push/tag (`if:` que exige push ou ref de tag) e o diagnóstico que lista merges depois do build vermelho. */
+  const soPushOuTag = (c) => {
+    const se = (/^ {4}if: (.*)$/m.exec(c)?.[1] ?? '').replace(/^\$\{\{|\}\}$/g, '');
+    return !se.includes('||') && se.split('&&').some((termo) => /^(?:github\.event_name == 'push'|startsWith\(github\.ref, 'refs\/tags\/[^']*'\))$/.test(termo.trim()));
+  };
   const devidos = Object.entries(corpos)
-    .filter(([n, c]) => n !== 'build' && n !== 'dco' && !soPushOuTag(c))
+    .filter(([n, c]) => n !== 'build' && n !== 'dco' && !soPushOuTag(c) && n !== 'merges-desde-a-verde')
     .map(([n]) => n);
   let build = corpos.build || '';
   if (MUT === 'agregador-sem-job') build = build.replace(/^( {4}needs:\s*\[)([^\]]*)\]/m, (_, a, b) => `${a}${b.split(',').map((x) => x.trim()).slice(1).join(', ')}]`);
   if (MUT === 'soundscape-fora-build') build = build.replace(/, soundscape(?=[,\]])/, '');
   if (MUT === 'agregador-pula') build = build.replace(/^ {4}if: always\(\)\s*\n/m, '');
-  /* O alvo é a checagem DENTRO do laço: é ela que reprova o resultado ruim. */
   if (MUT === 'agregador-cego') build = build.replace(/(\[ "\$r" = success \] \|\| \{[^}\n]*)exit 1; \}/, '$1exit 0; }');
+  if (MUT === 'agregador-aceita-pulado') build = build.replace(' && [[ "$FORA" == *"[$job]"* ]]', '');
+  if (MUT === 'agregador-ignora-a-lista') build = build.replace('${{ needs.setup.outputs.lotes_fora }}', '');
   if (!build) falhas.push('DG5 ci.yml não tem o job `build` — o contexto obrigatório ficaria sem dono');
   else if (!/^ {4}needs:/m.test(build)) falhas.push('DG5 o `build` não é agregador (sem `needs:`): as invariantes (6,5 a 9 min) seguram o resto do pr-fast em série, num job só');
   else {
     const needs = (/^ {4}needs:\s*\[([^\]]*)\]/m.exec(build)?.[1] || '').split(',').map((x) => x.trim()).filter(Boolean);
     for (const n of devidos) if (!needs.includes(n)) falhas.push(`DG5 o job \`${n}\` roda no PR e o \`build\` não o cita em \`needs:\` — vermelho nele não chega ao contexto obrigatório`);
     if (!/^ {4}if: always\(\)\s*$/m.test(build)) falhas.push('DG5 o `build` agregador não roda com `if: always()` — job necessário vermelho o deixa SKIPPED, e contexto obrigatório pulado conta como verde');
-    if (!/RESULTADOS: \$\{\{ join\(needs\.\*\.result, ' '\) \}\}/.test(build) || !/\[ "\$r" = success \] \|\| \{[^}\n]*exit 1; \}/.test(build)) {
-      falhas.push('DG5 o `build` agregador não reprova quando algum `needs.*.result` não é `success`');
-    }
+    const script = (/^ {8}run: \|\n((?: {10}.*\n?)+)/m.exec(build)?.[1] || '').replace(/^ {10}/gm, '');
+    const julga = (resultados, fora = '') => spawnSync('bash', ['-e', '-c', script], { encoding: 'utf8', env: { ...process.env, FORA: fora,
+      PRECISA: JSON.stringify(Object.fromEntries(Object.entries(resultados).map(([job, result]) => [job, { result, outputs: {} }]))) } }).status === 0;
+    if (!build.includes('PRECISA: ${{ toJSON(needs) }}') || !build.includes('FORA: ${{ needs.setup.outputs.lotes_fora }}')) falhas.push('DG5 o `build` agregador não recebe `needs` inteiro e a lista de lotes fora do diff');
+    for (const [caso, passa, ...entrada] of [
+      ['tudo verde', true, { setup: 'success', a: 'success' }],
+      ['lote vermelho', false, { setup: 'success', a: 'failure', b: 'success' }],
+      ['lote cancelado', false, { setup: 'success', a: 'cancelled' }],
+      ['lote pulado que o setup citou', true, { setup: 'success', a: 'skipped' }, '[a]'],
+      ['lote pulado que o setup não citou', false, { setup: 'success', a: 'skipped' }, '[ab][b]'],
+      ['lote citado e vermelho', false, { setup: 'success', a: 'failure' }, '[a]'],
+      ['setup vermelho', false, { setup: 'failure', a: 'skipped' }],
+      ['nenhum resultado', false, {}],
+    ]) if (julga(...entrada) !== passa) falhas.push(`DG5 o \`build\` agregador ${passa ? 'reprova' : 'não reprova'} com ${caso}`);
   }
 }
 
@@ -183,7 +202,7 @@ const corposDeJob = (fonte) => {
       if (fetch < 0 || passos.indexOf(cache) > fetch) falhas.push(`DG6 ${arquivo}: cache de ${esperado.path} precisa preceder ${esperado.fetch}`);
     }
   };
-  conferir(browser, 'portao-browser.yml', 'portao-core', [
+  for (const job of ['portao-core', 'portao-sem-dono']) conferir(browser, 'portao-browser.yml', job, [
     { path: 'public/img/decals', key: CHAVE_DECALS, fetch: 'bash scripts/fetch-decals.sh' },
   ]);
 }

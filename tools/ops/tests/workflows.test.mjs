@@ -70,7 +70,7 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   const corpo = sertao[1];
   assert.ok(!/run: npm run eval:(grafite|select|entrada|armas|boot)\b/.test(corpo), 'o Sertão divide job com o resto do portão');
   assert.match(corpo, /^ {4}needs: decide$/m);
-  assert.match(corpo, /^ {4}if: needs\.decide\.outputs\.rodar == 'true' && needs\.decide\.outputs\.pronto != 'false'$/m);
+  assert.match(corpo, /^ {4}if: needs\.decide\.outputs\.rodar == 'true' && needs\.decide\.outputs\.pronto != 'false' && !contains\(needs\.decide\.outputs\.fora, '\[sertao\]'\)$/m);
   assert.match(corpo, /^ {6}fail-fast: false$/m);
   assert.doesNotMatch(corpo, /^ {4}needs:.*\bportao\b/m, 'o Sertão espera o resto do portão');
 
@@ -88,9 +88,9 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   assert.match(corpo, /ARTIFACT_DIR: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}/);
   assert.match(corpo, /name: sertao-livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}/);
   assert.match(corpo, /path: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}\//);
-  assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-render, portao-core, portao-passe, sertao\]$/m, 'agregação do portao mudou');
+  assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-render, portao-core, portao-passe, portao-sem-dono, sertao\]$/m, 'agregação do portao mudou');
 
-  const partes = jobs['portao-passe'].match(/^ {8}parte: \[(.*)\]$/m)?.[1].split(', ') ?? [];
+  const partes = JSON.parse(jobs['portao-passe'].match(/^ {8}parte: .* \|\| '(\[.*\])'\) \}\}$/m)?.[1] ?? '[]');
   const lotes = partes.filter(p => p !== 'medicao');
   assert.ok(partes.includes('medicao'), 'o passe perdeu a medição nominal');
   assert.ok(lotes.length > 0, 'o passe perdeu os mutantes');

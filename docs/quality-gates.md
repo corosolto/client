@@ -148,30 +148,36 @@ proibida conta como adicionar; editar e apagar é sempre livre). Reprova quando 
 - `LX3` `tools/eval/<nome>.mjs` que nem `package.json`, nem workflow, nem outro módulo de `tools/eval` cita
 - `LX4` `docs/**.md` com nome de histórico: `CONTINUATION`, `HANDOFF`, `STATUS`, `RELATORIO`, `PLANO`, data ou rodada (`R1234`)
 - `LX5` arquivo em `public/img|video|models` que nenhum código do jogo pede (`public/js`, `src`, JSONs de `public`, `public/*.css`)
+- `LX6` arquivo em `public/` que o `.gitignore` manda ignorar, mesmo citado no código: entrou com `git add -f` e iria para o deploy
 
 Política por trás das cláusulas: evidência de PR vai no corpo do PR; histórico e diário
 vão no repo privado `progress`; fonte de arte e evidência pesada vão no `studio-assets`.
 Quem precisa de arquivo novo na raiz muda a allowlist no mesmo PR, com o porquê.
-`node tools/eval/lixo-check.mjs --mutate` prova as cinco cláusulas num clone de rascunho
-(6 mutantes vermelhos, incluindo rename para `progress/`, 2 controles verdes). Localmente a base é `merge-base origin/main`;
+`node tools/eval/lixo-check.mjs --mutate` prova as seis cláusulas num clone de rascunho
+(um mutante por cláusula, mais rename para `progress/`, e controles verdes). Localmente a base é `merge-base origin/main`;
 no CI vem de `FILA_BASE` (base do PR ou do lote).
 
 ## Staging
 
 ## Local e pre-push
 
-`check:prepush` executa o núcleo e as suites afetadas pelo diff (`core`, `maps`, `ui`, `audio`,
-`network`, `vm`). Em `package.json`, compara os scripts entre os blobs do range e inclui somente os
-passos alterados de `check:fast`/`check:deploy`; workflows com mapa estático validado incluem suas
-réguas. Mudança transversal (`game.js`, `main.js`, boot, rede, lock, metadado, agregador, remoção de
-script) ou caminho sem regra soma a suite `jogo`: os passos rápidos do `check:deploy`.
+O hook de push cabe em 2 minutos, fora o que só ele roda. `check:prepush` roda uma lista fixa de checagens baratas, o `HOOK` de
+`tools/eval/suites.mjs`, que pega o erro bobo antes do CI: sintaxe, grafo de módulos, camadas, blocos
+gerados, contrato de mapa e as leituras de workflow. O tempo medido de cada passo está ao lado do nome, e
+o `eval:hookorcamento` reprova quando a soma passa do `ORCAMENTO_HOOK_S` ou quando o diff volta a
+acrescentar passo que o CI roda.
 
-O hook existe para dar resposta em cerca de dois minutos; quem cobre tudo é o CI. Passo de 6 s ou
-mais fora do core está em `CAROS` (`tools/eval/suites.mjs`) e roda só no CI, onde o
-`eval:ci-sem-dono` garante um dono para cada um. O contrário também é declarado: passo que o CI não
-consegue rodar (GPU de verdade) está em `SO_LOCAL` (`tools/eval/selecao-pre-push.mjs`) e roda no hook
-quando o diff toca o que ele mede. A seleção só existe localmente: o CI nunca usa diff para pular
-testes. O conjunto completo continua a um comando: `npm run check:deploy`.
+Os 2 minutos são prazo, não previsão, e começam depois da trava. Quando acabam, o hook encerra os
+processos que abriu, lista o que não terminou com o job do CI que cobre cada um, e o push segue. Falha
+vista antes do prazo continua barrando.
+
+O resto é do CI, onde o `eval:ci-sem-dono` garante um dono para cada passo. O contrário também é
+declarado: passo que o CI não consegue rodar está em `SO_LOCAL` (`tools/eval/selecao-pre-push.mjs`) e
+roda no hook, depois dos outros, quando o diff toca o que ele mede. Os 2 minutos não valem para ele: cada um
+tem limite próprio, o dobro do tempo medido, e o hook diz os dois tempos antes de começar. Se estourar, o push
+é barrado como "não terminou", porque nenhum job do CI o cobre; saída 78, falta de infraestrutura, só avisa.
+Ali vai só a régua: os mutantes dela rodam no push que muda a própria régua ou o comando dela no
+`package.json`. O conjunto completo continua a um comando: `npm run check:deploy`.
 
 `check:fast` e `check:deploy` expandem `tools/eval/suites.mjs` com a sequência anterior preservada.
 Os 17 contratos visuais rodam uma vez cada, sem perda ou duplicação (PI4). O pai local
@@ -196,8 +202,9 @@ O `soundscape` é um job obrigatório separado no `build`, então falha externa 
 um agregado inteiro. Packs de assets usam cache por tag exata e checksum quando existir; os asserts
 nominais continuam obrigatórios. As invariantes rodam um processo por família e por mapa, sem separar
 produtor e consumidor de um `freshReport`. Sertão usa shards por IDs de check, nunca por qualidade.
-O runner grava `tools/eval/out/runner-latest.json` por execução e aceita `--jobs=2` apenas no core;
-o pre-push usa dois passos por vez no core e segue em sequência no resto.
+O runner grava `tools/eval/out/runner-latest.json` por execução e aceita `--jobs=2` apenas no core
+(com `--independentes`, de 1 a 8 em qualquer passo: quem chama garante que eles não se atrapalham, como o
+`check:juncao`); o pre-push usa dois passos por vez no core e segue em sequência no resto.
 
 Use a branch `staging` para validar combinações de PRs antes de produção.
 O workflow de staging deve apontar para `STAGING_URL`.

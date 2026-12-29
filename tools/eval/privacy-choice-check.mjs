@@ -318,7 +318,7 @@ assert(!providerMarker.test(scriptSrc), 'Script policy must remove the old analy
 const privacyNotice = read('src/pages/privacidade.astro');
 assert(!/cloudflare/i.test(privacyNotice), 'Public privacy notice must describe the processor without naming infrastructure');
 
-const main=read('public/js/main.js');
+const main=read('public/js/host-medicao.js');
 for(const name of ['sendTelemetry','sendGameStarted','_pick','_picks','_pingPresenca','_funnel','_sendAcquisition','_sendPerf','_perfFinish','sendMatchEvent','sendTrainingFrames']){const start=main.indexOf(`function ${name}(`);assert(start>=0,name);const body=main.slice(start,main.indexOf('\n}',start));assert(body.includes('analyticsAllowed()'),`${name} must gate before collecting`);}
 const index=read('src/pages/index.astro');assert(index.indexOf('/js/privacy-runtime.js')<index.indexOf('function reporta('));assert(/function reporta[\s\S]*?if \(!window\.__csPrivacy\?\.allowed\(\)\) return null/.test(index));assert(!index.includes("_s1.src = '/_vercel/insights/script.js'"),'No unconditional third-party tracker');
 console.log('PASS first-party usage, neutral binding failures, CSP, consent, withdrawal and storage');

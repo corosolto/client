@@ -39,7 +39,7 @@ function productFiles(config) {
   const dir = config.productCopy
     ? (fs.existsSync(path.join(config.productCopy, 'public/js/game.js')) ? path.join(config.productCopy, 'public/js') : config.productCopy)
     : path.join(config.sourceRoot, 'public/js');
-  return Object.fromEntries(['game.js', 'glbchars.js', 'main.js'].map(name => {
+  return Object.fromEntries(['game.js', 'corpo-3p.js', 'partida-na-tela.js', 'glbchars.js', 'main.js'].map(name => {
     const target = path.join(dir, name);
     const file = name === 'main.js' && !fs.existsSync(target) ? path.join(config.sourceRoot, 'public/js', name) : target;
     const bytes = fs.readFileSync(file);
@@ -53,16 +53,16 @@ function mutate(files, name) {
   if (name === 'cache-forever') out['glbchars.js'].text = replaceOne(out['glbchars.js'].text,
     'if (_gloveManifest === request) _gloveManifest = null;', 'if (false) _gloveManifest = null;');
   if (name === 'no-auto-retry') {
-    const key = out['game.js'].text.includes('void gloveHandle.preload()') ? 'gloveKey' : 'def.id';
-    out['game.js'].text = replaceOne(out['game.js'].text, `asked.delete(${key});`, 'void 0;');
+    const key = out['corpo-3p.js'].text.includes('void gloveHandle.preload()') ? 'gloveKey' : 'def.id';
+    out['corpo-3p.js'].text = replaceOne(out['corpo-3p.js'].text, `asked.delete(${key});`, 'void 0;');
   }
-  if (name === 'per-frame-storm') out['game.js'].text = replaceOne(out['game.js'].text, ' && !demand.retried)', ')');
-  if (name === 'token-stale') out['game.js'].text = replaceOne(out['game.js'].text, 'this._tpGloveDemand === demand && ', '');
-  if (name === 'rearm-off') out['game.js'].text = replaceOne(out['game.js'].text,
+  if (name === 'per-frame-storm') out['corpo-3p.js'].text = replaceOne(out['corpo-3p.js'].text, ' && !demand.retried)', ')');
+  if (name === 'token-stale') out['corpo-3p.js'].text = replaceOne(out['corpo-3p.js'].text, 'this._tpGloveDemand === demand && ', '');
+  if (name === 'rearm-off') out['corpo-3p.js'].text = replaceOne(out['corpo-3p.js'].text,
     'if (this._tpGloveDemand?.key !== demandKey)', 'if (gloveId && this._tpGloveDemand?.key !== demandKey)');
   if (name === 'rearm-style' || name === 'rearm-origin') {
-    const key = out['game.js'].text.includes('void gloveHandle.preload()') ? 'gloveKey' : 'def.id';
-    out['game.js'].text = replaceOne(out['game.js'].text, `JSON.stringify([${key}, gloveId])`,
+    const key = out['corpo-3p.js'].text.includes('void gloveHandle.preload()') ? 'gloveKey' : 'def.id';
+    out['corpo-3p.js'].text = replaceOne(out['corpo-3p.js'].text, `JSON.stringify([${key}, gloveId])`,
       name === 'rearm-style' ? `JSON.stringify([${key}, null])` : 'JSON.stringify([null, gloveId])');
   }
   if (name === 'warn-each-owner') out['glbchars.js'].text = replaceOne(out['glbchars.js'].text,
@@ -154,17 +154,17 @@ async function worker(config) {
       .replace(/import\('\.\//g, `import('${baseURL}`);
     const glbURL = pathToFileURL(path.join(temp, 'glbchars.mjs')).href;
     fs.writeFileSync(path.join(temp, 'glbchars.mjs'), absolute(source['glbchars.js'].text));
-    let gameText = replaceOne(source['game.js'].text, "from './glbchars.js'", `from ${JSON.stringify(glbURL)}`);
-    const tapAnchor = gameText.includes('void gloveHandle.preload()') ? 'void gloveHandle.preload()' : 'void preloadGloveAssets([def.id])';
-    gameText = replaceOne(gameText, tapAnchor, `void globalThis.__gloveRetryTap(${tapAnchor.slice(5)}, this)`);
+    const tapAnchor = 'void gloveHandle.preload()';
+    const corpo = replaceOne(source['corpo-3p.js'].text, tapAnchor, `void globalThis.__gloveRetryTap(${tapAnchor.slice(5)}, this)`);
     globalThis.__gloveRetryTap = promise => {
       const n = ++tapCalls;
       return scenario === 'stale' && n === 1 ? promise.then(v => v, e => {
         delayedError = e; return new Promise((_, reject) => { releaseOld = () => reject(e); });
       }) : promise;
     };
-    fs.writeFileSync(path.join(temp, 'game.mjs'), absolute(gameText));
-    const G = await import(glbURL), { Game } = await import(pathToFileURL(path.join(temp, 'game.mjs')).href);
+    for (const [name, text] of [['game', source['game.js'].text], ['corpo-3p', corpo], ['partida-na-tela', source['partida-na-tela.js'].text]])
+      fs.writeFileSync(path.join(temp, `${name}.mjs`), absolute(text.replace(/from '\.\/(glbchars|game|corpo-3p)\.js'/g, (_, m) => `from ${JSON.stringify(pathToFileURL(path.join(temp, `${m}.mjs`)).href)}`)));
+    const G = await import(glbURL), { Game } = await import(pathToFileURL(path.join(temp, 'partida-na-tela.mjs')).href);
     await G.preloadCharacterAssets(['barbudo', 'capitao'], { weapons: ['pistol', 'mp5'] });
     if (!G.hasModel('barbudo') || !G.hasModel('capitao')) throw Error('INFRA: real character asset absent');
     const textures = H.initTextures();
