@@ -123,6 +123,7 @@ const tocando = await page.evaluate(() => ({
 }));
 const corpo = await page.evaluate(async () => {
   const T = await import('/vendor/three.module.js');
+  const ciclo = (await import('/js/data/emote-catalog.js')).emoteInfo('frevo').dur;
   const g = window.__game, tp = g.playerTP, ctrl = tp?.ctrl;
   const medido = { valido: false, motivo: '', direitoCm: 0, esquerdoCm: 0,
     tempoAntes: 0, tempoDepois: 0, continuo: true, corpoCm: 0 };
@@ -139,6 +140,8 @@ const corpo = await page.evaluate(async () => {
   // evitando contar a simples entrada na pose como uma dança contínua.
   for (let i = 0; i < 60; i++) ctrl.update(1 / 60, 0, false, 0, false, 0);
   if (!(ctrl._emoteK > 0.99) || !Number.isFinite(ctrl._emoteT)) return invalido('fade/relógio indisponível');
+  // A distância sai da pose inicial: sem partir sempre do começo do ciclo, o mesmo passo mede de 20 a 38 cm.
+  for (let falta = ciclo - ctrl._emoteT % ciclo; falta > 1e-6; falta -= 1 / 60) ctrl.update(Math.min(falta, 1 / 60), 0, false, 0, false, 0);
   medido.tempoAntes = ctrl._emoteT;
   const local = (nome) => tp.group.worldToLocal(ossos.get(nome).getWorldPosition(new T.Vector3()));
   const pes = () => {
