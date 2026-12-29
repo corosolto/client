@@ -1,20 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { ALLOWLIST, allowlisted, validateAllowlist } from './cf-paridade-allowlist.mjs';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, { 'rota-ausente': /^✗ entrada 1: rota não existe/ });
 
 const mutant = process.argv.find((arg) => arg.startsWith('--mutante='))?.slice(10) || '';
 const resultadoArg = process.argv.find((arg) => arg.startsWith('--resultado='))?.slice(12) || '';
 if (mutant && mutant !== 'rota-ausente') throw new Error(`mutante desconhecido: ${mutant}`);
 
-if (mutant === 'rota-ausente') {
-  const entries = structuredClone(ALLOWLIST.entries);
-  entries[0].rotas[0] = '/rota-removida-pelo-mutante';
-  const errors = validateAllowlist(entries);
-  if (!errors.some((error) => error.includes('rota não existe'))) {
-    throw new Error('mutante rota-ausente sobreviveu');
-  }
-  console.log('mutante rota-ausente reprovado como devia');
+const entries = structuredClone(ALLOWLIST.entries);
+if (mutant === 'rota-ausente') entries[0].rotas[0] = '/rota-removida-pelo-mutante';
+const errors = validateAllowlist(entries);
+if (errors.length) {
+  for (const error of errors) console.error(`✗ ${error}`);
   process.exit(1);
 }
+console.log(`✓ allowlist: ${entries.length} entradas válidas`);
 
 if (!resultadoArg) process.exit(0);
 const result = JSON.parse(readFileSync(resultadoArg, 'utf8'));

@@ -12,6 +12,13 @@
 import { readFileSync } from 'node:fs';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  cancelar: /^✗ CP1 /,
+  origem: /^✗ CP2 /,
+  ponto: /^✗ CP3 /,
+});
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const mutar = (texto, de, para) => {

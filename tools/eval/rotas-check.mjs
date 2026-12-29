@@ -28,6 +28,19 @@
    Cada mutante quebra de propósito o que um item mede; o item TEM que ficar vermelho. */
 import { readFileSync, existsSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  caminho: /^✗ RT1 /,
+  legado: /^✗ RT2 /,
+  redirect: /^✗ RT3 /,
+  abas: /^✗ RT4 /,
+  base: /^✗ RT5 /,
+  perfil: /^✗ RT7 /,
+  'perfil-aba': /^✗ RT7 /,
+  'href-antigo': /^✗ RT8 /,
+  'href-antigo-na-tela': /^✗ RT8 /,
+});
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const DIST = process.argv.includes('--dist');
@@ -41,8 +54,8 @@ const mutar = (texto, de, para, nome) => {
 };
 if (MUT === 'caminho') fonteRotas = mutar(fonteRotas, "return servidor === 'privado' ? '/jogar/multiplayer/privado'", "return servidor === 'privado' ? '/jogar/multiplayer'", MUT);
 if (MUT === 'perfil') fonteRotas = mutar(fonteRotas, "if (perfil) return perfilNoCaminho ? `/u/", "if (perfil) return null; return perfilNoCaminho ? `/u/", MUT);
-if (MUT === 'perfil-aba') fonteRotas = mutar(fonteRotas, "...(Object.hasOwn(ABAS_PERFIL, segundo || '') ? { aba: segundo } : {})", '', MUT);
-if (MUT === 'legado') fonteRotas = mutar(fonteRotas, "if (secao === 'loja') return '/loja';", "if (secao === 'loja') return null;", MUT);
+if (MUT === 'perfil-aba') fonteRotas = mutar(fonteRotas, "...(Object.prototype.hasOwnProperty.call(ABAS_PERFIL, segundo || '') ? { aba: segundo } : {})", '', MUT);
+if (MUT === 'legado') fonteRotas = mutar(fonteRotas, "? `/loja/${loja}` : '/loja';", "? `/loja/${loja}` : null;", MUT);
 const R = await import(`data:text/javascript;base64,${Buffer.from(fonteRotas).toString('base64')}`);
 
 const falhas = [];
