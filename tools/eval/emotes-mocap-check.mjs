@@ -15,6 +15,7 @@
     partida-sem-clipe       o primeiro uso na partida não registra o driver -> EMM11
      travessao-no-titulo     `—` volta numa `origem` (title da roda)      -> EMM0c
      pack-ausente-mudo       falha do pack não deixa erro nem log         -> EMM10
+     fase-da-espera          mede o quadril onde a espera do pack parou   -> EMM3
    Uso: node tools/eval/emotes-mocap-check.mjs [--self-test | --mutante=<nome>] */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,7 +28,7 @@ import { root, requests, THREE, CHARACTERS, parseGlb, carregaRuntime, once, step
 import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const mutant = process.argv.find((x) => x.startsWith('--mutante='))?.split('=')[1] || '';
-const mutants = ['emote-mocap-mudo', 'arma-visivel-no-emote', 'emote-nao-cancela', 'id-renumerado', 'quadril-fora-da-capsula', 'rotacao-local', 'lobby-sem-clipe', 'partida-sem-clipe', 'travessao-no-titulo', 'pack-ausente-mudo'];
+const mutants = ['emote-mocap-mudo', 'arma-visivel-no-emote', 'emote-nao-cancela', 'id-renumerado', 'quadril-fora-da-capsula', 'rotacao-local', 'lobby-sem-clipe', 'partida-sem-clipe', 'travessao-no-titulo', 'pack-ausente-mudo', 'fase-da-espera'];
 assert.ok(!mutant || mutants.includes(mutant), `mutante desconhecido: ${mutant}`);
 if (process.argv.includes('--self-test')) {
   for (const kind of ['', ...mutants]) {
@@ -151,14 +152,17 @@ check('EMM2-pack-lazy', () => {
 });
 
 /* EMM3 — o clipe manda no corpo inteiro: pernas e quadril saem do idle e o quadril anda. */
-step(capitao, 60); step(controle, 60);
-const hipsA = posMundo(capitao, 'Hips');
-step(capitao, 50); step(controle, 50);
-const hipsB = posMundo(capitao, 'Hips');
+// Corpo novo, com o pack já baixado: em quem esperou o pack, a fase do clipe depende da velocidade da máquina.
+const dancarino = body('capitao');
+dancarino.ctrl.emote('capoeira', mutant === 'fase-da-espera' ? 36 / 60 : 0);
+step(dancarino, 60); step(controle, 60);
+const hipsA = posMundo(dancarino, 'Hips');
+step(dancarino, 50); step(controle, 50);
+const hipsB = posMundo(dancarino, 'Hips');
 check('EMM3-corpo-inteiro', () => {
-  assert.equal(capitao.ctrl.curName, 'emote_capoeira');
-  assert.ok(capitao.ctrl._emoteClipeAtivo && acao(capitao, 'capoeira').getEffectiveWeight() > 0.99);
-  const perna = quat(capitao, 'LeftUpLeg').angleTo(quat(controle, 'LeftUpLeg'));
+  assert.equal(dancarino.ctrl.curName, 'emote_capoeira');
+  assert.ok(dancarino.ctrl._emoteClipeAtivo && acao(dancarino, 'capoeira').getEffectiveWeight() > 0.99);
+  const perna = quat(dancarino, 'LeftUpLeg').angleTo(quat(controle, 'LeftUpLeg'));
   const quadril = hipsA.distanceTo(hipsB);
   medidas.pernaRad = +perna.toFixed(3); medidas.quadrilAndouM = +quadril.toFixed(3);
   assert.ok(perna > 0.15, `perna ${perna.toFixed(3)} rad do idle`);
@@ -312,10 +316,10 @@ const gameReal = fs.readFileSync(path.join(root, 'public/js/game.js'), 'utf8');
 const gameSource = mutant === 'partida-sem-clipe'
   ? once(gameReal, 'setEmoteDriver(mod.EMOTE_DRIVER);', 'void mod.EMOTE_DRIVER;')
   : gameReal;
-const mainReal = fs.readFileSync(path.join(root, 'public/js/main.js'), 'utf8');
-const mainSource = mutant === 'lobby-sem-clipe'
-  ? once(mainReal, 'setEmoteDriver(m.EMOTE_DRIVER);', 'setEmoteDriver({ pose: m.poseEmote, duracao: m.emoteDuracao, laco: m.emoteLaco });')
-  : mainReal;
+const previaReal = fs.readFileSync(path.join(root, 'public/js/previa-personagem.js'), 'utf8');
+const previaSource = mutant === 'lobby-sem-clipe'
+  ? once(previaReal, 'setEmoteDriver(m.EMOTE_DRIVER);', 'setEmoteDriver({ pose: m.poseEmote, duracao: m.emoteDuracao, laco: m.emoteLaco });')
+  : previaReal;
 const noAst = (source, predicado, nome) => {
   let achado = null;
   const visita = (node) => {
@@ -349,11 +353,11 @@ const exercitaPartida = async () => {
   return { instalado, modulo, estado };
 };
 const exercitaLobby = async () => {
-  const funcao = noAst(mainSource, (node) => node.type === 'FunctionDeclaration' && node.id?.name === 'carregaEmotes', 'carregaEmotes');
-  noAst(mainSource, (node) => node.type === 'VariableDeclarator' && node.id?.name === 'emotesMod'
+  const funcao = noAst(previaSource, (node) => node.type === 'FunctionDeclaration' && node.id?.name === 'carregaEmotes', 'carregaEmotes');
+  noAst(previaSource, (node) => node.type === 'VariableDeclarator' && node.id?.name === 'emotesMod'
     && node.init?.type === 'Literal' && node.init.value === null, 'declaração de emotesMod');
-  const setter = nomeSetterImportado(mainSource);
-  const fonte = injetaImportador(mainSource.slice(funcao.start, funcao.end));
+  const setter = nomeSetterImportado(previaSource);
+  const fonte = injetaImportador(previaSource.slice(funcao.start, funcao.end));
   let instalado = null;
   const contexto = vm.createContext({ emotesMod: null, importer: async () => E, [setter]: (driver) => { instalado = driver; } });
   const inicializa = vm.runInContext(`(${fonte})`, contexto);
@@ -372,7 +376,7 @@ check('EMM11-inicializadores', () => {
   assert.equal(lobby.instalado, E.EMOTE_DRIVER, 'lobby não instalou o descriptor real');
   assert.equal(lobby.modulo, E);
   assert.equal(lobby.emotesMod, E);
-  assert.ok(gameSource.includes('this._emoteAnel(e.shiftKey)'));
+  assert.ok(codigoDoJogo().includes('this._emoteAnel(e.shiftKey)'));
   assert.ok(!/import[^;]*emotes\.js/.test(fs.readFileSync(path.join(root, 'public/js/glbchars.js'), 'utf8')), 'glbchars importou emotes.js');
 });
 
@@ -383,7 +387,7 @@ if (mutant) {
   assert.ok(failures.length > 0, `MUTAÇÃO PASSOU — ${mutant}`);
   const ESPERADO = { 'emote-mocap-mudo': ['EMM3', 'EMM4', 'EMM7', 'EMM9'], 'arma-visivel-no-emote': ['EMM5'], 'emote-nao-cancela': ['EMM6'], 'id-renumerado': ['EMM0-'],
     'quadril-fora-da-capsula': ['EMM12'], 'rotacao-local': ['EMM13'], 'lobby-sem-clipe': ['EMM11'], 'partida-sem-clipe': ['EMM11'], 'travessao-no-titulo': ['EMM0c'],
-    'pack-ausente-mudo': ['EMM10'] };
+    'pack-ausente-mudo': ['EMM10'], 'fase-da-espera': ['EMM3'] };
   for (const id of ESPERADO[mutant]) assert.ok(failures.some((x) => x.id.startsWith(id)), `${mutant} não reprovou ${id}: ${failures.map((x) => x.id).join(', ')}`);
   console.log(`MUTANTE ${mutant} REPROVADO: ${failures.map((x) => x.id).join(', ')}`);
 } else {

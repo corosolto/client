@@ -52,7 +52,7 @@ export function rankingAvatar(player, { mini = false, size = 32, alt = '' } = {}
   // Bots chegam do servidor com uma arte de personagem, sem conta ou upload.
   const botId = !human && /^\/img\/chars-hero\/([a-z0-9_-]+)\.webp(?:\?.*)?$/i.exec(player.avatar_url)?.[1]?.toLowerCase();
   const botArt = botId && (heroUrl(botId) ? player.avatar_url : retratoFontes(botId)[0]);
-  const character = Object.hasOwn(PROFILE_CHARACTERS, player.last_character) ? bustoUrl(player.last_character) : null;
+  const character = Object.prototype.hasOwnProperty.call(PROFILE_CHARACTERS, player.last_character) ? bustoUrl(player.last_character) : null;
   const sources = [...new Set([upload, botArt, character, defaultAvatar].filter(Boolean))];
   const nick = player.nick || '?';
   const initials = mini ? nick.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2) : Array.from(nick)[0];

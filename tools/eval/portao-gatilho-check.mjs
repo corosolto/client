@@ -299,7 +299,7 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
   if (MUT === 'portao-na-fila' && alvo === 'portao') wf = substituirUma(wf, '  pull_request:\n', '  pull_request:\n  merge_group:\n    types: [checks_requested]\n', MUT);
   if (MUT === 'ready-sumiu' && alvo === 'portao') wf = substituirUma(wf, ', ready_for_review]', ']', MUT);
   if (MUT === 'rascunho-aberto' && alvo === 'smoke') wf = substituirUma(wf, '[ "$RASCUNHO" = "true" ]', '[ "$RASCUNHO" != "false" ]', MUT);
-  if (MUT === 'pesado-no-rascunho' && alvo === 'smoke') wf = substituirUma(wf, /( {4}if: needs\.decide\.outputs\.rodar == 'true') && needs\.decide\.outputs\.pronto != 'false'(\n {4}runs-on: ubuntu-latest\n {4}timeout-minutes: 40\n)/, (m) => m.replace(" && needs.decide.outputs.pronto != 'false'", ''), MUT);
+  if (MUT === 'pesado-no-rascunho' && alvo === 'smoke') wf = substituirUma(wf, /( {4}if: needs\.decide\.outputs\.rodar == 'true') && needs\.decide\.outputs\.pronto != 'false'( && [^\n]*\n {4}runs-on: ubuntu-latest\n {4}timeout-minutes: 40\n)/, (m) => m.replace(" && needs.decide.outputs.pronto != 'false'", ''), MUT);
   if (MUT === 'leve-pulado' && alvo === 'smoke') wf = substituirUma(wf, /^ {4}if: needs\.decide\.outputs\.rodar == 'true'\n/m, "    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto == 'true'\n", MUT);
   if (alvo === 'portao' && MUTANTES[MUT] === 'PG6') wf = mutarBootstrapDecals(wf);
   const cmd = comandos(wf);

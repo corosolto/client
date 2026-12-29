@@ -2,6 +2,7 @@
 // O pool vive no mapPropIds() real (mapprops.js), delegado por menuProps() no main.js.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -65,7 +66,7 @@ const { COMMON_MAP_PROPS, mapPropIds, registerPropTemplate } = await import('../
 const PENITENCIARIA = MAPS.penitenciaria;
 const PENITENCIARIA_GLB = 'models/penitenciaria/trecho-norte.glb';
 const inventory = JSON.parse(readFileSync(new URL('../asset-inventory.json', import.meta.url), 'utf8'));
-let source = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+let source = codigoDaPagina();
 // O gotoMap pós-#1160 rotula o modo de objetivo: a régua leva a const real de main.js.
 const modoObjetivo = source.match(/^const modoObjetivoAtual = .*;$/m)?.[0];
 assert(modoObjetivo, 'modoObjetivoAtual real presente em main');

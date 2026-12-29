@@ -24,7 +24,7 @@ const { THREE, initTextures, renderer, sfx, seedRandom, CHARACTERS } =
   await import(pathToFileURL(path.join(ROOT, 'tools/eval/harness.mjs')));
 const doJogo = trocasArg ? copiaDoJogo(JSON.parse(readFileSync(trocasArg, 'utf8')), ['flashbang.js'])
   : (modulo) => import(pathToFileURL(path.join(ROOT, 'public/js', modulo)));
-const { Game } = await doJogo('game.js');
+const { Game } = await doJogo('partida-na-tela.js');
 const { brancoEm, retidaEm } = await doJogo('flashbang.js');
 
 function boot() {

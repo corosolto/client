@@ -318,10 +318,10 @@ function medir() {
     paginas: globR('src/pages', (x) => x.endsWith('.astro')).length,
     apis: globR('src/pages/api', (x) => x.endsWith('.ts')).length,
     /* A pegadinha que custa a primeira hora de todo mundo, medida em vez de afirmada:
-       servir `public/` estaticamente NÃO roda o jogo, porque não há index.html ali. Se
-       um dia alguém criar o arquivo, este bloco muda e a frase inverte sozinha. */
+       a raiz de `public/` não tem index.html; o jogo sem o site abre em `public/jogo/`. */
     indexHtml: existe('public/index.html') && entraNaMedicao('public/index.html'),
-    cmd: "git ls-files 'src/pages/**/*.astro' 'src/pages/api/*.ts' public/index.html",
+    jogoSozinho: existe('public/jogo/index.html') && entraNaMedicao('public/jogo/index.html'),
+    cmd: "git ls-files 'src/pages/**/*.astro' 'src/pages/api/*.ts' public/index.html public/jogo/index.html",
   };
 
   /* ---- licença: o arquivo LICENSE é a verdade, e as SUPERFÍCIES são os lugares que
@@ -881,7 +881,9 @@ const BLOCOS_RAIZ = {
     f.site.indexHtml
       ? '⚠️ **`public/index.html` exists** — which contradicts the docs, which say otherwise on several pages. Check what serves what before trusting either one.'
       : '**There is no `public/index.html`.** The game\'s HTML is `src/pages/index.astro`, served at the `/` route. ' +
-        'Serving `public/` statically delivers the visual harnesses, **not the game** — this is the trap that costs everyone their first hour.',
+        (f.site.jogoSozinho
+          ? 'Serving `public/` statically opens the **game without the site** at `/jogo/` (`public/jogo/index.html`); every other page there is a visual harness.'
+          : 'Serving `public/` statically delivers the visual harnesses, **not the game** — this is the trap that costs everyone their first hour.'),
     rodapeEn(f.site.cmd),
   ].join('\n'),
 

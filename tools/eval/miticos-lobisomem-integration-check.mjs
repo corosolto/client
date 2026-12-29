@@ -5,6 +5,7 @@ import * as THREE from '../../public/vendor/three.module.js';
 import { faction, FACTIONS } from '../../public/js/factions.js';
 import { CHARACTER_RELEASES } from '../../public/js/data/content-releases.js';
 import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const mutant = (process.argv.find(a => a.startsWith('--mutate=')) || '').split('=')[1];
 if (mutant && !['sem-lobisomem', 'roster', 'links', 'gloves', 'resultados', 'clipes', 'curltwist', 'loading'].includes(mutant)) throw new Error(`Mutante desconhecido: ${mutant}`);
@@ -32,7 +33,7 @@ const palette = read('public/js/paleta.js');
 expect(/export const PALETA = Object.fromEntries\(FACTIONS.map/.test(palette)
   && /id:'M'[\s\S]*?color:'#9d4edd'[\s\S]*?dark:'#5e35b1'[\s\S]*?ink:'#d0a3f0'/.test(read('public/js/factions.js')), 'paleta M está incompleta');
 expect(/crest:'m'/.test(read('public/js/factions.js')) && /urlDoBrasao\(BRASAO\[fac\]\)/.test(read('public/js/brasoes.js')), 'brasão M não está registrado');
-const main = read('public/js/main.js');
+const main = codigoDaPagina();
 expect(/btn-team-e/.test(main) && /btn-team-b/.test(main) && !/btn-team-m/.test(main), 'seleção deve expor apenas Time E e Time B');
 expect(/TEAM_ART_URLS[^;]*time-e\.webp[^;]*time-b\.webp/.test(main) && !/TEAM_ART_URLS[^;]*mitico\.webp/.test(main), 'preload do menu deve carregar apenas as artes dos dois times');
 expect(/M:\s*'MÍTICO'/.test(read('public/js/mapcat.js')), 'nome M não entra na interface compartilhada');

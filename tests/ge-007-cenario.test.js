@@ -128,7 +128,7 @@ test('scenario boot does not persist a character choice', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   assert.match(source, /if \(\(typeof cenario === 'undefined' \|\| !cenario\) && !routeCharacterId && !rememberedDef\)/);
-  assert.match(source, /if\(typeof cenario==='undefined'\|\|!cenario\)\{localStorage.setItem\('csbr-home-character',currentChar\);localStorage.setItem\('csbr-home-side',currentTeam\);\}/);
+  assert.match(source, /if \(!cenario\) \{\s+localStorage\.setItem\('csbr-home-character', currentChar\);\s+localStorage\.setItem\('csbr-home-side', currentTeam\);\s+\}/);
 });
 
 test('scenario roster uses match settings and pause camera uses selection', async () => {
@@ -147,8 +147,8 @@ test('scenario opponent is independent of the roster draw', async () => {
 });
 
 test('scenario pause camera applies the selected view', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const { codigoDaPagina } = await import('../tools/eval/lib/codigo-da-pagina.mjs');
+  const source = codigoDaPagina();
   assert.match(source, /if \(game\) game.setCamView\(cameraEl.value\)/);
 });
 
@@ -414,7 +414,8 @@ test('the scenario hint replaces the legacy shortcut bar, which announces M', as
 test('the scenario does not switch sides', async () => {
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
-  assert.match(game, /if \(e\.code === 'KeyM' && !this\.cenario\) \{ if \(this\.onRequestSwitch\) this\.onRequestSwitch\(\); else this\._switchTeam\(\); \}/);
+  const pagina = await readFile(new URL('../public/js/pagina-da-partida.js', import.meta.url), 'utf8');
+  assert.match(pagina, /if \(e\.code === 'KeyM' && !this\.cenario\) \{ if \(this\.onRequestSwitch\) this\.onRequestSwitch\(\); else this\._switchTeam\(\); \}/);
   assert.match(game, /  _switchTeam\(charId\) \{\n    if \(this\.cenario \|\| !this\.player\.alive/);
 });
 

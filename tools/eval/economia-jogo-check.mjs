@@ -272,7 +272,7 @@ function medir(mut = {}) {
     p.carteira.saldo = 5000; g._compra.comprar('m4');
     g._switchWeapon('pistol');
     const antes = g.drops.filter((d) => d.weapon === 'm4').length;
-    g._grabPickup({ weapon: 'ak', mesh: { position: p.pos.clone() }, rack: false }, p, true);
+    g._grabPickup({ weapon: 'ak', x: p.pos.x, z: p.pos.z, mesh: { position: p.pos.clone() }, rack: false }, p, true);
     const caiu = g.drops.filter((d) => d.weapon === 'm4').length - antes;
     check('EJ14', 'pegar AK do chão com M4 comprada larga a M4', p.primary === 'ak' && caiu === 1, { primary: p.primary, caiu });
   }

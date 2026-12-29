@@ -26,22 +26,31 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 process.chdir(path.resolve(AQUI, '../..'));
 const nome = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
-const SELECAO = 'lotes-do-diff.mjs', PR_STAGING = "        if: github.event_name == 'pull_request' && github.base_ref == 'staging'\n        env:\n";
+const SELECAO = 'lotes-do-diff.mjs', MAPA = 'mapa-de-dependencia.mjs', PR_STAGING = "        if: github.event_name == 'pull_request' && github.base_ref == 'staging'\n        env:\n";
 const MUTANTES = {
-  'sem-import': ['LD1', SELECAO, 'preguicosos.has(v))) fila.push(v);', 'preguicosos.has(v))) ;'],
-  'sem-citacao': ['LD1', SELECAO, 'if (citaArquivo(c, arquivo, a)) return', 'if (false) return'],
-  'sem-pasta': ['LD1', SELECAO, 'if (c.varre) return', 'if (false) return'],
+  'sem-import': ['LD1', MAPA, 'preguicosos.has(v))) fila.push(v);', 'preguicosos.has(v))) ;'],
+  'bloco-cortado': ['LD1', MAPA, 'b[1] === familia).map((b) => b[0])', 'b[1] === familia).map((b) => b[0].split(/^function /m)[0])'],
+  'familia-so-simula': ['LD1', MAPA, '[...raizes, ...executa]', 'raizes'],
+  'familia-sem-comando': ['LD1', MAPA, "f ? expande(comando).replaceAll(INVARIANTES, '')", "f ? ''"],
+  'familia-mistura-passos': ['LD1', MAPA, "`${familia ?? ''}\\0${comando}`", 'familia ?? comando'],
+  'sem-citacao': ['LD1', MAPA, 'if (citaArquivo(c, arquivo, a)) return', 'if (false) return'],
+  'sem-pasta': ['LD1', MAPA, 'if (c.varre) return', 'if (false) return'],
+  'lista-vira-caminho': ['LD1', MAPA, 'if (emLista(em)) itens.push(', 'if (false) itens.push('],
+  'join-vira-lista': ['LD1', MAPA, 'if (emLista(em)) itens.push(', 'if (true) itens.push('],
+  'git-grep-sem-pastas': ['LD1', MAPA, 'itens.push(...m[1].trim().split(/\\s+/));', ';'],
+  'git-grep-nao-varre': ['LD1', MAPA, '|ls-files|git grep|', '|ls-files|'],
+  'raiz-esquecida': ['LD1', MAPA, 'andaNaRaiz(t) || ', ''],
   'pagina-varre-o-site': ['LD1', 'pagina-do-jogo.mjs', "import { readFileSync } from 'node:fs';", "import { readFileSync, readdirSync } from 'node:fs';"],
-  'sem-curinga': ['LD1', SELECAO, 'rastreados.filter((a) => path.matchesGlob(a, m[0]))', '[]'],
-  'sem-manifesto': ['LD1', SELECAO, 'if (citaArquivo(citaDe(j), arquivo, j)) return', 'if (false) return'],
-  'sem-site': ['LD1', SELECAO, 'if (ENTRA_NO_SITE.test(arquivo) && f.site) return', 'if (false) return'],
-  'sem-pre-e-post': ['LD1', SELECAO, '[`pre${nome}`, nome, `post${nome}`]', '[nome]'],
-  'mapa-esquecido': ['LD1', SELECAO, 'if (percorre || ids.has(id)) for (const a of doMapa.get(id)) arquivos.add(a);', ';'],
-  'mapa-arrasta-todos': ['LD1', SELECAO, 'if (percorre || ids.has(id))', 'if (true)'],
+  'sem-curinga': ['LD1', MAPA, 'rastreados.filter((a) => path.matchesGlob(a, m[0]))', '[]'],
+  'sem-manifesto': ['LD1', MAPA, 'if (citaArquivo(citaDe(j), arquivo, j)) return', 'if (false) return'],
+  'sem-site': ['LD1', MAPA, 'if (ENTRA_NO_SITE.test(arquivo) && f.site) return', 'if (false) return'],
+  'sem-pre-e-post': ['LD1', MAPA, '[`pre${nome}`, nome, `post${nome}`]', '[nome]'],
+  'mapa-esquecido': ['LD1', MAPA, 'if (percorre || ids.has(id)) for (const a of doMapa.get(id)) arquivos.add(a);', ';'],
+  'mapa-arrasta-todos': ['LD1', MAPA, 'if (percorre || ids.has(id))', 'if (true)'],
   'desconhecido-pula': ['LD2', SELECAO, 'if (!conhecido) return', 'if (false) return'],
   'vazia-pula': ['LD2', SELECAO, 'if (!arquivos.length) return', 'if (false) return'],
   'ambiente-pula': ['LD2', SELECAO, 'if (comum) return', 'if (false) return'],
-  'workflow-pula': ['LD2', SELECAO, '(?:actions|workflows)', '(?:actions)'],
+  'workflow-pula': ['LD2', MAPA, '(?:actions|workflows)', '(?:actions)'],
   'pre-e-post-pula': ['LD2', SELECAO, 'if (deTodos) return', 'if (false) return'],
   'build-pula': ['LD2', SELECAO, '(DO_SETUP.test(n) &&', '(false &&'],
   'passo-novo-pula': ['LD2', SELECAO, "marca(u, 'passo novo ou com o comando mudado')", 'void 0'],
@@ -82,10 +91,11 @@ const mede = (id) => !nome || quer === id;
 const cobra = (id, ok, texto) => { if (!ok) falhas.push(id); if (!ok || !nome) console.log(`${ok ? '✓' : '✗'} ${id} · ${texto}`); };
 
 try {
-  const proprios = [SELECAO, 'fora-do-diff.mjs', 'runner.mjs'];
+  const proprios = [SELECAO, MAPA, 'fora-do-diff.mjs', 'runner.mjs'];
   for (const arquivo of proprios) writeFileSync(path.join(tmp, arquivo), fonte(arquivo, path.join(AQUI, arquivo)));
   for (const arquivo of ['mutantes-do-diff.mjs', 'ci-sem-dono.mjs', 'suites.mjs', 'sonda-filho.mjs', 'lib']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
   const L = await import(pathToFileURL(path.join(tmp, SELECAO)));
+  const { criaMapa } = await import(pathToFileURL(path.join(tmp, MAPA)));
   const { leitor } = await import('./mutantes-do-diff.mjs');
   const { LOTES, lerWorkflows, lote } = await import('./ci-sem-dono.mjs');
   const ci = fonte('ci.yml', L.CI), workflows = { ...lerWorkflows(), 'ci.yml': ci }, doDisco = leitor(), PAGINA = 'tools/eval/lib/pagina-do-jogo.mjs';
@@ -94,7 +104,7 @@ try {
     const rastreados = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
     const plano = JSON.parse(execFileSync(process.execPath, ['tools/eval/invariants.mjs', '--plano-json'], { encoding: 'utf8' }));
     const lado = { ...await L.lado(le), ci, workflows };
-    return { lado, rastreados, mapa: L.criaMapa({ le, scripts: lado.scripts, familias: L.familiasDasInvariantes(plano), rastreados }), unidades: L.unidades(lado) };
+    return { lado, rastreados, mapa: criaMapa({ le, scripts: lado.scripts, familias: L.familiasDasInvariantes(plano), rastreados }), unidades: L.unidades(lado) };
   };
 
   if (mede('LD1')) {
@@ -102,6 +112,9 @@ try {
     for (const [arquivo, passo, depende, porque] of [
       ['public/js/vmattach.js', 'Invariantes do viewmodel', true, 'simulação da família importa'],
       ['public/vendor/three.module.js', 'Invariantes do viewmodel', true, "`import 'three'`"],
+      ['tools/eval/lib/glb-materiais.mjs', 'Invariantes do viewmodel', true, 'import da régua que o bloco da família executa'],
+      ['tests/fresh-report.test.mjs', 'Seletores e invariantes de fonte', true, 'teste no mesmo passo da família'],
+      ['tests/fresh-report.test.mjs', 'Invariantes do viewmodel', false, 'teste do passo de outra família'],
       ['tests/map-fauna-curated.test.mjs', 'Fauna curada no mapa e preload mobile', true, 'caminho montado com o nome'],
       ['public/models/skins/manifest.json', 'eval:tpcotovelo', true, 'a régua cita'],
       ['.github/workflows/portao-browser.yml', 'ops:test', true, 'um teste do curinga cita'],
@@ -111,11 +124,15 @@ try {
       ['src/pages/armas.astro', 'Invariantes do viewmodel', false, 'página do site'],
       ['public/jogo/telas/hud.html', 'Invariantes do viewmodel', true, 'tela que a página do jogo embute'],
       ['docs/docs/stack.md', 'Invariantes do viewmodel', false, 'documento'],
+      ['public/jogo/telas/hud.html', 'Texto público sem travessão', true, 'segunda pasta da lista de raízes'],
+      ['src/pages/armas.astro', 'Texto público sem travessão', true, 'primeira pasta da lista de raízes'],
+      ['scripts/pacote-jogo.mjs', 'eval:glbpeso', true, 'pasta do `git grep -- a b c`'],
     ]) {
       const u = unidades.find((x) => x.nome === passo);
       if (!u || !existsSync(arquivo)) { cobra('LD1', false, `alvo do teste sumiu: ${arquivo} ou ${passo}`); continue; }
       cobra('LD1', Boolean(mapa.motivo(u, arquivo)) === depende, `${arquivo} ${depende ? 'roda' : 'não roda'} "${passo}" (${porque})`);
     }
+    cobra('LD1', !mapa.motivo({ comando: 'cat saida', familia: 'fonte' }, 'tests/fresh-report.test.mjs'), 'passo que só publica a família não herda o comando do outro');
     // Cada dependência aqui tem um caminho só, para o mutante daquele caminho não se esconder atrás de outro.
     const texto = {
       'scripts/kit.mjs': "const DIR = join(RAIZ, 'public', 'img', 'textures'); readdirSync(DIR)",
@@ -123,8 +140,10 @@ try {
       'tools/eval/mapa.mjs': "import '../../public/js/maps.js'; sobe('vila')", 'public/js/maps.js': "const M = { vila: () => import('./map_vila.js'), praia: () => import('./map_praia.js') };",
       'tools/eval/lista.mjs': "readFileSync('public/kits/manifest.json')", 'public/kits/manifest.json': '{"a":"/pecas/porta-1f.glb"}',
       'public/js/map_vila.js': '', 'public/js/map_praia.js': '',
+      'tools/eval/raizes.mjs': "const RAIZES = [limpa(/\\)/), 'src', 'public/telas', EXTRA]; RAIZES.flatMap((r) => readdirSync(r))", 'tools/eval/junta.mjs': "readdirSync(join(RAIZ, 'public', 'telas'))",
+      'tools/eval/busca.mjs': 'execSync(`git grep -l ${nome} -- src scripts/ci .github`)', 'tools/eval/raiz.mjs': 'const RAIZ = process.cwd();\nfunction* anda(dir) {\n  for (const n of readdirSync(dir)) yield n;\n}\nfor (const a of anda(RAIZ)) le(a);',
     };
-    const falso = L.criaMapa({ le: (a) => texto[a] ?? null, scripts: { 'kit:check': 'node scripts/kit.mjs --check', 'eval:p': 'echo', 'preeval:p': 'node tools/eval/cita.mjs' }, rastreados: Object.keys(texto) });
+    const falso = criaMapa({ le: (a) => texto[a] ?? null, scripts: { 'kit:check': 'node scripts/kit.mjs --check', 'eval:p': 'echo', 'preeval:p': 'node tools/eval/cita.mjs' }, rastreados: Object.keys(texto) });
     for (const [comando, arquivo, outro, porque] of [
       ['npm run kit:check', 'public/img/textures/hd_novo/parede.webp', 'public/audio/tiro.mp3', 'textura nova de kit HD roda o portão que varre a pasta dos kits'],
       ['npm run eval:p', 'public/data/tabela.json', 'public/data/outra.json', 'arquivo citado pelo script pre'],
@@ -132,7 +151,12 @@ try {
       ['node tools/eval/cita.mjs', 'public/data/tabela.json', 'public/data/outra.json', 'arquivo citado'],
       ['node tools/eval/lista.mjs', 'public/pecas/porta-1f.glb', 'public/pecas/outra.glb', 'arquivo listado no manifesto citado'],
       ['node tools/eval/mapa.mjs', 'public/js/map_vila.js', 'public/js/map_praia.js', 'mapa sob demanda, pelo id'],
+      ['node tools/eval/raizes.mjs', 'src/pages/nova.astro', 'scripts/nova.mjs', 'primeira pasta de uma lista'],
+      ['node tools/eval/raizes.mjs', 'public/telas/nova.html', 'public/audio/tiro.mp3', 'segunda pasta de uma lista'],
+      ['node tools/eval/junta.mjs', 'public/telas/nova.js', 'public/js/nova.js', 'pedaços de um join são uma pasta só'],
+      ['node tools/eval/busca.mjs', 'scripts/ci/nova.py', 'scripts/nova.mjs', 'pasta do git grep'],
     ]) cobra('LD1', Boolean(falso.motivo({ comando }, arquivo)) && !falso.motivo({ comando }, outro), `${porque}: ${arquivo} roda, ${outro} não`);
+    for (const [arquivo, tudo] of [['tools/eval/raiz.mjs', true], ['tools/eval/raizes.mjs', false]]) cobra('LD1', falso.fecho({ comando: `node ${arquivo}` }).tudo === tudo, `${arquivo} ${tudo ? 'anda o repositório inteiro e roda sempre' : 'não anda o repositório inteiro'}`);
   }
 
   if (mede('LD2')) {
@@ -141,7 +165,7 @@ try {
     const lado = (fluxo, resto = {}, scripts = {}) => ({ ci: fluxo, scripts: { 'eval:c': 'node tools/eval/c.mjs', build: 'npm run copia', copia: 'cp', ...scripts }, pacote: { name: 'x', scripts: {}, ...resto }, suites: { fast: [], deploy: [] }, workflows: {}, excecoes: { gpu: {}, navegador: {}, partes: {}, divida: {} } });
     const base = lado(passos('node tools/eval/a.mjs'));
     const roda = (arquivos, depois = base) => {
-      const r = L.selecionar({ arquivos, antes: base, depois, mapa: L.criaMapa({ le: (a) => texto[a] ?? null, scripts: depois.scripts, rastreados: Object.keys(texto) }) });
+      const r = L.selecionar({ arquivos, antes: base, depois, mapa: criaMapa({ le: (a) => texto[a] ?? null, scripts: depois.scripts, rastreados: Object.keys(texto) }) });
       return r.completo ? 'tudo' : r.dentro.map((u) => u.nome).join('+') || 'nada';
     };
     for (const [caso, feito, esperado] of [

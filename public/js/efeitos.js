@@ -589,6 +589,37 @@ export const comEfeitos = (Base, {
     this._tickRoutePings();
     }
 
+  _desenhaRota(duration) {
+    const p = this.player;
+    const pts = (p._routeTrail?.length ? p._routeTrail : [{ x: p.pos.x, z: p.pos.z }]).slice(-10);
+    const group = new THREE.Group();
+    const geo = new THREE.RingGeometry(0.12, 0.21, 12);
+    const mat = new THREE.MeshBasicMaterial({
+      color: this._teamColor(p.team), transparent: true, opacity: 0.82,
+      depthWrite: false, side: THREE.DoubleSide,
+    });
+    for (const q of pts) {
+      const ring = new THREE.Mesh(geo, mat);
+      const y = (this.world.groundHeightAt ? this.world.groundHeightAt(q.x, q.z) : 0) + 0.055;
+      ring.position.set(q.x, y, q.z); ring.rotation.x = -Math.PI / 2; group.add(ring);
+    }
+    group.userData.until = this.time + duration; group.userData.life = duration;
+    this.scene.add(group);
+    this._routePings = this._routePings || []; this._routePings.push(group);
+  }
+
+  _tickRoutePings() {
+    for (let i = (this._routePings || []).length - 1; i >= 0; i--) {
+      const g = this._routePings[i], left = g.userData.until - this.time;
+      const opacity = Math.max(0, Math.min(0.82, left / Math.max(0.01, g.userData.life)));
+      for (const m of g.children) if (m.material) m.material.opacity = opacity;
+      if (left > 0) continue;
+      this.scene.remove(g);
+      const first = g.children[0]; first?.geometry?.dispose?.(); first?.material?.dispose?.();
+      this._routePings.splice(i, 1);
+    }
+  }
+
   _ejectCasing() {
     if (this.player.weapon === 'knife') return;
     if (this._casings.length >= (this._limiteCasings || 24)) return;
