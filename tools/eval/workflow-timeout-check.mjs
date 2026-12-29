@@ -20,11 +20,14 @@
    preso segurou a vaga pelos 30 min do job. Em 288 checkouts: mediana 32 s, pior 121 s.
    Com histórico inteiro o teto é 10: ele já passou de 5 min em runner lento (#1130).
 
-   Mutantes: checkout-sem-teto e checkout-folgado (WT4), sem-timeout (apaga um), timeout-absurdo (põe 300) e isencao-estourada
+   WT5: dentro do teto cabem duas tentativas lentas e uma normal. O git corta abaixo de LIMIT por TIME segundos e o
+   actions/checkout repete; com 1.000 B/s, 17 checkouts ficaram presos assim mesmo (27 a 29/12/2026). O pacote tem 1,1 GB.
+
+   Mutantes: lentidao-aceita e corte-tardio (WT5), checkout-sem-teto e checkout-folgado (WT4), sem-timeout (apaga um), timeout-absurdo (põe 300) e isencao-estourada
    (passa um job isento do teto medido dele).
 
    Uso: node tools/eval/workflow-timeout-check.mjs
-        [--mutante=checkout-sem-teto|checkout-folgado|sem-timeout|timeout-absurdo|isencao-estourada|soundscape-timeout]
+        [--mutante=lentidao-aceita|corte-tardio|checkout-sem-teto|checkout-folgado|sem-timeout|timeout-absurdo|isencao-estourada|soundscape-timeout]
    ============================================================================ */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -32,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 
 const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || '';
 const mutante = arg('mutante');
-if (mutante && !['checkout-sem-teto', 'checkout-folgado', 'sem-timeout', 'timeout-absurdo', 'isencao-estourada', 'soundscape-timeout'].includes(mutante)) {
+if (mutante && !['lentidao-aceita', 'corte-tardio', 'checkout-sem-teto', 'checkout-folgado', 'sem-timeout', 'timeout-absurdo', 'isencao-estourada', 'soundscape-timeout'].includes(mutante)) {
   throw new Error(`mutante desconhecido: ${mutante}`);
 }
 
@@ -47,6 +50,8 @@ const TETO_EXATO = { 'ci.yml:soundscape': 10 };
 
 const COM_TETO_NO_CHECKOUT = ['ci.yml', 'portao-browser.yml', 'smoke-cf.yml', 'smoke-web.yml', 'ui-regression.yml'];
 const TETO_CHECKOUT = 5, TETO_CHECKOUT_COM_HISTORICO = 10;
+/* Checkout normal: 99,9% de 15.671 levam até 123 s (15/12 a 29/12/2026). A pausa entre tentativas é do actions/checkout: 10 a 20 s. */
+const CHECKOUT_NORMAL_S = 123, PAUSA_S = 20, LENTO_DEMAIS = 1_000_000;
 
 /* Parser de indentação, não de YAML: a régua roda no `check:deploy`, que é node
    puro e sem dependência. `jobs:` na coluna 0, nome do job com 2 espaços, chaves
@@ -77,7 +82,13 @@ for (const arquivo of readdirSync(DIR).filter((f) => f.endsWith('.yml')).sort())
   if (mutante === 'soundscape-timeout' && arquivo === 'ci.yml') fonte = fonte.replace(/( {2}soundscape:\n[\s\S]*? {4}timeout-minutes: )10/, (_m, prefixo) => `${prefixo}11`);
   if (mutante === 'checkout-sem-teto' && arquivo === 'portao-browser.yml') fonte = fonte.replace(/^ {8}timeout-minutes: 5\n/m, '');
   if (mutante === 'checkout-folgado' && arquivo === 'ci.yml') fonte = fonte.replace(/^ {8}timeout-minutes: 5$/m, '        timeout-minutes: 10');
+  if (mutante === 'lentidao-aceita' && arquivo === 'smoke-web.yml') fonte = fonte.replace("LOW_SPEED_LIMIT: '1000000'", "LOW_SPEED_LIMIT: '1000'");
+  if (mutante === 'corte-tardio' && arquivo === 'ci.yml') fonte = fonte.replace("LOW_SPEED_TIME: '60'", "LOW_SPEED_TIME: '120'");
   if (COM_TETO_NO_CHECKOUT.includes(arquivo)) {
+    const [limite, tempo] = ['LIMIT', 'TIME'].map((n) => Number(new RegExp(`^ {2}GIT_HTTP_LOW_SPEED_${n}: '(\\d+)'$`, 'm').exec(fonte)?.[1] ?? NaN));
+    if (!(limite >= LENTO_DEMAIS)) falhas.push(`WT5 ${arquivo}: o git aceita ${limite} B/s e o checkout lento prende o job; use GIT_HTTP_LOW_SPEED_LIMIT de ${LENTO_DEMAIS} ou mais`);
+    const pior = 2 * (tempo + PAUSA_S) + CHECKOUT_NORMAL_S;
+    if (!(pior <= TETO_CHECKOUT * 60)) falhas.push(`WT5 ${arquivo}: duas tentativas lentas e uma normal levam ${pior} s e o teto é ${TETO_CHECKOUT * 60}; reduza GIT_HTTP_LOW_SPEED_TIME`);
     const passos = fonte.split(/^(?= {6}- )/m).filter((passo) => /uses: actions\/checkout@/.test(passo));
     if (!passos.length) falhas.push(`WT4 ${arquivo}: nenhum checkout encontrado`);
     const soltos = passos.filter((passo) => !(Number(/^ {8}timeout-minutes: (\d+)$/m.exec(passo)?.[1] ?? Infinity) <= (/^ {10}fetch-depth: 0$/m.test(passo) ? TETO_CHECKOUT_COM_HISTORICO : TETO_CHECKOUT))).length;
