@@ -144,7 +144,7 @@ try {
     cobra('MD3', /^ {8}if: github\.event_name == 'pull_request' && github\.base_ref == 'staging'$/m.test(passoLista) && passoLista.includes('--base=HEAD^1')
       && /&& echo "MUTANTES_DO_DIFF=\$lista" >> "\$GITHUB_ENV" \\\n\s*\|\| echo '::warning::/.test(passoLista), `${nome}: a lista só nasce em PR para o staging e só vale quando o cálculo termina`);
   }
-  cobra('MD3', ['eval:vm-maos-mobile-desktop', 'eval:fumaca-ao'].every((nome) => armas.includes(`run: node tools/eval/mutantes-do-diff.mjs --roda ${nome}\n`)), 'portao-armas: os dois passos caros recebem a lista');
+  cobra('MD3', armas.includes('run: node tools/eval/mutantes-do-diff.mjs --roda eval:vm-maos-mobile-desktop\n'), 'portao-armas: o passo caro recebe a lista');
   cobra('MD3', /if \[ -f "\$lista" \]; then echo "MUTANTES_DO_DIFF=\$lista" >> "\$GITHUB_ENV"; fi/.test(acao), 'a lista chega aos jobs');
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 

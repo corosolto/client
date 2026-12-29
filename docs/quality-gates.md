@@ -202,8 +202,9 @@ O `soundscape` é um job obrigatório separado no `build`, então falha externa 
 um agregado inteiro. Packs de assets usam cache por tag exata e checksum quando existir; os asserts
 nominais continuam obrigatórios. As invariantes rodam um processo por família e por mapa, sem separar
 produtor e consumidor de um `freshReport`. Sertão usa shards por IDs de check, nunca por qualidade.
-O runner grava `tools/eval/out/runner-latest.json` por execução e aceita `--jobs=2` apenas no core;
-o pre-push usa dois passos por vez no core e segue em sequência no resto.
+O runner grava `tools/eval/out/runner-latest.json` por execução e aceita `--jobs=2` apenas no core
+(com `--independentes`, de 1 a 8 em qualquer passo: quem chama garante que eles não se atrapalham, como o
+`check:juncao`); o pre-push usa dois passos por vez no core e segue em sequência no resto.
 
 Use a branch `staging` para validar combinações de PRs antes de produção.
 O workflow de staging deve apontar para `STAGING_URL`.

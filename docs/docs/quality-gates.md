@@ -430,7 +430,7 @@ que ela quebra. Por isso o PR para o `staging` roda **todas as réguas** e só o
 o diff toca: o arquivo da régua, um módulo que ela importa, um fonte que ela cita, uma pasta que
 ela varre ou o comando dela no `package.json`. Quem decide é `tools/eval/mutantes-do-diff.mjs`,
 no job `setup`; o `runner.mjs` lê a lista e escreve "sem os mutantes" ao lado do passo. O job
-`portao-armas`, de navegador, usa a mesma escolha nos dois passos mais lentos, com `--roda <passo>`.
+`portao-armas`, de navegador, usa a mesma escolha no passo mais lento, com `--roda <passo>`.
 
 O PR do `staging` para a `main` não recebe a lista e roda todos os mutantes: régua que ficou cega
 por uma mudança distante aparece ali, antes da produção. Sem lista, tudo roda. Para ver a conta
@@ -478,6 +478,23 @@ Os mutantes do passe e do render rodam quando muda a régua, o comando dela no `
 o `post`) ou o arquivo que ela quebra. A etiqueta `ci-completo` e o PR para a `main` rodam todos os jobs e
 lotes, mesmo quando nenhum arquivo do diff acordaria o portão. A exceção é o `smoke-cf`, que precisa de um
 preview publicado e segue o filtro do `cf-preview`. Quem garante a escolha é o `npm run eval:jobsnavegador`.
+
+## Depois do merge: a junção
+
+Cada PR é testado sozinho, e a staging costuma andar entre o teste e o merge. O workflow
+`juncao-staging` roda na staging depois de cada merge os passos node rápidos do pr-fast, sem mutantes,
+num job só. Merge que chega durante uma rodada espera, e vários seguidos viram uma rodada. **Ele só
+avisa:** não segura merge, não comenta e não abre issue. Quando reprova, o resumo do run lista os merges
+desde a última rodada verde.
+
+Para rodar a mesma coisa na sua máquina: `npm run check:juncao -- --jobs=6`. Sai 0 só com todos os
+passos medidos e verdes, 1 se algum reprovou e 78 se algum ficou sem medir. Passo novo entra sozinho. Os
+lentos ficam em `tools/eval/passos-lentos.json`: quem passou do limite entra com
+`node tools/eval/juncao.mjs --anota=<relatório>`, e `npm run check:juncao -- --mede --jobs=2`, com a máquina
+folgada, tira de lá quem voltou a caber. O que não mede nesta rodada também fica ali, com motivo: exige o site
+montado, o histórico do git ou o diff de um PR. O passo rápido que abre navegador roda depois dos outros,
+sozinho: dividindo a máquina, ele passava do próprio prazo. Navegador com job próprio, passo lento e mutante
+continuam com a bateria completa do PR do `staging` para a `main`. Quem garante isso é o `npm run eval:juncao`.
 
 ## Rodar o quality gate
 

@@ -26,6 +26,13 @@ const chromium = pw.chromium || pw.default?.chromium;
 const software = process.env.LOBBY_RENDER === 'software';
 // Sem placa a página demora mais: JOGAR levou 37 s no Mac com a máquina carregada, e o teto fica em 240 s.
 const espera = (ms) => ms * (software ? 2 : 1);
+/* Nenhuma cláusula lê a captura, então ela tem prazo próprio. Com as seis telas juntas ela leva de 2 a 4,4 s no Mac
+   e passou de 16 s em runner lento (28/12/2026). O tempo sai no log mesmo quando ela estoura o prazo. */
+const captura = async (page, nome) => {
+  const inicio = performance.now();
+  try { await page.screenshot({ path: `${OUT}/${nome}.png`, timeout: software ? 60000 : 8000 }); }
+  finally { console.log(`captura ${nome}: ${((performance.now() - inicio) / 1000).toFixed(1)} s`); }
+};
 // O mutante só precisa de uma tela com a coluna da direita e de uma baixa: a primeira e a última.
 const telasDe = (mutante) => (mutante ? [TELAS[0], TELAS.at(-1)] : TELAS);
 const recordGpu = (probe) => {
@@ -123,14 +130,14 @@ async function telas(mutante, cap) {
   await Promise.all(telasDe(mutante).map(async ([w, h, toque]) => {
     const tag = `${w}x${h}`;
     const { page, ctx } = await lobby({ w, h, toque, mutante });
-    if (cap) await page.screenshot({ path: `${OUT}/lobby-${tag}.png` });
+    if (cap) await captura(page, `lobby-${tag}`);
     const c = await page.evaluate(inspectLobbyDOM);
     const l = lobbyFailures(c, tag, w, h, toque);
     e1.push(...l.e1); e6.push(...l.e6);
     if (!(await abrirCard(page, toque))) { e2.push(`${tag}: o card não abre a história`); await ctx.close(); return; }
     await page.waitForFunction(() => document.querySelector('dialog[data-historia] .cs-modes-bg')?.complete, null, { timeout: espera(15000) }).catch(() => {});
     await page.waitForTimeout(500);
-    if (cap) await page.screenshot({ path: `${OUT}/historia-${tag}.png` });
+    if (cap) await captura(page, `historia-${tag}`);
     const m = await page.evaluate(inspectModalDOM);
     e2.push(...modalFailures(m, tag));
     for (const tecla of ['Tab', 'Tab', 'Tab', 'Shift+Tab']) {
@@ -155,7 +162,7 @@ async function jogar(mutante, cap) {
     await page.click('dialog[data-historia] [data-jogar]');
     const ok = await page.waitForFunction(() => window.__game?._mapId, null, { timeout: espera(120000) }).then(() => true, () => false);
     const r = await page.evaluate(() => ({ mapa: window.__game?._mapId, modal: !!document.querySelector('dialog[open]') }));
-    if (cap) await page.screenshot({ path: `${OUT}/jogar-1536x960.png` });
+    if (cap) await captura(page, 'jogar-1536x960');
     c = jogarVerdict(ok, r);
   }
   await ctx.close();
@@ -170,7 +177,7 @@ async function idioma(mutante, cap) {
   if (cap && abriu) {
     await page.waitForFunction(() => document.querySelector('dialog[data-historia] .cs-modes-bg')?.complete, null, { timeout: espera(15000) }).catch(() => {});
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/historia-en-1536x960.png` });
+    await captura(page, 'historia-en-1536x960');
   }
   const t = abriu ? await page.evaluate(() => document.querySelector('dialog[data-historia]').innerText) : '';
   await ctx.close();
