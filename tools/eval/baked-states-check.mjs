@@ -13,13 +13,15 @@
      --mutante=regra-ruido          aplica a regra antiga (qualquer número pior): recusa clipe válido;
      --mutante=veto-forjado         troca o veto do canarinho/idle1h por um cotovelo dentro da faixa;
      --mutante=veto-duplicado       repete uma chave do catálogo direto e apaga silenciosamente outro estado;
-     --mutante=veto-rig-duplicado   repete uma chave herdada de RIG_VETOS. */
+     --mutante=veto-rig-duplicado   repete uma chave herdada de RIG_VETOS;
+     --mutante=aceite-forjado       troca o texto do aceite do esquerdomacho/walk1h por um fora do catálogo;
+     --mutante=aceite-sem-esticamento  dá ao walk1h assado do esquerdomacho uma reprovação nova de pé deslizando. */
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createHash } from 'node:crypto';
-import { motivosParaManter, motivosRegraRuido, erroDoVeto } from './baked-states-metrics.mjs';
-import { RUNTIME_VETOS } from './baked-state-vetos.mjs';
+import { motivosParaManter, motivosRegraRuido, erroDoVeto, erroDoAceite } from './baked-states-metrics.mjs';
+import { RUNTIME_VETOS, ACEITES_DO_DONO } from './baked-state-vetos.mjs';
 import { readGLB, buildScene, worldMats, poseWith, skinVerts, bboxOf } from './tp-mount-probe.mjs';
 import { marcarRef, refsDoCorpo, REFS_PADRAO } from '../../public/js/anim-speed-ref.js';
 
@@ -32,6 +34,8 @@ const MUTANTES = {
   'veto-duplicado': (f) => f.startsWith('R1 catálogo de vetos: chave duplicada pagodeiro/idle'),
   'veto-rig-duplicado': (f) => f.startsWith('R1 catálogo de vetos: chave duplicada adjim/run'),
   'mesclado-adulterado': (f) => f.startsWith('R5 bonzo/death: keyframes do mesclado diferem'),
+  'aceite-forjado': (f) => f.startsWith('R1 esquerdomacho/walk1h: aceite do dono inválido (difere do catálogo'),
+  'aceite-sem-esticamento': (f) => f.startsWith('R1 esquerdomacho/walk1h: aceite do dono inválido (motivo que não é esticamento'),
 };
 if (MUT && !MUTANTES[MUT]) throw new Error(`mutante desconhecido: ${MUT}`);
 const ANIMS = path.resolve('public/models/anims');
@@ -94,6 +98,12 @@ if (MUT === 'veto-forjado') {
   if (!e[4]?.startsWith('eval:postura')) throw new Error('mutante não aplicou: veto do canarinho/idle1h ausente');
   e[4] = 'eval:postura COTOVELO=80.0° (faixa 55°–150°) com pistol/knife';
 }
+if (MUT.startsWith('aceite-')) {
+  const e = data.corpos.esquerdomacho.e[S.indexOf('walk1h')];
+  if (e[0] !== 1 || !e[4]?.startsWith('dono ')) throw new Error('mutante não aplicou: aceite do esquerdomacho/walk1h ausente');
+  if (MUT === 'aceite-forjado') e[4] = 'dono 23/12: aceito qualquer coisa';
+  else e[3] = [e[3][0], { ...e[3][1], ds: 5 }];
+}
 
 /* R1 + R2 */
 const ids = Object.keys(data.corpos);
@@ -107,11 +117,12 @@ for (const id of ids) {
   const c = data.corpos[id];
   if (!Array.isArray(c.f) || c.f.length !== 3 || !c.f.every((x) => /^[0-9a-f]{12}$/.test(x))) falhas.push(`${id}: sem hash das fontes do QA Studio`);
   if (!Array.isArray(c.e) || c.e.length !== S.length) { falhas.push(`${id}: precisa de ${S.length} registros de estado`); continue; }
-  c.e.forEach(([troca, hash, a, n, veto], i) => {
+  c.e.forEach(([troca, hash, a, n, extra], i) => {
     const estado = S[i], k = `${id}/${estado}`;
+    const veto = troca === 1 ? undefined : extra, aceite = troca === 1 ? extra : undefined;
     if (!Number.isFinite(a?.[0]) || !Number.isFinite(n?.[0])) { falhas.push(`${k}: piso ausente`); return; }
     const motivos = regra(a, n);
-    if (troca === 1 && motivos.length) {
+    if (troca === 1 && motivos.length && aceite === undefined) {
       if (MUT === 'regra-ruido' && !motivosParaManter(a[1] || {}, n[1] || {}).length) {
         recusaRuido++;
         if (!exemploRuido && !Object.keys(n[1] || {}).some((x) => x !== '~')) exemploRuido = `${k} passa todos os checks do QA e a regra antiga recusa por ${motivos.join('; ')}`;
@@ -127,6 +138,11 @@ for (const id of ids) {
       : regra(a, n).length ? 'estado que a regra já mantém'
       : erroDoVeto(veto, scripts);
     if (erroVeto) falhas.push(`R1 ${k}: veto de runtime inválido (${erroVeto})`);
+    const aceiteCanonico = ACEITES_DO_DONO[k];
+    const erroAceite = aceite !== (troca === 1 ? aceiteCanonico : undefined) ? `difere do catálogo canônico (${aceiteCanonico ?? 'ausente'})`
+      : aceite === undefined ? (aceiteCanonico ? 'no catálogo, mas o estado foi mantido' : null)
+      : erroDoAceite(aceite, motivos);
+    if (erroAceite) falhas.push(`R1 ${k}: aceite do dono inválido (${erroAceite})`);
     if (troca === 0 && !motivos.length && veto === undefined) falhas.push(`R1 ${k}: mantido sem motivo — a regra manda substituir`);
     if (veto !== undefined) vetos.push(`${k}: ${veto}`);
     if (troca !== 0 && troca !== 1) falhas.push(`R1 ${k}: decisão inválida ${troca}`);

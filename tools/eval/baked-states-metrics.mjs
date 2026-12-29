@@ -166,6 +166,15 @@ export function motivosRegraRuido(pisoAtual, pisoNovo, atual, novo) {
   return motivos;
 }
 
+/* Aceite do dono: `dono DD/MM: <motivo>`, só quando todo motivo para manter é esticamento.
+   Retorna o erro, ou null se o aceite é válido. */
+export function erroDoAceite(aceite, motivos) {
+  if (!/^dono \d{2}\/\d{2}: \S/.test(String(aceite))) return 'sem `dono DD/MM: <motivo>`';
+  if (!motivos.length) return 'estado que a regra já troca';
+  const outro = motivos.find((m) => !ESTICA.has(m.split(' ')[0]));
+  return outro ? `motivo que não é esticamento: ${outro}` : null;
+}
+
 /* Veto de runtime: `eval:<régua> <medição>`. A régua tem que existir em package.json e a
    medição tem que ter uma das formas abaixo, com os números do lado ruim da própria régua.
    Retorna o erro, ou null se o veto é válido. */
