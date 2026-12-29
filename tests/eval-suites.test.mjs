@@ -14,18 +14,11 @@ import { problemaDoNode } from '../tools/eval/lib/node-minimo.mjs';
 delete process.env.MUTANTES_DO_DIFF;
 delete process.env.LOTES_DO_DIFF;
 
-/* Baseline congelado das duas linhas que existiam antes do manifesto, legível em
- * tests/fixtures/eval-suites-baseline.json e preso ao MESMO sha256 de sempre (a lista não
- * mudou, só deixou de ser opaca). A regra é catraca: a baseline tem de ser subsequência
- * ORDENADA da suite atual e nenhum passo roda duas vezes. Perder, reordenar ou duplicar um
- * passo migrado reprova; passo novo entra em qualquer posição sem editar este arquivo.
- * Antes, cada passo novo exigia somar o nome num registro NOVOS e a contagem total batia
- * por igualdade: 19 dos 27 commits deste arquivo entre 18/10 e 17/11 eram essa soma, e 5 PRs
- * reprovaram só por esquecê-la (runs 42580952308, 42623503905, 42635380158, 42735202297,
- * 42749663123 — "339 !== 338"). */
+/* Os passos de cada portão e a ordem deles em 29/12/2026, presos por sha256. É catraca: perder, reordenar ou
+ * duplicar um deles reprova; passo novo entra em qualquer posição sem editar este arquivo. */
 const BASELINE_SHA256 = {
-  fast: '05c5d2027a8229f379a4556ee991daf1bc0e9f45b04ee3515d4e458259d6bfdf',
-  deploy: '97c0ba3d2ba2a738f14a87865e0c96af7eeabd500136463e566adf6b6b6ee316',
+  fast: '3138ec3a1e3e93074cbf7a13fad84e9ed4d56446d9b3c72c36fa11ee19ff4bb0',
+  deploy: '49f6e05add80ce4e44e44ab4b08524a013540ce5c0f2b43d472bd7252c5bb2b1',
 };
 const FIXTURE_BASELINE = 'tests/fixtures/eval-suites-baseline.json';
 const BASELINE = JSON.parse(readFileSync(new URL(`../${FIXTURE_BASELINE}`, import.meta.url), 'utf8'));
@@ -70,15 +63,17 @@ for (const nome of Object.keys(BASELINE_SHA256)) {
     comNovo.splice(Math.floor(atual.length / 2), 0, 'eval:passo-novo-sem-registro');
     assert.deepEqual(violacoesDaBaseline(nome, base, comNovo), []);
 
-    const semPasso = atual.filter((passo) => passo !== base[17]);
-    assert.match(violacoesDaBaseline(nome, base, semPasso).join('\n'), new RegExp(`${base[17]} sumiu`));
+    for (const passo of base) {
+      const [sumiu, ...resto] = violacoesDaBaseline(nome, base, atual.filter((p) => p !== passo));
+      assert.ok(sumiu?.startsWith(`${passo} sumiu de check:${nome}`) && !resto.length, `perder ${passo} não reprova`);
+      const [repetido] = violacoesDaBaseline(nome, base, [...atual, passo]);
+      assert.ok(repetido?.startsWith(`${passo} aparece 2×`), `repetir ${passo} não reprova`);
+    }
 
     const reordenado = [...atual];
     const [a, b] = [reordenado.indexOf(base[3]), reordenado.indexOf(base[19])];
     [reordenado[a], reordenado[b]] = [reordenado[b], reordenado[a]];
     assert.match(violacoesDaBaseline(nome, base, reordenado).join('\n'), /saiu da ordem migrada/);
-
-    assert.match(violacoesDaBaseline(nome, base, [...atual, base[5]]).join('\n'), new RegExp(`${base[5]} aparece 2×`));
   });
 }
 
