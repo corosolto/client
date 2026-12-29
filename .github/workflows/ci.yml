@@ -1386,12 +1386,13 @@ jobs:
     timeout-minutes: 5
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     steps:
-      # Leve: o dco lê mensagem de commit (`git log`/`git show -s`), nunca blob (CL1).
+      # Leve: história sem blob e só as réguas de CI no disco (CL1 e CL4).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 10
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout: scripts/ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'

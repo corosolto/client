@@ -63,6 +63,10 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout: |
+            /tools/eval/ratchet-check.mjs
+            /tools/eval/KNOWN-RED.json
+          sparse-checkout-cone-mode: false
       # No lote não há corpo de PR no evento: a justificativa vem dos PRs que o lote mescla.
       - name: KNOWN-RED só cresce com justificativa
         env:
