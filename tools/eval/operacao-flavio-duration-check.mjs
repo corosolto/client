@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { Game } from './harness.mjs';
-import { avancarPartida } from '../../public/js/loop-partida.js';
+import { Game, PCHAR, initTextures, montaHud, renderer, sfx, seedRandom } from './harness.mjs';
 import { OperacaoFlavio } from '../../public/js/mode_operacao_flavio.js';
+import { copiaDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const mutant = process.argv.find(arg => arg.startsWith('--mutante='))?.split('=')[1] || null;
 const mutations = {
@@ -11,11 +11,10 @@ const mutations = {
   'normal-cortado': ['this.stateUntil = this.time + (objectiveResult?.duration || 4);', 'this.stateUntil = this.time + 4;'],
 };
 const TIMEOUT_ESCOLTA = ["game._endRound(game.objective.state?.winner || 'E')", "game._endRound('E')"];
-let passoMutante = null;
+let GameDoTimeout = Game;
 if (mutant === 'timeout-fixo') {
-  const source = avancarPartida.toString();
-  assert.equal(source.split(TIMEOUT_ESCOLTA[0]).length - 1, 1, 'mutação tem alvo real único');
-  passoMutante = runInNewContext('(' + source.replace(...TIMEOUT_ESCOLTA) + ')');
+  const importar = copiaDoJogo([TIMEOUT_ESCOLTA], ['loop-partida.js']);
+  ({ Game: GameDoTimeout } = await importar('partida-na-tela.js'));
   console.log('Mutação aplicada: ' + mutant);
 } else if (mutant) {
   assert.ok(Object.hasOwn(mutations, mutant), 'mutante conhecido');
@@ -63,21 +62,29 @@ for (const final of [false, true]) for (const winner of ['E', 'B']) {
 {
   cases++;
   const clause = 'timeout usa o veredito do objetivo';
+  let jogo;
   try {
-    let vencedor = null;
-    const jogo = { state: 'live', time: 0, timeLeft: .01, world: { mode: 'escort' }, dedicated: true, bots: [],
-      objective: { update() {}, updatePresentation() {}, state: { winner: 'B' } },
-      _endRound(time) { vencedor = time; }, espectando: () => false,
-      _updatePickups() {}, _updateFx() {}, _updateDoors() {}, _updateGrenades() {},
-    };
-    if (passoMutante) passoMutante(jogo, .02, .05);
-    else Game.prototype.update.call(jogo, .02, false, .05);
+    seedRandom(4103);
+    jogo = new GameDoTimeout({
+      renderer, textures: initTextures(renderer), sfx, montaHud,
+      settings: { bots: 2, quality: 'low', difficulty: 'normal', sens: 1 },
+      playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B', nickname: 'DURATION',
+      mapId: 'operacao_flavio', testMode: true, dedicated: true, onQuit() {}, onMatchEnd() {},
+    });
+    jogo._startRound();
+    jogo.state = 'live';
+    jogo.timeLeft = .01;
+    jogo.objective.update = () => { jogo.objective.state.winner = 'B'; };
+    jogo.update(.02, false, .05);
     assert.equal(jogo.timeLeft, -.01, 'relógio da escolta esgota pelo passo de simulação');
-    assert.equal(vencedor, 'B', 'veredito do objetivo vence no timeout');
+    assert.equal(jogo.state, 'roundEnd');
+    assert.equal(jogo.roundsWon.B, 1, 'veredito do objetivo vence no timeout');
     console.log('✓ ' + clause);
   } catch (error) {
     failures.push({ clause, type: error.name, message: error.message });
     console.error('✗ ' + clause + ': ' + error.name + ': ' + error.message.split('\n')[0]);
+  } finally {
+    jogo?.dispose();
   }
 }
 console.log(JSON.stringify({ mutant, cases, failed: failures }));

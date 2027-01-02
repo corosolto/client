@@ -14,10 +14,12 @@
    Esta régua cobra a fronteira: o que é DESENHO fica depois do gate; o que é ESTADO fica antes.
 
    Uso: node tools/eval/passo-sim-check.mjs
+        node tools/eval/passo-sim-check.mjs --base=<ref-anterior-à-extração>
         node tools/eval/passo-sim-check.mjs --mutar=antes-do-portao   # devolve o estado anterior
         node tools/eval/passo-sim-check.mjs --mutar=sem-render-teto
         node tools/eval/passo-sim-check.mjs --mutar=sem-relogio-objetivo
 */
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game, initTextures, montaHud, renderer, sfx, PCHAR, seedRandom } from './harness.mjs';
 import { avancarQuadro } from '../../public/js/loop-partida.js';
@@ -43,7 +45,7 @@ const casos = [
   [0.2, [0.05, 0.05, 0.05, 0.05]],
   [0.201, [0.05, 0.05, 0.05, 0.05]],
   [0.3, [0.05, 0.05, 0.05, 0.05]],
-  [0.8, [0.05, 0.05, 0.05, 0.05]],
+  [0.8, [0.05, 0.05, 0.05, 0.05]], [1, [0.05, 0.05, 0.05, 0.05]],
 ];
 console.log('\n· laço de produção: desenho no último passo, inclusive ao esgotar o teto');
 let passosNoTeto = 0;
@@ -60,18 +62,21 @@ for (const [dt, esperado] of casos) {
 }
 
 const TEX = initTextures();
-seedRandom(4242);
-
-const game = new Game({
-  renderer, textures: TEX, sfx, montaHud,
-  settings: { bots: 5, quality: 'low', difficulty: 'normal', sens: 1 },
-  playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
-  nickname: 'REGUA', mapId: 'praca_poderes', ctf: false, testMode: true,
-  onQuit() {}, onMatchEnd() {},
-});
-game._ensureDolly = () => {};
-game.start ? game.start() : game._startRound();
-game.scene.updateMatrixWorld(true); game.world.root.updateMatrixWorld(true);
+function novaPartida(Classe) {
+  seedRandom(4242);
+  const partida = new Classe({
+    renderer, textures: TEX, sfx, montaHud,
+    settings: { bots: 5, quality: 'low', difficulty: 'normal', sens: 1 },
+    playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
+    nickname: 'REGUA', mapId: 'praca_poderes', ctf: false, testMode: true,
+    onQuit() {}, onMatchEnd() {},
+  });
+  partida._ensureDolly = () => {};
+  partida.start ? partida.start() : partida._startRound();
+  partida.scene.updateMatrixWorld(true); partida.world.root.updateMatrixWorld(true);
+  return partida;
+}
+const game = novaPartida(Game);
 
 /* CONTADORES. Envolve os dois métodos e o contexto 2d do radar; o stub de canvas do harness já
    é um Proxy de no-ops, então contar chamada nele é de graça e não muda o que o jogo faz. */
@@ -143,8 +148,9 @@ cobra(total.radar >= 1 && total.desenho > 0,
 zera();
 const tempo0 = game.time, frames0 = game._rafFrames || 0;
 const main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+const ramoDoNavegador = (fonte) => fonte.match(/^  if \(game && !game\.preparando && !csOpen[^\n]*[\s\S]*?(?= else if \(!game\))/m)?.[0];
 let adaptador = main.match(/^function atualizarPartida\([^\n]*\) \{[\s\S]*?^\}/m)?.[0];
-const ramo = main.match(/^  if \(game && !game\.preparando && !csOpen[^\n]*[\s\S]*?(?= else if \(!game\))/m)?.[0];
+const ramo = ramoDoNavegador(main);
 if (!adaptador || !ramo) throw new Error('Ramo de partida do navegador não encontrado');
 if (MUTAR === 'sem-relogio-objetivo') {
   const alterado = adaptador.replace('game.update(dt, render, dtObjetivo);', 'game.update(dt, render, dt);');
@@ -174,6 +180,50 @@ cobra(deltasObjetivo.length === esperadoObjetivo.length
 game.setPaused(true);
 avancarNoNavegador(0.8);
 cobra(deltasObjetivo.length === 4, 'PASSO11 · quadro em pausa não avança o objetivo');
+
+const base = process.argv.find((arg) => arg.startsWith('--base='))?.slice(7);
+if (base) {
+  const { execFileSync } = await import('node:child_process');
+  const { copiaDoJogo } = await import('./lib/codigo-do-jogo.mjs');
+  const { criarHorda, passoHorda } = await import('../../public/js/mode_javaporcos.js');
+  const original = (file) => execFileSync('git', ['show', `${base}:public/js/${file}`], { encoding: 'utf8' });
+  const mainOriginal = original('main.js');
+  const ramoOriginal = ramoDoNavegador(mainOriginal);
+  const tetoOriginal = mainOriginal.match(/^const PASSO_TETO = \d+;/m)?.[0];
+  assert.ok(ramoOriginal && tetoOriginal, 'ramo anterior à extração');
+  const quadroOriginal = new Function('game', 'dtReal', 'avancarQuadro', 'csOpen', 'hdPartida', tetoOriginal + '\n' + ramoOriginal);
+  const gameAtual = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+  const importarOriginal = copiaDoJogo([[gameAtual, original('game.js')]], ['loop-partida.js']);
+  const { Game: GameOriginal } = await importarOriginal('partida-na-tela.js');
+  const medir = (Classe, avancar) => {
+    const partida = novaPartida(Classe);
+    try {
+      partida.state = 'live';
+      const state = criarHorda();
+      const passos = [];
+      partida.objective = {
+        state,
+        update(dt, dtObjetivo) {
+          passos.push({ dt, dtObjetivo });
+          passoHorda(state, dt, dtObjetivo);
+        },
+        updateBot: () => true,
+        updatePresentation() {},
+      };
+      return casos.map(([dtReal]) => {
+        const tempo = partida.time, relogio = state.clock, frames = partida._rafFrames || 0;
+        avancar(partida, dtReal, quadro, false, { segura: false });
+        return { dtReal, fisica: partida.time - tempo, objetivo: state.clock - relogio,
+          renders: (partida._rafFrames || 0) - frames, passos: passos.splice(0) };
+      });
+    } finally { partida.dispose(); }
+  };
+  const antes = medir(GameOriginal, quadroOriginal), depois = medir(Game, quadroDoNavegador);
+  assert.deepEqual(depois, antes, 'A/B preserva os deltas de física e objetivo e o número de renders');
+  for (const { dtReal, fisica, objetivo, renders, passos } of depois) {
+    console.log(`A/B ${dtReal}s · física ${fisica.toFixed(7)}s · objetivo ${objetivo.toFixed(7)}s · ${renders} render · deltas [${passos.map(({ dtObjetivo }) => Number(dtObjetivo.toFixed(7))).join(', ')}]s`);
+  }
+}
 
 console.log(`\n${falhas ? 'REPROVADO' : 'APROVADO'} — ${ok} ok, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);
