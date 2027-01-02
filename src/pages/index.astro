@@ -861,6 +861,9 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 
     <Fragment set:html={tela('jogar', TROCAS_JOGAR)} />
 
+    <!-- O idioma é montado aqui, antes de qualquer componente cujo módulo leia tr() ao carregar (Community):
+         os módulos rodam na ordem do documento. Régua: IP-ORDEM em tools/eval/i18n-pagina-check.mjs. -->
+    <script type="module" src={`/js/site-links.js?v=${V}-${JS_REV}`} is:inline></script>
     <TretaStore visible={initialHubTab === 'loja'} initialView={initialStoreView} />
     <section id="hub-community" class="hub-pane hub-info" role="tabpanel" aria-label="Comunidade" hidden={initialHubTab !== 'comunidade'}><Community tab={initialSocial} profileId={initialProfile} /><slot name="perfil" /></section>
 
@@ -1147,7 +1150,6 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 </script>
 <script type="module" src={`/js/pwa-install.js?v=${PWA_REV}`} data-pwa-rev={PWA_REV} is:inline></script>
 <script type="module" src={`/js/ops.js?v=${V}-${JS_REV}`} is:inline></script>
-<script type="module" src={`/js/site-links.js?v=${V}-${JS_REV}`} is:inline></script>
 <!-- A página escolhe quem hospeda o jogo, antes do main.js; sem esta linha ele roda com o host vazio (ADR 0010). -->
 <script type="module" src={`/js/host-site.js?v=${V}-${JS_REV}`} is:inline></script>
 <script type="module" src={`/js/main.js?v=${V}-${JS_REV}`} is:inline onload="window.__CS_MAIN_LOADED=1" onerror="window.__CS_MAIN_FAILED=1;window.__CS_BOOT_SRC=this.src"></script>
