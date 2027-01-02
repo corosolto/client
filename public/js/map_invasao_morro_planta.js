@@ -295,7 +295,7 @@ export const OBJETOS = [
   ['muro', 'lajes-ligadas', 11.4, -16.6, 90, 11.8], ['tanque', 'lajes-ligadas', 16.2, -13.6, 0, 11.8], ['tijolos', 'lajes-ligadas', 20.4, -15.6, 0, 11.8], ['muro', 'lajes-ligadas', 20, -7.4, 0, 11.8],
   ['tambor', 'lajes-ligadas', 16.4, -5.4, 90, 11.8], ['tanque', 'lajes-ligadas', 22.8, 10.6, 0, 11.8], ['muro', 'lajes-ligadas', 18.6, 13.2, 0, 11.8], ['caixote', 'lajes-ligadas', 16.2, 10.4, 0, 11.8],
   ['churrasco', 'laje-da-vista', -18.6, 28.4, 0], ['piscina', 'laje-da-vista', -13.4, 31.8, 0], ['tanque', 'laje-da-vista', -18.6, 33.8, 0], ['mesa', 'laje-da-vista', -14.8, 20.4, 0],
-  ['muro', 'laje-da-vista', -17.6, 24.6, 90], ['muro', 'laje-da-vista', -4.4, 21.4, 0], ['sofa', 'laje-da-vista', -11.6, 22.8, 90], ['caixote', 'laje-da-vista', -21.6, 20, 0], ['som', 'laje-da-vista', -9.4, 34, 180],
+  ['muro', 'laje-da-vista', -17.6, 24.6, 90], ['muro', 'laje-da-vista', -4.4, 21.4, 0], ['sofa', 'laje-da-vista', -11.6, 22.8, 270], ['caixote', 'laje-da-vista', -21.6, 20, 0], ['som', 'laje-da-vista', -9.4, 34, 180],
   ['muro', 'laje-da-vista', 7.4, 22, 90], ['jersey', 'laje-da-vista', 1.4, 22.6, 10], ['tanque', 'laje-da-vista', -4.4, 33.4, 0], ['tijolos', 'laje-da-vista', -4.8, 27.6, 90],
   ['caixote', 'laje-da-vista', 7.4, 33.4, 12],
   ['tanque', 'patio-da-caixa', 24.8, 26, 0], ['tanque', 'patio-da-caixa', 24.8, 28, 0], ['tijolos', 'patio-da-caixa', 16.4, 26.2, 0], ['muro', 'patio-da-caixa', 18.6, 23.2, 0],
