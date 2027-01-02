@@ -25,6 +25,7 @@ const sidebars = {
     'stack',
     'instrumentacao-ai',
     'quality-gates',
+    'reguas',
     'botbrain',
     'arquitetura',
     'render-pipeline',

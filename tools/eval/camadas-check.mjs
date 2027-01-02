@@ -22,6 +22,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
+import { gerarRegistro, verificarRegistro } from './script-registry.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const JS = path.join(RAIZ, 'public/js');
@@ -99,8 +100,15 @@ if (process.argv.includes('--anota')) {
   writeFileSync(TABELA, `${JSON.stringify(tabela, null, 2)}\n`);
 }
 const { falhas, furos } = mede(fontes, tabela);
+const registro = gerarRegistro();
+falhas.push(...verificarRegistro({ esperado: registro }));
 
 if (process.argv.includes('--mutantes')) {
+  for (const mutante of ['script-sem-classe', 'classe-invalida', 'registro-orfao', 'doc-velha']) {
+    const novas = verificarRegistro({ mutante, esperado: registro }).filter((f) => !falhas.includes(f));
+    if (novas.some((f) => f.startsWith('CM4'))) console.log(`  mutante "${mutante}": CM4 acendeu`);
+    else falhas.push(`mutante "${mutante}" não acendeu CM4: régua cega`);
+  }
   const com = (nome, muda) => new Map(fontes).set(nome, muda(fontes.get(nome) ?? ''));
   const MUTANTES = {
     'módulo sem camada': ['CM1', com('novo_de_prova.js', () => 'export const a = 1;\n')],
