@@ -1,0 +1,30 @@
+{
+  "regra": "IP-ORDEM (tools/eval/i18n-pagina-check.mjs): entrada de página cujo grafo tem i18n.js só depois de quem chama montarIdioma",
+  "base_sem_conserto": {
+    "staging": "143c7a0e1a3353d9fd84ba8f108887af6db488f2",
+    "origem": "staging do dia (com o PR #1959 mergeado) sem a mudança deste PR; src/pages/index.astro é idêntico ao do head do #1959 (70f16609f7), onde as capturas foram tiradas",
+    "regua": "vermelha nesta staging (IP-ORDEM, Community.astro antes de site-links.js), verde no PR"
+  },
+  "cenario": "eval:serve (Astro dev, HTTP/1.1) em 127.0.0.1:8123, Chromium headless 158.0.8127.88, /comunidade/amigos?ui=v3&lang=en, /js/site-links.js retido 8 s por page.route, /api/* respondido na hora por page.route (em produção o HTTP/2 multiplexado deixa a API responder antes do script lento; no dev server HTTP/1.1 o pedido retido adia os fetches e mascararia o defeito)",
+  "leitura": "no instante em que #community .social-search input aparece: LANG de /js/i18n.js, texto do rótulo da busca e texto do botão CONVIDAR AMIGOS/INVITE FRIENDS",
+  "antes": {
+    "desenhouMs": 458,
+    "siteLinksSaiuMs": null,
+    "LANG": "pt",
+    "rotulo": "Buscar por nickname ou e-mail",
+    "convidar": "CONVIDAR AMIGOS"
+  },
+  "depois": {
+    "desenhouMs": 8397,
+    "siteLinksSaiuMs": 8030,
+    "LANG": "en",
+    "rotulo": "Search by nickname or email",
+    "convidar": "INVITE FRIENDS"
+  },
+  "capturas": {
+    "antes": "antes-staging-pt.png",
+    "depois": "depois-en.png"
+  },
+  "observado_nas_capturas": "antes: painel inteiro em PT (CONVIDAR AMIGOS, Buscar por nickname ou e-mail) para quem abre com ?lang=en; depois: INVITE FRIENDS e Search by nickname or email em EN; os demais textos do painel (ATUALIZAR TURMA, JOGANDO AGORA, conta) seguem PT nos dois casos: não têm entrada no DICT e estão fora deste PR",
+  "nao_provado": "o vazamento em produção (Cloudflare, HTTP/2) com um site-links.js de fato lento: reproduzido só no dev server com a API respondida na hora"
+}
