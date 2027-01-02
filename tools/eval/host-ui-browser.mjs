@@ -6,12 +6,12 @@ import { chromium } from 'playwright';
 import { jogoEstatico } from './lib/jogo-estatico.mjs';
 import { provaMutantes } from './lib/prova-mutantes.mjs';
 
-provaMutantes(import.meta.url, { 'login-css': /^✗ HU4 .*somente o jogo/ });
+provaMutantes(import.meta.url, { 'login-css': /^✗ HU4 .*somente o jogo/, 'sem-ajustes': /^✗ HU6 / });
 
 const arg = (k) => process.argv.find((s) => s.startsWith(`--${k}=`))?.slice(k.length + 3);
 const pasta = arg('foto');
 const mutante = arg('mutante');
-if (mutante && mutante !== 'login-css') throw new Error(`mutante desconhecido: ${mutante}`);
+if (mutante && !['login-css', 'sem-ajustes'].includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 if (pasta) mkdirSync(pasta, { recursive: true });
 const navegador = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: [process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 const erros = [], falhas = [], capturas = [], pedidos = [], arquivosAusentes = {};
@@ -42,12 +42,17 @@ async function entrar(p) {
 }
 try {
   for (const prefixo of mutante ? ['/'] : ['/', '/portal/pacote/']) {
-    const servidor = await jogoEstatico({ prefixo });
+    const servidor = await jogoEstatico({ prefixo, noLocal: true });
     const c = await contexto(), p = await c.newPage();
+    await c.route('**/*', (rota) => {
+      const url = new URL(rota.request().url());
+      return /^https?:/.test(url.protocol) && url.origin !== new URL(servidor.base).origin ? rota.abort() : rota.continue();
+    });
     const caminho = new URL(`${servidor.base}jogo/`).pathname;
     if (mutante) await p.route('**/js/tp/lobby.js', async (rota) => {
-      const r = await rota.fetch(), antes = await r.text(), depois = antes.replace(" e.classList.add('hidden');", '');
-      assert.notEqual(antes, depois, 'mutante login-css não encaixa');
+      const r = await rota.fetch(), antes = await r.text(), depois = mutante === 'login-css' ? antes.replace(" e.classList.add('hidden');", '')
+        : antes.replace("{ id: 'ajustes', rotulo: 'AJUSTES', compacto: host.oferece('telas'), ir: () => $('hub-settings')?.click() },", '');
+      assert.notEqual(antes, depois, `mutante ${mutante} não encaixa`);
       await rota.fulfill({ response: r, body: depois });
     });
     p.on('pageerror', (e) => erros.push(e.message));
@@ -60,6 +65,21 @@ try {
         for (const s of ['#hub-account-login', '#tp-lobby-amigos', '#tp-lobby-quests', '#tp-lobby-skins', '#tp-lobby-online-amigos']) assert.equal(await p.locator(s).isVisible(), false, s);
         await foto(p, `${prefixo === '/' ? 'raiz' : 'subpasta'}-lobby`);
       });
+      if (mutante === 'login-css') continue;
+      await cobra(`HU6 ${prefixo} ajustes no celular deitado`, async () => {
+        await p.setViewportSize({ width: 844, height: 390 });
+        await p.locator('#tp-lobby-mais').click();
+        const ajustes = p.locator('[data-tp-mais="ajustes"]');
+        assert.equal(await ajustes.isVisible(), true);
+        await ajustes.click();
+        await p.locator('#settings-panel').waitFor({ state: 'visible', timeout: 30_000 });
+        await p.reload({ waitUntil: 'domcontentloaded' });
+        await pronto(p);
+        await p.locator('#settings-panel').waitFor({ state: 'visible', timeout: 30_000 });
+        assert.equal(new URL(p.url()).pathname, caminho);
+        await foto(p, `${prefixo === '/' ? 'raiz' : 'subpasta'}-ajustes-deitado`);
+      });
+      await p.setViewportSize({ width: 1200, height: 800 });
       if (mutante) continue;
       for (const secao of ['loja', 'ranking', 'comunidade', 'sobre', 'feedback', 'apoie']) await cobra(`HU4 ${prefixo} acesso indisponível ${secao}`, async () => {
         await p.goto(`${servidor.base}jogo/?secao=${secao}`);
@@ -106,6 +126,7 @@ try {
         await p.goto(`${servidor.base}jogo/?tela=vitoria&char=professor`);
         await pronto(p);
         await p.locator('.tp-res').waitFor({ state: 'visible', timeout: 60_000 });
+        if (acao !== 'jogar') await p.evaluate(() => { const url = new URL(location.href); url.searchParams.set('sala', 'BR-7K3M'); history.replaceState(null, '', url); });
         await foto(p, `${prefixo === '/' ? 'raiz' : 'subpasta'}-resultado`);
         await p.locator(`.tp-res__${acao}`).click();
         if (acao === 'jogar') await p.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 120_000 });
@@ -113,6 +134,7 @@ try {
           await pronto(p);
           await p.locator(acao === 'outro' ? '#hub-map-modal' : '#main-menu').waitFor({ state: 'visible', timeout: 60_000 });
           assert.equal(new URL(p.url()).searchParams.has('tela'), false);
+          assert.equal(new URL(p.url()).searchParams.has('sala'), false);
         }
         assert.equal(new URL(p.url()).pathname, caminho);
         if (acao === 'jogar') {

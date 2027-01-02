@@ -116,7 +116,6 @@ function mostrarAviso(texto) {
 }
 
 function montarMais(header) {
-  if (!host.oferece('ranking') && !host.oferece('social') && !host.oferece('telas') && !$('hub-music-toggle') && !$('pwa-install')) return;
   const wrap = no('div', 'tp-lobby-mais');
   const botao = no('button', 'tp-lobby-hdr tp-lobby-mais__botao');
   botao.type = 'button'; botao.id = 'tp-lobby-mais';
@@ -130,7 +129,7 @@ function montarMais(header) {
     { id: 'ranking', oferta: 'ranking', rotulo: 'RANKING', compacto: true, ir: () => abaDoHub('ranking') },
     { id: 'cla', oferta: 'social', rotulo: 'CLÃ', compacto: true, href: '/clans' },
     { id: 'amigos', oferta: 'social', rotulo: 'AMIGOS', compacto: true, href: '/comunidade/amigos' },
-    { id: 'ajustes', rotulo: 'AJUSTES', compacto: true, ir: () => $('hub-settings')?.click() },
+    { id: 'ajustes', rotulo: 'AJUSTES', compacto: host.oferece('telas'), ir: () => $('hub-settings')?.click() },
     { id: 'instalar', rotulo: 'INSTALAR O APP', compacto: true, ir: instalarApp },
     { id: 'sobre', oferta: 'telas', rotulo: 'SOBRE O JOGO', ir: () => abaDoHub('sobre') },
     { id: 'feedback', oferta: 'telas', rotulo: 'FEEDBACK', ir: () => abaDoHub('feedback') },

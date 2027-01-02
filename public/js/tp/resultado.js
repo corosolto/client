@@ -246,7 +246,9 @@ export function ligar() {
 
   jogar.addEventListener('click', () => $('btn-again')?.click());
   const voltarAoJogo = (janela) => {
-    location.assign(urlDoEstado({ secao: 'jogar', ...(janela ? { janela } : {}) }, urlDeSaidaDoCenario(location.href)));
+    const saida = new URL(urlDeSaidaDoCenario(location.href));
+    saida.searchParams.delete('sala');
+    location.assign(urlDoEstado({ secao: 'jogar', ...(janela ? { janela } : {}) }, saida));
   };
   q('.tp-res__lobby').addEventListener('click', () => {
     if (paginaDoJogo(location.pathname)) { voltarAoJogo(); return; }

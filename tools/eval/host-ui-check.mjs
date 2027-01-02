@@ -34,7 +34,8 @@ Object.assign(mutantes, {
   'resultado-lobby': [RESULTADO, "if (paginaDoJogo(location.pathname)) { voltarAoJogo(); return; }", '', 'HU3'],
   'resultado-mapa': [RESULTADO, "if (paginaDoJogo(location.pathname)) { voltarAoJogo('mapas'); return; }", '', 'HU3'],
   'resultado-revanche': [RESULTADO, "jogar.addEventListener('click', () => $('btn-again')?.click());", '', 'HU3'],
-  'mais-vazio': [LOBBY, "if (!host.oferece('ranking') && !host.oferece('social') && !host.oferece('telas') && !$('hub-music-toggle') && !$('pwa-install')) return;", '', 'HU1'],
+  'sem-ajustes-no-mais': [LOBBY, "{ id: 'ajustes', rotulo: 'AJUSTES', compacto: host.oferece('telas'), ir: () => $('hub-settings')?.click() },", '', 'HU1'],
+  'resultado-reentra-sala': [RESULTADO, "    saida.searchParams.delete('sala');\n", '', 'HU3'],
   'secao-sem-host': [ABRE, "if (oferta && !host.oferece(oferta)) {", 'if (false) {', 'HU2'],
   'guardas-tardias': [LOBBY, '  ocultarAcessosSemHost();', '', 'HU1'],
 });
@@ -94,7 +95,7 @@ function lobby(ofertas, guest = false, home = 'hub') {
 const awaitLobby = await HOST_VAZIO.telas.doLobby();
 const presente = (d, s) => [...d.querySelectorAll(s)].some((e) => !e.closest('[hidden]'));
 const secoes = Object.keys(superficies);
-cobra('HU1 sem botão para menu vazio', () => assert.equal(presente(lobby([]), '#tp-lobby-mais'), false));
+cobra('HU1 ajustes continuam no menu sem host', () => assert(presente(lobby([]), '#tp-lobby-mais') && presente(lobby([]), '[data-tp-mais="ajustes"]')));
 cobra('HU1 pausa sem social no menu legado', () => assert.equal(presente(lobby([], false, 'legacy'), '#btn-pause-community'), false));
 const site = await hostEmNode();
 for (const s of secoes) cobra(`HU1 site oferece ${s}`, () => assert.equal(site.host.oferece(s), true));
@@ -152,9 +153,9 @@ for (const caminho of ['/', '/jogo/', '/portal/pacote/jogo/index.html']) {
     const fim = document.getElementById('match-end'), observadores = [], cliques = [];
     for (const id of ['btn-again', 'btn-menu', 'hub-map-change']) document.getElementById(id).addEventListener('click', () => cliques.push(id));
     let destino;
-    const location = { href: `https://jogo.test${caminho}?cenario=piscina-vestiario-canto&auto=E,&tela=vitoria&map=piscina_treta`, pathname: caminho, assign: (u) => { destino = u; } };
+    const location = { href: `https://jogo.test${caminho}?cenario=piscina-vestiario-canto&auto=E,&tela=vitoria&sala=BR-7K3M&map=piscina_treta`, pathname: caminho, assign: (u) => { destino = u; } };
     const ctx = vm.createContext({
-      document, location, window: { __game: { state: 'matchEnd', player: { kills: 1, deaths: 0 }, playerTeam: 'E', roundsWon: { E: 1, B: 0 } } },
+      document, location, URL, window: { __game: { state: 'matchEnd', player: { kills: 1, deaths: 0 }, playerTeam: 'E', roundsWon: { E: 1, B: 0 } } },
       host: HOST_VAZIO, tr: (s) => s, timesComTerritorio: () => null,
       ...R, ...C, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, addEventListener() {},
       getComputedStyle: () => ({ getPropertyValue: () => '0' }), setTimeout: (fn) => fn(),
@@ -170,7 +171,7 @@ for (const caminho of ['/', '/jogo/', '/portal/pacote/jogo/index.html']) {
     assert(destino, 'o resultado não navegou');
     assert.equal(destino.pathname, caminho);
     assert.equal(destino.searchParams.get('map'), 'piscina_treta');
-    for (const k of ['cenario', 'auto', 'tela']) assert.equal(destino.searchParams.has(k), false);
+    for (const k of ['cenario', 'auto', 'tela', 'sala']) assert.equal(destino.searchParams.has(k), false);
     assert.deepEqual(R.estadoDaUrl(destino), { secao: 'jogar', ...(acao === 'outro' ? { janela: 'mapas' } : {}) });
   });
 }
