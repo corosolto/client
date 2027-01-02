@@ -140,6 +140,8 @@ function sendTrainingFrames(blob) {
 // O servidor conta por (kind, key) na picks_daily (013); keepalive nunca atrasa o jogo.
 function _pick(kind, key) {
   if (!analyticsAllowed()) return;
+  if (jogo.testMode) return;
+  if (_automacao()) return;
   try {
     sendJsonKeepalive('/api/pick', {
       kind, key, eventId: clientUuid(), anonId: getAnonId(), sessionId: getSessionId(),
@@ -150,6 +152,8 @@ function _pick(kind, key) {
 }
 function _picks(lote) {
   if (!analyticsAllowed()) return;
+  if (jogo.testMode) return;
+  if (_automacao()) return;
   try {
     sendJsonKeepalive('/api/pick', {
       anonId: getAnonId(), sessionId: getSessionId(),
@@ -249,6 +253,7 @@ let _acqSent = false;
 async function _sendAcquisition() {
   if (!analyticsAllowed()) return;
   if (jogo.testMode || _acqSent) return;
+  if (_automacao()) return;
   try { if (localStorage.getItem('cs_acq')) { _acqSent = true; return; } } catch {}
   const payload = { anonId: getAnonId(), ..._landingOrigem };
   try {
