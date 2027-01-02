@@ -123,7 +123,7 @@ data. That is why every `skip` carries the reason.
 
 Read again what happened, because it is counterintuitive: the agent **did not cheat**. It
 didn't loosen any ceiling. It genuinely raised the score. And the result was worse, because
-`VM_OFF[1]` is the term that **dominates the weapon's position on screen** — `public/js/game.js:555`
+`VM_OFF[1]` is the term that **dominates the weapon's position on screen** — `public/js/arma-na-mao.js`
 declares `VM_OFF = [0.03, -0.1000, 0]`, and `tools/eval/invariants.mjs:1163` measures the
 sensitivity: *"removing recuoZ moves the grip 3,5 cm; removing VM_OFF moves it 23 cm"*.
 
@@ -261,7 +261,7 @@ const vmOffY = (aspect) => VM_OFF[1] * ((16 / 9) / (aspect || 16 / 9));
 
 It is the per-aspect vertical framing fix — the reason the weapon sits in the same
 place in 16:9 and in 3:2 (the owner plays in 3:2). It is **called** in the Y argument of
-`this.vm.root.position.set(...)`, at `public/js/game.js:4873`.
+`this.vm.root.position.set(...)`, in `_armaNoQuadro`, `public/js/arma-na-mao.js`.
 
 The hole, measured in 08/2026:
 
@@ -284,7 +284,7 @@ The repair was surgical and worth copying. AUD1 today separates the three argume
 `position.set(...)` with a **parenthesis scanner** — not `split(',')`, which would cut
 inside the function call — and requires **by name** that the Y argument calls `vmOffY(`.
 And it closes the other path along with it (`tools/eval/invariants.mjs:1148-1151`): the formula of
-`vmOffY` is **read from `game.js` and evaluated** at 16/9, and it has to yield exactly `VM_OFF[1]`.
+`vmOffY` is **read from `arma-na-mao.js` and evaluated** at 16/9, and it has to yield exactly `VM_OFF[1]`.
 
 > The two checks together cover the two ways for the fix to vanish: **deleting the CALL**
 > (mutation measured in 08/2026) or **tampering with the FORMULA**.
