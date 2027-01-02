@@ -39,6 +39,7 @@
      sem-coronha       o hash esperado do corpo deixa de casar → stockFit off → CS1 e CS5 acendem
      poucas-passadas   32 → 8 passadas no apoio → CS2 acende; no jogo nada muda (CS7)
      budget-vaza       o orçamento passa a valer para todo stockFit (Tiradentes incluso) → CS4 acende
+     coronha-dobrada   o deslocamento da coronha em dobro → CS2 (reserva) e CS6 (jogo, caminhada 9,5 → ~46 mm) acendem
    `node --test tools/eval/corisco-stock-fit.test.mjs`. Corpo do Studio pede STUDIO_PACK_ROOT. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -56,6 +57,7 @@ const MUTANTES = {
   'sem-coronha': (s) => trocar(s, "bodyOrigin.sha256 === 'f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e'", "bodyOrigin.sha256 === ''"),
   'poucas-passadas': (s) => trocar(s, 'ctrl.tpMount.stockIk = 32;', 'ctrl.tpMount.stockIk = 8;'),
   'budget-vaza': (s) => trocar(s, 'if (coriscoM4 && ctrl.tpMount.stockFit) ctrl.tpMount.stockIk = 32;', 'if (ctrl.tpMount.stockFit) ctrl.tpMount.stockIk = 32;'),
+  'coronha-dobrada': (s) => trocar(s, '_stockGoal.set(-0.084, 0.062, 0.025)', '_stockGoal.set(-0.168, 0.124, 0.050)'),
 };
 function trocar(texto, de, para) {
   if (texto.split(de).length !== 2) throw new Error(`troca ausente ou ambígua: ${de}`);
@@ -227,6 +229,8 @@ test('Corisco/M4 nos dois caminhos: reserva (coronha fora, apoio de volta, orça
   const vaza = await medir('budget-vaza');
   assert.deepEqual(vaza.corisco.walk, real.corisco.walk, 'budget-vaza não deveria mudar o Corisco/M4 (o orçamento já valia lá)');
   assert.notDeepEqual(vaza.tiradentes.walk, real.tiradentes.walk, 'budget-vaza escapou: o Tiradentes/carbina ficou igual com o orçamento vazado');
+  const dobrada = await medir('coronha-dobrada');
+  assert.ok(dobrada.corisco.walk.apoioMm[1] > tetoMm, `coronha-dobrada escapou na reserva (CS2 deveria acender): ${dobrada.corisco.walk.apoioMm[1].toFixed(3)} mm`);
 
   // ── caminho do JOGO (porte.glb carregado): o que o jogador vê ───────────────────────────────────────
   const jogo = await medir(null, true);
@@ -238,12 +242,19 @@ test('Corisco/M4 nos dois caminhos: reserva (coronha fora, apoio de volta, orça
   }
   linhas.push(`total de quadros com interseção: ${totalDe(jogoSem)} → ${totalDe(jogo)}`);
   console.log(['caminho do jogo (porte.glb), Corisco/M4, controle → ajuste:', ...linhas].join('\n'));
+  assert.ok(totalDe(jogo) < totalDe(jogoSem), `jogo: o ajuste não reduziu interseções (${totalDe(jogoSem)} → ${totalDe(jogo)})`);
   for (const fase of FASES) {
     const c = jogoSem.corisco[fase], d = jogo.corisco[fase];
     assert.ok(d.intersecoes <= c.intersecoes, `jogo, ${fase}: o ajuste criou quadro com interseção (${d.intersecoes} > ${c.intersecoes})`);
+  }
+  // CS6 precisa da mutação que a acende num estado hoje verde: com o deslocamento da coronha em dobro, a
+  // caminhada do jogo passa de 9,5 para ~46 mm — a cláusula vê; o salto real fica vermelho por decisão pendente.
+  const jogoDobrada = await medir('coronha-dobrada', true);
+  assert.ok(jogoDobrada.corisco.walk.apoioMm[1] > TETO_APOIO_M * 1000, `coronha-dobrada escapou no jogo (CS6 deveria acender): ${jogoDobrada.corisco.walk.apoioMm[1].toFixed(3)} mm`);
+  for (const fase of FASES) {
+    const c = jogoSem.corisco[fase], d = jogo.corisco[fase];
     assert.ok(c.apoioMm?.[1] <= TETO_APOIO_M * 1000 && d.apoioMm?.[1] <= TETO_APOIO_M * 1000, `jogo, ${fase}: palma de apoio fora do teto canônico (${c.apoioMm?.[1]} / ${d.apoioMm?.[1]} mm)`);
   }
-  assert.ok(totalDe(jogo) < totalDe(jogoSem), `jogo: o ajuste não reduziu interseções (${totalDe(jogoSem)} → ${totalDe(jogo)})`);
   const jogoPoucas = await medir('poucas-passadas', true);
   assert.deepEqual(jogoPoucas.corisco, jogo.corisco, 'no caminho do jogo o orçamento não deve ser lido (CS7): 8 e 32 passadas dão a mesma pose medida');
 });

@@ -10,7 +10,7 @@ o ajuste sobe a coronha para a mandíbula e atrasa a mão de apoio no salto.**
 ## Os dois caminhos (régua `tools/eval/corisco-stock-fit.test.mjs`, `eval:corisco-stock-fit`)
 
 - **Reserva** (sem `porte.glb`): caminhada 7,49 / 7,50 mm (controle 7,49 / 7,56; 8 passadas 14,11), zero
-  interseção nos 11 estados, punho colado; mutantes `sem-coronha`, `poucas-passadas`, `budget-vaza` escapam.
+  interseção nos 11 estados, punho colado; mutantes `sem-coronha`, `poucas-passadas`, `budget-vaza` e `coronha-dobrada` escapam.
 - **Jogo** (`glbLoad: true` serve o `porte.glb` como o browser): interseções **837 → 311** quadros (parado
   72 → 0, salto 71 → 2, caminhada 80 → 28, corrida 70 → 64); palma de apoio 1–2 mm pior na maioria e
   **21,17 mm no salto (teto canônico 20 mm — CS6 vermelha até a decisão)**; o orçamento não é lido (CS7).
