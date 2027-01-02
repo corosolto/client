@@ -38,7 +38,7 @@ const END = '<!-- END:GERADO -->';
    Ao mover/renomear um método, atualize aqui — o script avisa se um símbolo sumir. */
 const FRENTES = {
   'ARMAS / VIEWMODEL': {
-    arquivos: ['public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js', 'public/js/fparms.js', 'public/js/handik.js', 'public/js/recoil.js', 'public/js/vmlab.js', 'public/js/efeitos.js'],
+    arquivos: ['public/js/arma-na-mao.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js', 'public/js/fparms.js', 'public/js/handik.js', 'public/js/recoil.js', 'public/js/vmlab.js', 'public/js/efeitos.js'],
     simbolos: ['_buildViewModels', '_vmFrame', '_applyVmVisibility',
       '_switchWeapon', '_startReload', '_scope', '_zoomFov', '_tryShoot', '_fireHitscan', '_meleeHit',
       '_muzzleWorld', '_flash', '_tracer', '_ejectCasing', '_shotRecoil', '_installRecoil'],

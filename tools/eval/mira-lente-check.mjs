@@ -15,7 +15,7 @@
    Uso: node --no-warnings tools/eval/mira-lente-check.mjs [--mutante=nome] [--self-test] [--tabela] */
 import fs from 'node:fs'; import { registerHooks } from 'node:module'; import { spawnSync } from 'node:child_process';
 
-const L = 'js/mira-lente.js', JOGO = 'js/game.js', DADOS = 'js/data/oticas.js', VM = 'js/authoredvm.js';
+const L = 'js/mira-lente.js', JOGO = 'js/game.js', MAO = 'js/arma-na-mao.js', DADOS = 'js/data/oticas.js', VM = 'js/authoredvm.js';
 const MUTANTES = {
   'lente-no-cano': ['ML1', L, 'c.quaternion.copy(camera.quaternion);', 'c.quaternion.copy(camera.quaternion); c.rotateX(-0.004);'],
   'reticulo-no-vidro': ['ML1', L, 'vec2 uv = .5 + p * escala,', 'vec2 uv = .5 + (p - centro) * escala,'],
@@ -38,7 +38,7 @@ const MUTANTES = {
   'inventa-otica': ['ML9', DADOS, '  awp: {', '  mosin: { olho: [0, 0, 0], alvo: [0, 0, 20], raio: 1.5, fora: 2 },\n  awp: {'],
   'lente-no-boot': ['ML9', 'js/main.js', "await import('./mira-lente.js').then((m) => m.MiraLente)", 'MiraLente'],
   'chave-morta': ['ML9', L, "get('lente') !== '0'", "get('lente') !== '9'"],
-  'ferro-seco': ['ML10', JOGO, 'if (subida) this.vm.adsF = this._lente.f;', 'if (subida) this.vm.adsF = adsWant;'],
+  'ferro-seco': ['ML10', MAO, 'if (subida) this.vm.adsF = this._lente.f;', 'if (subida) this.vm.adsF = adsWant;'],
   'ferro-reto': ['ML10', VM, 'if (ctx.arco && ads > 0.001)', 'if (false)'],
   'ferro-torto': ['ML10', L, 'arco[i] = ARCO.rot[i] * RAD * passa;', 'arco[i] = ARCO.rot[i] * RAD * (passa + 0.05);'],
   'gira-no-olho': ['ML11', VM, 'active.mount.position.sub(alca).applyQuaternion(_adsQuat).add(alca);', ''],

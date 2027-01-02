@@ -285,6 +285,7 @@ para além do fim do arquivo.
 
 - `docs/docs/quality-gates.md` → `vmattach.js:387` (o arquivo tem 352 linhas)
 - `docs/docs/quality-gates.md` → `vmattach.js:395` (o arquivo tem 352 linhas)
+- `docs/docs/quality-gates.md` → `public/js/game.js:4873` (o arquivo tem 4.569 linhas)
 
 > Isto confere só o **limite** do arquivo: um ponteiro que ainda cabe mas mudou de assunto passa aqui. É a razão de a doutrina da casa ser declarar o SÍMBOLO e deixar a linha para o gerador — ver `tools/gen-arch.mjs`.
 

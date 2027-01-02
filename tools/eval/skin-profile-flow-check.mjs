@@ -46,8 +46,7 @@ const assertUma = (s, agulha) => {
 
 /* Cada mutante edita a fonte REAL em memória — nunca o predicado. */
 const TROCAS_GAME = {
-  f1: [['weaponSkins: this.playerWeaponSkins, skin: this.playerDef?.pal?.skin', 'skin: this.playerDef?.pal?.skin'],
-    ['gloveSkinId: this.playerGloveId, weaponSkins: this.playerWeaponSkins, skin: def.pal?.skin', 'gloveSkinId: this.playerGloveId, skin: def.pal?.skin']],
+  f1: [['gloveSkinId: this.playerGloveId, weaponSkins: this.playerWeaponSkins, skin: def.pal?.skin', 'gloveSkinId: this.playerGloveId, skin: def.pal?.skin']],
   f3: [["(w === 'knife' ? (this.playerKnifeSkinId || null)", "(w === 'knife' ? (null)"]],
   'f4-earlyall': [[`  return Promise.all(loads.map((load) => Promise.resolve(load).catch((e) => {
     console.error('preload da partida falhou parcialmente', e);
