@@ -14,6 +14,16 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { TRETA_SKINS, TRETA_WEAPON_SKINS, TRETA_GLOVES, TRETA_PACKS, TRETA_EYEWEAR } from '../../public/js/treta-catalog.js';
 import { tr, frase, LANG } from '../../public/js/i18n.js';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'sem-posse': /^RED {2}RS1 /,
+  'sem-disponivel': /^RED {2}RS2 /,
+  'sem-aprovado': /^RED {2}RS3 /,
+  'sem-desequipar': /^RED {2}RS5 .*não desequipa a skin/,
+  'sem-redesenho': /^RED {2}RS5 .*não redesenha o modal/,
+  'sem-nome-skin': /^RED {2}RS5 .*Selecionado não mostra a skin/,
+});
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');

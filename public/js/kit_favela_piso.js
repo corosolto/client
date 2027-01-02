@@ -10,12 +10,14 @@ export const PARS_PISO = /* glsl */`
 #define KF_REMENDO
 vec3 kfTinta = vec3(1.0);
 float kfRisco(float d, float largo, float px) { return 1.0 - smoothstep(largo - px, largo + px, abs(d)); }
-/* Distância até a emenda entre duas placas sorteadas, em lados de placa; e a fenda dela, que de longe afina em vez de piscar. */
-float kfPlaca(vec2 q) {
-  vec2 n = floor(q), p = q - n; float a = 8.0, b = 8.0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), r = g + vec2(kfSorte(n + g), kfSorte(n + g + 19.7)) - p; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
-  return sqrt(b) - sqrt(a);
+/* Distância até a emenda entre duas placas sorteadas, em lados de placa: x engrossa onde as sortes ficam perto, y é a medida exata.
+   E a fenda dela, que de longe afina em vez de piscar. */
+vec2 kfPlacas(vec2 q) {
+  vec2 n = floor(q), p = q - n, ra = vec2(0.0), rb = vec2(1.0); float a = 8.0, b = 8.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), r = g + vec2(kfSorte(n + g), kfSorte(n + g + 19.7)) - p; float d = dot(r, r); if (d < a) { b = a; rb = ra; a = d; ra = r; } else if (d < b) { b = d; rb = r; } }
+  return vec2(sqrt(b) - sqrt(a), 0.5 * (b - a) / max(length(rb - ra), 0.05));
 }
+float kfPlaca(vec2 q) { return kfPlacas(q).x; }
 float kfFenda(float d, float largo, float px) { return (1.0 - smoothstep(largo, largo + px, d)) * min(1.0, 2.0 * largo / px); }
 /* Tinta de piso: some em ilhas, primeiro onde mais se pisa. */
 float kfResta(const in KfFace f, float gasto) { float campo = f.larga.a * 0.45 + f.larga.r * 0.30 + f.miuda.r * 0.25; return 1.0 - smoothstep(0.66 - gasto, 0.70 - gasto + fwidth(campo), campo); }
