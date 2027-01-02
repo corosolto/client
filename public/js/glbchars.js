@@ -1252,8 +1252,9 @@ export function buildCharacterModel(def, opts = {}) {
       // Lâmina tem porte próprio (TP_CARRY_BLADE) tanto na vitrine quanto no jogo: com o
       // porte de cano a faca saía apontada pra frente na horizontal.
       const faca = BLADES.has(opts.weaponId);
+      const dollynhoP90 = !skin && def.id === 'dollynho' && opts.weaponId === 'p90';
       const cd = faca ? TP_CARRY_BLADE
-        : opts.preview && !comPorte ? (ONE_HANDED.has(opts.weaponId) ? [4, 26] : [-14, 40]) : null;
+        : opts.preview && !comPorte && !dollynhoP90 ? (ONE_HANDED.has(opts.weaponId) ? [4, 26] : [-14, 40]) : null;
       const carry = new THREE.Quaternion().setFromEuler(cd
         ? new THREE.Euler(cd[0] * Math.PI / 180, cd[1] * Math.PI / 180, 0, 'YXZ')
         : new THREE.Euler(TP_CARRY_PITCH, TP_CARRY_YAW, 0, 'YXZ'));
@@ -1286,7 +1287,7 @@ export function buildCharacterModel(def, opts = {}) {
       // 2) POSIÇÃO: no centro medido da PALMA, não na origem do osso (que é o PULSO).
       // É a diferença entre "a mão segura a arma" e "a arma flutua perto da mão" (C7).
       const palmLocal = measurePalmLocal(model, handBone, curlRs);
-      if (!skin && def.id === 'dollynho' && (opts.weaponId === 'pistol' || opts.weaponId === 'p90')) {
+      if (dollynhoP90 || (!skin && def.id === 'dollynho' && opts.weaponId === 'pistol')) {
         model.traverse(o => {
           if (o.isSkinnedMesh && o.skeleton.bones.includes(handBone)) {
             ctrl.luvasDollynho = morfaMaos(o, 'dollynho');

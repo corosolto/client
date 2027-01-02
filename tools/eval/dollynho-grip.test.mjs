@@ -18,10 +18,10 @@ G._extraClips.reload_rifle = extras.animations.find(a => a.name === 'reload_rifl
 assert.ok(G._extraClips.reload_rifle);
 const mutant = process.argv[2];
 
-for (const weaponId of ['pistol', 'p90']) {
+for (const [weaponId, preview] of [['pistol', false], ['p90', false], ['p90', true]]) {
   G.setWeaponModel(weaponId, (await rt.load(`models/weapons/${weaponId}.glb`)).scene);
-  const { group, ctrl } = G.buildCharacterModel(def, { weaponId });
-  const control = weaponId === 'p90' ? G.buildCharacterModel(def, { weaponId }).ctrl : null;
+  const { group, ctrl } = G.buildCharacterModel(def, { weaponId, preview });
+  const control = weaponId === 'p90' && !preview ? G.buildCharacterModel(def, { weaponId, preview }).ctrl : null;
   if (control) control.luvasDollynho = null;
   const advance = moving => {
     ctrl.update(1 / 60, moving, true, moving);
@@ -71,7 +71,7 @@ for (const weaponId of ['pistol', 'p90']) {
         if (world(mount).x >= world(ctrl.tpMount.rArm).x) failures.add(`${clip}: arma passa para dentro do ombro`);
       } else {
         const target = mount.localToWorld(rest.clone());
-        if (!left.some(index => vertex(index).distanceTo(target) <= TETO_APOIO_M)) failures.add('p90: apoio solto');
+        if (!left.some(index => vertex(index).distanceTo(target) <= TETO_APOIO_M)) failures.add(preview ? 'p90: apoio solto na seleção' : 'p90: apoio solto');
         if (vertex(supportTip).y <= target.y) failures.add('p90: dedos abaixo do apoio');
       }
     }
