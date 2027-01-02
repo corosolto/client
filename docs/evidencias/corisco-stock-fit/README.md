@@ -8,8 +8,8 @@ mede: no Node o `porte.glb` nunca carrega) — e três colunas: controle sem o a
 
 - `comparativo-side.jpg` — perfil. `comparativo-tq.jpg` — três quartos.
 - `captura.json` — SHA-256 do `glbchars.js` servido em cada célula (`9c51cf…` controle, `5a11fc…` antes,
-  `fb81f4…` depois), do corpo Studio `f68261d1…` e da M4 `e0904b47…` que a página carregou, e o residual
-  palma→alvo do IK no quadro capturado.
+  `9823a4b7…` depois — o mesmo SHA do `public/js/glbchars.js` deste commit), do corpo Studio `f68261d1…` e da M4
+  `e0904b47…` que a página carregou, e o residual palma→alvo do IK no quadro capturado.
 
 O que se vê (olhado nas duas pranchas):
 
