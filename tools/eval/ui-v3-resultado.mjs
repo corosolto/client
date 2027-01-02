@@ -38,6 +38,7 @@ const MUT = {
   'heroi-pequeno': ['RS16', 'v3pt', /\/css\/tp\/resultado\.css/, (t) => t.replace('--res-fig:min(calc(100dvh - 66px),calc(768 * var(--k) / var(--fh,.9)))', '--res-fig:min(calc(100dvh - 66px),calc(560 * var(--k) / var(--fh,.9)))')],
   'acoes-no-pe': ['RS17', 'v3pt', /\/css\/tp\/resultado\.css/, (t) => t.replace('justify-content:center;gap:calc(20 * var(--k))}', 'justify-content:flex-start;gap:calc(20 * var(--k))}.tp-res__acoes{margin-top:auto!important}')],
   'partilha-lima': ['RS18', 'v3pt', /\/css\/tp\/resultado\.css/, (t) => t.replace('.tp-res__partilha{background:var(--tp-elevado);color:var(--tp-tinta-1);', '.tp-res__partilha{background:var(--tp-ganho);color:var(--tp-asfalto);')],
+  'espaco-sai-da-sala': ['RS6c', 'v3pt', /\/js\/tp\/resultado\.js/, (t) => t.replace("'autoFoco' in alvo.dataset) e.preventDefault()", "'autoFoco' in alvo.dataset) {}")],
   'online-revanche': ['RS12', 'v3pt', /\/js\/tp\/resultado\.js/, (t) => t.replace('jogar.hidden = !!semRevanche;', 'jogar.hidden = false;')],
   'partilha-ponto': ['RS13', 'v3pt', /\/js\/tp\/resultado\.js/, (t) => t.replace("'fim-de-partida'", "'resultado'")],
   'en-vaza': ['RS9', 'v3en', /\/js\/i18n\.js/, (t) => t.replace("'Outro mapa': 'Another map',", '')],
@@ -274,6 +275,9 @@ async function medir(mutante = '') {
     add('RS12', !on.jogar && !on.outro && on.proximo && on.primarios === 0 && on.foco.includes('tp-res__lobby'),
       `online: JOGAR DE NOVO ${on.jogar ? 'visível' : 'escondido'}, OUTRO MAPA ${on.outro ? 'visível' : 'escondido'}, aviso de próximo mapa ${on.proximo ? 'visível' : 'ausente'}, foco em "${on.foco}"`);
     await foto(page, 'v3-online-1536x1024');
+    await page.keyboard.press('Space');
+    const naSala = await page.evaluate(() => !document.getElementById('match-end').classList.contains('hidden') && !!window.__game);
+    add('RS6c', naSala, naSala ? 'online: ESPAÇO no placar não sai da sala' : 'online: ESPAÇO no placar jogou o jogador no lobby');
 
     await encerrar(page, VIT);
     await page.waitForTimeout(900);
