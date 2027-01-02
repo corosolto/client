@@ -152,7 +152,7 @@ export class Corpo3P {
     if (tp.ctrl) {
       tp.ctrl.setCrouch?.(p.crouchF > 0.5);
       tp.ctrl.setMantle?.(p.mantle ? p.mantleF : null);
-      tp.ctrl.setAr?.(p.grounded === false);
+      tp.ctrl.setAr?.(p.grounded === false, p.vel.y);
       tp.ctrl.aimPitch = p.pitch;
       tp.ctrl.mirando = p.scoped;
       tp.ctrl.granada?.(p.nade);

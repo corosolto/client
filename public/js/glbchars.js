@@ -1000,8 +1000,13 @@ const TIRADENTES_CARBINE_YAW = new THREE.Quaternion().setFromAxisAngle(new THREE
 const TIRADENTES_CARBINE_ELBOW = 12 * Math.PI / 180;
 const TIRADENTES_CARBINE_SHOULDER = -12 * Math.PI / 180;
 const _stockAxis = new THREE.Vector3(), _stockShoulder = new THREE.Vector3();
-const _stockWrist = new THREE.Quaternion(), _stockElbow = new THREE.Quaternion();
-const _stockGoal = new THREE.Vector3();
+const _stockWrist = new THREE.Quaternion(), _stockElbow = new THREE.Quaternion(), _stockHand = new THREE.Quaternion(), _stockGun = new THREE.Quaternion(), _stockFit = new THREE.Quaternion(), _stockEul = new THREE.Euler(0, 0, 0, 'YXZ');
+const _stockGoal = new THREE.Vector3(), _stockPalm = new THREE.Vector3(), _stockCross = new THREE.Vector3();
+// Pares cujo braço não alcança o guarda-mão com o cano à frente: na baixa, no pouso e na descida a arma cruza o corpo com as duas mãos nela.
+const CRUZ_IMPACTO = 0.9;
+const CRUZ = {
+  'vlad:g3sg1': { yaw: 49, pitch: -6, mao: [-0.145, -0.125, 0.267], cotovelo: [-0.733, -0.864, -0.32], tau: 0.05 },
+};
 
 function orientTpMount(t) {
   t.handBone.updateWorldMatrix(true, false);
@@ -1281,6 +1286,15 @@ export function buildCharacterModel(def, opts = {}) {
       if (ctrl.tpMount && !opts.preview && !skin && def.id === 'tiradentes'
           && opts.weaponId === 'carbine' && gunObj?.userData.weaponSource === 'carbine') {
         ctrl.tpMount.stockFit = !!(rArmBone?.parent?.name === 'RightShoulder' && rArmBone.parent.parent && rforeBone);
+      }
+      const cruz = !opts.preview && !skin && CRUZ[`${def.id}:${opts.weaponId}`];
+      if (ctrl.tpMount && cruz && gunObj?.userData.weaponSource === opts.weaponId
+          && rArmBone?.parent?.name === 'RightShoulder' && rArmBone.parent.parent && rforeBone) {
+        const peito = ['Spine02', 'Spine01', 'Spine'].map((n) => model.getObjectByName(n)).find(Boolean);
+        if (peito) {
+          ctrl.tpMount.cruz = cruz; ctrl.tpMount.peito = peito; ctrl.tpMount.ombro = rArmBone;
+          ctrl.tpMount.cruzRef = group.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(peito.getWorldQuaternion(new THREE.Quaternion())).invert();   // peito na pose de origem: a arma segue o tronco, não o chão
+        }
       }
       // 2) POSIÇÃO: no centro medido da PALMA, não na origem do osso (que é o PULSO).
       // É a diferença entre "a mão segura a arma" e "a arma flutua perto da mão" (C7).
@@ -1921,8 +1935,9 @@ class CharController {
 
   /* No ar o clipe de pulo acabava e o corpo voltava a CORRER em queda livre.
      Segura a última pose enquanto não toca o chão e marca o amortecimento. */
-  setAr(v) {
+  setAr(v, vy) {
     const novo = !!v;
+    this._vy = vy;
     if (novo === this._ar) return;
     if (this._ar && !novo) this._landT = 0.14;
     this._ar = novo;
@@ -2044,6 +2059,7 @@ class CharController {
 
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
     this.bracos?.antes(); this.troca?.antes();
+    this._arT = this._ar ? (this._arT || 0) + dt : 0; this._noPouso = false;
     this.porte?.antes(hasTarget); this.porteGranada?.antes();
     if (this._strafePiloto) this._aplicaStrafePiloto();
     this._legsMoving = moving > 0.05;
@@ -2088,6 +2104,7 @@ class CharController {
         this.curName = 'jump';
       } else if (this._landT > 0 && this.actions.crouch) {
         this._landT = Math.max(0, this._landT - dt);
+        this._noPouso = true;
         this._to('crouch');
       } else if ((!this.shooting || ((this._legsMoving || this.porte?.tiroPorCima) && !this.previewWalkfire)) && !this.jumping) {
         const usaClipe1h = this.oneHanded;
@@ -2208,6 +2225,15 @@ class CharController {
       this.palmFit.active = false;
     }
     const stockClear = this.tpMount?.stockFit && this.lod === 0 && !this.dead && !this.emotando;
+    const cruz = this.tpMount?.cruz && this.lod === 0 && !this.dead && !this.emotando && this.porte?.pronto && this.tpMount.peito;
+    if (cruz) {
+      const p = this.porte, parado = !(moving > 0.05) && !p.recarregando && !p.mira;
+      const r = Math.max(Math.min(1, Math.max(0, ((this._arT || 0) - 0.3) / 0.25)), Math.min(1, Math.max(0, (-(this._vy || 0) - 0.8) / 3.6)));
+      const ar = this._ar && parado ? r * r * (3 - 2 * r) : 0;   // no ar a arma desce antes do pouso: pelo tempo no ar ou pela velocidade de queda
+      const baixa = parado && (this._noPouso || this.curName === p.baixa) ? 1 : ar;
+      this._kCruz = (this._kCruz ?? 0) + (baixa - (this._kCruz ?? 0)) * (1 - Math.exp(-dt / this.tpMount.cruz.tau));
+      if (this._noPouso && parado) this._kCruz = Math.max(this._kCruz, CRUZ_IMPACTO);   // queda curta não dá tempo de antecipar: no impacto a arma já vem cruzada
+    }
     if (this.tpMount) this.tpMount.stockClear = stockClear;
     if (this.tpMount && !this.dead && !this.emotando) {
       const t = this.tpMount;
@@ -2299,6 +2325,24 @@ class CharController {
       solveCCDIK([t.rArm, t.rFore], t.handBone, _stockGoal, { iterations: 12 });
       t.handBone.quaternion.copy(t.handBone.parent.getWorldQuaternion(_pq).invert().multiply(_stockWrist));
       orientTpMount(t);
+      this._tpFrontPoseAtiva = true;
+    }
+    if (cruz && this._kCruz > 1e-3) {
+      const t = this.tpMount, a = t.cruz, w = this._kCruz;
+      this._guardarTpPose(t.rArm);
+      this._guardarTpPose(t.rFore);
+      this._guardarTpPose(t.handBone);
+      t.handBone.updateWorldMatrix(true, false);
+      t.handBone.getWorldQuaternion(_stockWrist);
+      t.mount.getWorldQuaternion(_stockFit);
+      t.peito.getWorldQuaternion(_gq).multiply(t.cruzRef);
+      _stockGun.copy(_gq).multiply(_stockElbow.setFromEuler(_stockEul.set(-a.pitch * Math.PI / 180, a.yaw * Math.PI / 180, 0)));
+      _stockHand.copy(_stockGun).multiply(_pq.copy(this.porte.pegada).invert());
+      _stockGoal.copy(t.handBone.localToWorld(_stockPalm.copy(t.palmLocal))).lerp(_stockPalm.fromArray(a.mao).applyQuaternion(_gq).add(t.ombro.getWorldPosition(_v)), w);
+      solveCCDIK([t.rArm, t.rFore], t.handBone, _stockGoal, { iterations: 12, endOffset: t.palmLocal });
+      t.handBone.quaternion.copy(t.handBone.parent.getWorldQuaternion(_pq).invert().multiply(_stockWrist.slerp(_stockHand, w)));
+      t.handBone.updateWorldMatrix(false, true);
+      t.mount.quaternion.copy(_pq.copy(_stockWrist).invert().multiply(_stockFit.slerp(_stockGun, w)));
       this._tpFrontPoseAtiva = true;
     }
     // IK da mão de apoio (FASE 2): palma L no guarda-mão da arma montada (só 2 mãos).
@@ -2522,6 +2566,18 @@ class CharController {
       handBone.getWorldPosition(_stockAxis).sub(rArm.getWorldPosition(_stockShoulder)).normalize();
       _stockAxis.applyQuaternion(rArm.parent.getWorldQuaternion(_pq).invert());
       rArm.quaternion.premultiply(_stockElbow.setFromAxisAngle(_stockAxis, TIRADENTES_CARBINE_ELBOW));
+      handBone.quaternion.copy(handBone.parent.getWorldQuaternion(_pq).invert().multiply(_stockWrist));
+    }
+    if (cruz && this._kCruz > 1e-3 && !this.emotando) {
+      // Cotovelo para o polo do par, girando o braço em volta de ombro→punho: o CCD sozinho deixa o cotovelo onde o clipe o tinha.
+      const { rArm, rFore, handBone, peito, cruzRef, cruz: a } = this.tpMount;
+      handBone.getWorldQuaternion(_stockWrist);
+      _stockAxis.copy(handBone.getWorldPosition(_stockGoal)).sub(rArm.getWorldPosition(_stockShoulder)).normalize();
+      _stockPalm.copy(rFore.getWorldPosition(_v)).sub(_stockShoulder); _stockPalm.addScaledVector(_stockAxis, -_stockPalm.dot(_stockAxis)).normalize();
+      _v.fromArray(a.cotovelo).applyQuaternion(peito.getWorldQuaternion(_gq).multiply(cruzRef)); _v.addScaledVector(_stockAxis, -_v.dot(_stockAxis)).normalize();
+      const giro = Math.atan2(_stockCross.crossVectors(_stockPalm, _v).dot(_stockAxis), _stockPalm.dot(_v)) * this._kCruz;
+      _stockAxis.applyQuaternion(rArm.parent.getWorldQuaternion(_pq).invert());
+      rArm.quaternion.premultiply(_stockElbow.setFromAxisAngle(_stockAxis, giro));
       handBone.quaternion.copy(handBone.parent.getWorldQuaternion(_pq).invert().multiply(_stockWrist));
     }
     this.troca?.depois(dt); this.bracos?.depois(dt);
