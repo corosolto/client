@@ -55,6 +55,15 @@ vec3 kfMural(const in KfFace f, vec3 fundo) {
   }
   vec3 massa = KF_MASSA * mix(0.8, 1.15, f.miuda.r); float cai = smoothstep(0.68, 0.70, f.larga.a * 0.40 + f.larga.r * 0.24 + f.miuda.r * 0.22 + 0.16 * exp(-max(f.pe, 0.0) / 0.35));
   c *= mix(0.74, 1.12, f.larga.r) * mix(0.92, 1.05, f.miuda.r); kfAspero = 0.88; kfAltura = 0.0012 * f.miuda.r - 0.004 * cai; return mix(c, massa, cai);
+}
+/* Tijolo baiano solto, uma fiada por face: corpo estriado, ou a boca com nove furos quando ele está de topo. */
+vec3 kfPilha(const in KfFace f, vec3 barro) {
+  vec2 p = f.l + f.h, T = vec2(0.29, KF_DEITA ? 0.29 : f.h.y * 2.0); float px = max(max(fwidth(p.x), fwidth(p.y)), 1e-4), perto = 1.0 - smoothstep(0.004, 0.016, px), anda = 0.29 * kfSorte(vec2(vKfP.w * 91.0, floor(vKfP.y / 0.19)));
+  if (f.h.x < 0.2) anda = 0.0; vec2 g = vec2(p.x + anda, p.y) / T, id = floor(g), b = (g - id) * T; float s = kfSorte(id + floor(vKfP.y / 0.19) * 3.7 + vKfP.w * 17.0), boca = step(KF_DEITA ? 0.82 : 0.88, s);
+  vec2 d = min(b, T - b); float junta = 1.0 - smoothstep(0.004, 0.009 + px, min(d.x, d.y)), n = boca > 0.5 ? 3.0 : 1.0;
+  vec2 c = fract(b / T * n) - 0.5; float parede = 0.5 - 0.013 * n / T.y, furo = boca * (1.0 - smoothstep(-0.03, 0.02 + px * 8.0, max(abs(c.x), abs(c.y)) - parede * 0.86)), sulco = (1.0 - boca) * perto * smoothstep(0.55, 1.0, 0.5 + 0.5 * cos(b.y * 6.2831853 / 0.055));
+  vec3 v = barro * mix(0.78, 1.22, kfSorte(id + 5.3 + vKfP.w)) * mix(0.84, 1.10, f.miuda.r) * mix(0.9, 1.08, f.larga.r); v = mix(v, vec3(0.30, 0.20, 0.14), 0.35 * smoothstep(0.6, 0.85, f.miuda.g) * (KF_DEITA ? 1.0 : 0.4));
+  kfAspero = 0.92; kfAltura = -0.0004 * sulco - 0.006 * junta * perto - 0.012 * furo * perto; return v * (1.0 - 0.08 * sulco) * (1.0 - 0.43 * junta) * (1.0 - 0.55 * furo);
 }`;
 
 export const OBJETO = {
@@ -62,5 +71,6 @@ export const OBJETO = {
   lata: 'diffuseColor.rgb = kfLata(kf, diffuseColor.rgb);',
   vidro: 'diffuseColor.rgb = kfDeitada ? mix(vec3(0.030, 0.031, 0.034), vec3(0.16, 0.14, 0.12), 0.35 * kf.larga.r) : kfVidro(kf, diffuseColor.rgb);',
   mural: 'diffuseColor.rgb = kfDeitada ? kfConcreto(kf, 0.92) : kfMural(kf, diffuseColor.rgb);',
+  pilha: 'diffuseColor.rgb = kfPilha(kf, diffuseColor.rgb);',
   madeira: 'diffuseColor.rgb = kfTabua(kf, diffuseColor.rgb);',
 };
