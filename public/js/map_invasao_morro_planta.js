@@ -186,8 +186,8 @@ export const BLOCOS = [
   ['nascimento-do-morro', 13.05, 13.35, 57.4, 59.8, 19.9, 22, 'tijolo', 1],
   ['nascimento-do-morro', -13.6, 13.6, 51, 62.4, 22.1, 22.3, 'zinco', 1],
   ['nascimento-do-morro', -6.2, 6.2, 52.4, 52.75, 17.1, 20.3, 'mural', 1],
-  ['nascimento-do-morro', -11.6, -9.2, 57.4, 58.3, 17.6, 19.3, 'madeira', 1],
-  ['nascimento-do-morro', 9.2, 11.6, 57.4, 58.3, 17.6, 19.3, 'madeira', 1],
+  ['nascimento-do-morro', -11.6, -9.2, 57.4, 58.3, 17.6, 19.3, 'balcao', 1],
+  ['nascimento-do-morro', 9.2, 11.6, 57.4, 58.3, 17.6, 19.3, 'balcao', 1],
   ['caixa-dagua-do-alto', 24.3, 27.7, 52.3, 55.7, 17.6, 19.8, 'tijolo', 1],
   ['nascimento-da-policia', -90, 90, -61.2, -52.8, 6, 7.2, 'concreto', 1],
   ['nascimento-da-policia', -90, 90, -61.25, -60.95, 7.2, 8.1, 'concreto', 1],
@@ -218,7 +218,7 @@ export const BLOCOS = [
 /* Cilindros: [lugar, x, y, z, raio, altura, cor]. */
 export const CILINDROS = [
   ['caixa-dagua-do-alto', 26, 54, 23.6, 3.4, 4.6, 'claro'],
-  ['caixa-dagua-do-alto', 26, 54, 25, 3.44, 1.7, 'mural'],
+  ['caixa-dagua-do-alto', 26, 54, 25, 3.44, 1.7, 'rosa'],
   ['caixa-dagua-do-alto', 26, 54, 28.2, 3.6, 0.3, 'concreto'],
   ['nascimento-da-policia', -28, -57, 0, 0.85, 6, 'concreto'],
   ['nascimento-da-policia', -14, -57, 0, 0.85, 6, 'concreto'],

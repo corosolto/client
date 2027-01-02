@@ -18,9 +18,9 @@ concurrency:
   group: hotfix-ancestry-${{ github.event.pull_request.number || inputs.pr_number }}
   cancel-in-progress: true
 
-# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+# Conexão muda ou abaixo de 1 MB/s: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:

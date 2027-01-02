@@ -367,6 +367,7 @@ eval:servertraffic
 eval:lixo
 eval:lab-publico
 eval:envruntime
+eval:apilocal
 eval:mp-reconexao
 eval:normaislisas
 eval:invasao_morro
