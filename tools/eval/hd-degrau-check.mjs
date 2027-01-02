@@ -20,6 +20,7 @@
      node tools/eval/hd-degrau-check.mjs --mutar=<nome>   # a régua TEM que reprovar
      node tools/eval/hd-degrau-check.mjs --mutantes       # roda todos e cobra a reprovação de cada um */
 import fs from 'node:fs';
+import { avancarQuadro } from '../../public/js/loop-partida.js';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -303,7 +304,9 @@ if (kit?.controleHD) {
   cobra(/contido: WEAK_HW \|\| POINTER_COARSE/.test(srcMain), 'HD5 · máquina fraca e aparelho de toque preservam o perfil contido');
 
   const quadro = srcMain.match(/  if \(game && !game\.preparando && !csOpen[^\n]*[\s\S]*?(?= else if \(!game\))/)?.[0];
+  const atualizarPartida = srcMain.match(/^function atualizarPartida\([^\n]*\) \{[\s\S]*?^\}/m)?.[0];
   const revela = srcMain.match(/  await hdPartida\.pronto\(\);[\s\S]*?  \/\/ registra nick/)?.[0]?.replace('  // registra nick', '');
+  if (!atualizarPartida) throw new Error('Adaptador de atualização de main.js não encontrado');
   if (quadro && revela) for (const [online, mapa] of [[false, 'velho_oeste'], [true, 'velho_oeste'], [false, 'amazonia']]) {
     let tempo = 0, naRevelacao, libera;
     const partida = { _mapId: mapa, online, update: (dt) => { tempo += dt; } };
@@ -311,10 +314,10 @@ if (kit?.controleHD) {
       solta() {}, revela() {}, pronto: () => new Promise((ok) => { libera = ok; }),
     }) });
     hdPartida.carrega(partida, () => true);
-    const app = { hdPartida, game: partida, csOpen: false, dtReal: 0.05, PASSO_TETO: 4, meuLancamento: 1,
+    const app = { hdPartida, game: partida, csOpen: false, dtReal: 0.05, avancarQuadro, meuLancamento: 1,
       lancamentoPerdeu: () => false, hideLoading: () => { naRevelacao = tempo; },
     };
-    const desenha = () => runInNewContext(quadro, app);
+    const desenha = () => runInNewContext(atualizarPartida + '\n' + quadro, app);
     desenha();
     const andamento = runInNewContext(`(async () => { ${revela} })()`, app);
     desenha();
