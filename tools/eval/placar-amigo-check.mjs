@@ -25,8 +25,8 @@
 
    Uso: node tools/eval/placar-amigo-check.mjs [--mutante=...]
    ============================================================================ */
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const mutante = process.argv.find(a => a.startsWith('--mutante='))?.split('=')[1] || '';
 const game = readFileSync('public/js/game.js', 'utf8');
@@ -67,9 +67,7 @@ exige(/:root\[data-ui=v3\] #scoreboard \.sb-amigo/.test(readFileSync('public/sty
 
 /* C5 roda o módulo: três partidas no mesmo elemento, com o pedido feito na segunda. */
 {
-  const copia = `public/js/.mut-amigo-${process.pid}.js`;
-  writeFileSync(copia, placar);
-  const { Placar } = await import(pathToFileURL(copia).href).finally(() => rmSync(copia, { force: true }));
+  const { Placar } = await moduloMutado('placar.js', placar);
   const pid = 'c026ab03-2aa8-4775-979c-fcb1414fa50b', cliques = [], pedidos = [];
   const colunas = { innerHTML: '', addEventListener: (_, f) => cliques.push(f) };
   globalThis.document = { documentElement: { dataset: { ui: 'v3' } }, querySelector: () => ({}) };

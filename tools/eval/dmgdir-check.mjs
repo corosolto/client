@@ -40,9 +40,10 @@
 
    Uso: node tools/eval/dmgdir-check.mjs [--mutante=ordem-trocada|tique-espelhado] [--json]
    ============================================================================ */
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -66,9 +67,7 @@ async function modulo() {
     console.error('  Se você reescreveu o cálculo em arco-dano.js, ajuste CERTO junto.');
     process.exit(1);
   }
-  const copia = FONTE.replace('arco-dano.js', `.mut-arco-${process.pid}.js`);
-  writeFileSync(copia, src.replace(CERTO, TROCADO));
-  try { return await import(pathToFileURL(copia).href); } finally { rmSync(copia, { force: true }); }
+  return moduloMutado('arco-dano.js', src.replace(CERTO, TROCADO));
 }
 const { ArcoDeDano } = await modulo();
 

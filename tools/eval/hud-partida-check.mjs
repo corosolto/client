@@ -16,9 +16,9 @@
 
    Uso: node tools/eval/hud-partida-check.mjs [--mutante=main-sem-hud|main-rede-no-hud|sem-vazio|painel-na-arma|nome-na-arma]
    ============================================================================ */
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { jogoCom } from './lib/codigo-do-jogo.mjs';
+import { jogoCom, moduloMutado } from './lib/codigo-do-jogo.mjs';
 import { espera, lancador } from './lib/lancamento-do-main.mjs';
 
 const MUTANTE = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
@@ -48,14 +48,9 @@ await espera(); l.chega(); await abrindo;
 cobra(l.ctx.game && l.ctx.game.recebeu.montaHud === l.valor.montaHud, 'HP1 o main.js não entrega montaHud ao Game: a partida abriria sem HUD');
 
 const { initTextures, montaHud: hudDoJogo, PCHAR, renderer, seedRandom, sfx } = await import('./harness.mjs');
-const importa = async (arquivo, fonte) => {
-  const copia = `${JS}.mut-hud-${process.pid}-${arquivo}`;
-  writeFileSync(copia, fonte);
-  return import(copia).finally(() => rmSync(copia, { force: true }));
-};
 const [alvo, ...par] = TROCAS[MUTANTE] || [];
 const { Game } = await jogoCom(['game.js', 'pagina-da-partida.js'].includes(alvo) ? [par] : []);
-const { StatusHud } = await importa('status-hud.js', le('status-hud.js'));
+const { StatusHud } = await moduloMutado('status-hud.js', le('status-hud.js'));
 const textures = initTextures();
 const montaHud = (o) => ({ ...hudDoJogo(o), status: new StatusHud(o.el) });
 

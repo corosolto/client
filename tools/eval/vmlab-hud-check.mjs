@@ -21,10 +21,11 @@
 
    Uso: node tools/eval/vmlab-hud-check.mjs [--mutante=escondido|so-no-vmlab|duplicado-ativo|refaz-o-slot] [--json]
    ============================================================================ */
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -52,9 +53,7 @@ async function carrega(modulo) {
     console.error(`MUTAÇÃO IMPOSSÍVEL: "${antes}" não é único em ${modulo}`);
     process.exit(2);
   }
-  const copia = path.join(JS, `.mut-menu-${process.pid}.js`);
-  writeFileSync(copia, fonte.replace(antes, depois));
-  try { return await import(pathToFileURL(copia).href); } finally { rmSync(copia, { force: true }); }
+  return moduloMutado(modulo, fonte.replace(antes, depois));
 }
 const { MenuDeArmas } = await carrega('menu-armas.js');
 const { Game } = await carrega('game.js');
