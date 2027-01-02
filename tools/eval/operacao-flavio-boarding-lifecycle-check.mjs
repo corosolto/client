@@ -17,7 +17,7 @@ if(mutant){
  assert.equal(source.split(before).length-1,1,'mutation has unique real target');source=source.replace(before,after);
  console.log('Mutação aplicada: '+mutant);
 }
-const boundary="import('./flavio-boarding.js')";
+const boundary="this.portas.carregarBoarding()";
 assert.equal(source.split(boundary).length-1,1,'one actual dynamic stage boundary');
 let now=100000,serial=0;
 const descriptor=Object.getOwnPropertyDescriptor(globalThis,'performance');
@@ -41,12 +41,12 @@ async function fixture(){
   dispose(){if(this.disposed)return;this.stop();this.disposed++;}
  }
  globalThis[key]={importModule:()=>new Promise(resolve=>imports.push(()=>resolve({FlavioBoarding:Stage})))};
- const instrumented=source.replace(boundary,'globalThis['+JSON.stringify(key)+'].importModule()')
-   .replace(/from\s+(['"])([^'"]+)\1/g,(_,quote,spec)=>'from '+JSON.stringify(new URL(spec,new URL('../../public/js/mode_operacao_flavio.js',import.meta.url)).href));
+ const instrumented=source.replace(/from\s+(['"])([^'"]+)\1/g,(_,quote,spec)=>'from '+JSON.stringify(new URL(spec,new URL('../../public/js/mode_operacao_flavio.js',import.meta.url)).href));
  const {OperacaoFlavio}=await import('data:text/javascript;base64,'+Buffer.from(instrumented+'\n// fixture '+serial).toString('base64'));
  const vip={team:'B',def:{id:'senador'},pos:new THREE.Vector3(),_meshWeapon:'knife',alive:true};
  const effective={...vip.def,effectiveFixture:true};
  const game={bots:[vip],world:{root:new THREE.Group(),objectivePlane:new THREE.Group(),escortPath:[{x:0,z:0},{x:0,z:8}],groundHeightAt:()=>.08},
+  portasModos:{documento:globalThis.document,janela:globalThis.window,carregarBoarding:globalThis[key].importModule},
   online:true,dedicated:false,time:10,state:'roundEnd',stateUntil:500,camera:new THREE.PerspectiveCamera(75,1.5,.1,300),el:{},vmScene:{visible:true},
   _trocarPersonagem(){},_syncRemoteWeapon(){},_defNoLado:()=>effective};
  game.world.objectivePlane.position.set(0,.08,55);

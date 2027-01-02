@@ -176,7 +176,8 @@
         "vmweapon.js",
         "water.js",
         "weapon-skins.js",
-        "weapons.js"
+        "weapons.js",
+        "portas-modos-na-tela.js"
       ]
     },
     "maps": {
@@ -525,17 +526,6 @@
     ],
     "glove-skin-stage.js": [
       "view: vmhands.js"
-    ],
-    "mode_javaporcos.js": [
-      "fora do jogo: three/addons/loaders/GLTFLoader.js",
-      "página: document",
-      "página: window",
-      "view: javaporcos_passada.js"
-    ],
-    "mode_operacao_flavio.js": [
-      "página: document",
-      "página: window",
-      "view: flavio-boarding.js"
     ],
     "netgame.js": [
       "view: characters.js",

@@ -8,7 +8,7 @@ const main=readFileSync('public/js/main.js','utf8');
 const card=readFileSync('public/js/tp/carregamento.js','utf8');
 const mutant=process.argv.includes('--mutante=humano');
 if(mutant) src=src.replace("faction === 'J' ? 'javaporco' :",'');
-const definition=src.replace("import('./mode_javaporcos.js')",'carregarHorda()').replace(/^import .*;$/gm,'').replaceAll('export ','');
+const definition=src.replace("import('./portas-modos-na-tela.js')",'carregarHorda()').replace(/^import .*;$/gm,'').replaceAll('export ','');
 const Stage=vm.runInNewContext(definition+'\nLoadingCharacterStage;', {THREE, carregarHorda:()=>Promise.resolve({preloadJavaporcos:()=>pendente,criarPreviewJavaporco:()=>new THREE.Group()})});
 let resolver,pendente=Promise.resolve();
 const old={group:new THREE.Group()},group=new THREE.Group();

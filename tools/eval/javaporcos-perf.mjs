@@ -157,6 +157,8 @@ function montar(vivos) {
     settings: {}, _damage() {}, _endRound() {}, _showScoreboard() {}, _objectiveEvent() {},
     _acceptInput: () => false,
     _collide: Game.prototype._collide,
+    _collideGrade: Game.prototype._collideGrade,
+    _collideRot: Game.prototype._collideRot,
     _moveEntity: Game.prototype._moveEntity,
   };
   const modo = criarInvasaoJavaporcos(game);

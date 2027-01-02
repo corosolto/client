@@ -2,10 +2,8 @@ import { WAVE_COUNTS, PREP_SECONDS, COMBAT_SECONDS } from './javaporcos_ondas.js
 export { WAVE_COUNTS } from './javaporcos_ondas.js';
 import * as THREE from 'three';
 import { regrasDaInvasao, avaliarFimDaInvasao, repartirTerritorio, vencedorPorLimite } from './javaporcos_partida.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetUrl } from './data/asseturl.js';
 import { MODELOS_JAVAPORCOS, varianteJavaporco } from './data/javaporcos_modelos.js';
-import { prepararPassada, atualizarPassada, liberarPassada, registrarGeometriaDistante, selecionarDetalhePassada } from './javaporcos_passada.js';
 import { direcaoDaHorda, curvarRumo } from './javaporcos_direcao.js';
 
 /* Teto de vivos MEDIDO em tools/eval/javaporcos-perf.mjs (64 vivos = 0,22 ms/quadro).
@@ -567,10 +565,12 @@ const MODEL_PATHS = Object.fromEntries(Object.values(MODELOS_JAVAPORCOS).map((no
 const modelTemplates = new Map();
 let preloadPromise = null;
 
-export function preloadJavaporcos() {
+export function preloadJavaporcos(portas = {}) {
+  if (portas.estrito && (!portas.documento || typeof portas.carregarModelo !== 'function' || typeof portas.passada?.registrarGeometriaDistante !== 'function')) throw new Error('Javaporcos: portas de pré-carga obrigatórias ausentes');
   if (preloadPromise) return preloadPromise;
-  if (typeof document === 'undefined') return Promise.resolve();
-  const loader = new GLTFLoader();
+  if (!portas.documento) return Promise.resolve();
+  if (!portas.carregarModelo || !portas.passada) throw new Error('Javaporcos: portas de modelo e passada obrigatórias');
+  const loader = portas.carregarModelo();
   preloadPromise = Promise.all(Object.entries(MODEL_PATHS).map(([type, url]) => new Promise((resolve) => {
     loader.load(assetUrl(url), (gltf) => {
       gltf.scene.traverse((node) => {
@@ -583,7 +583,7 @@ export function preloadJavaporcos() {
         const originais = [], distantes = [];
         gltf.scene.traverse(n=>{if(n.isMesh)originais.push(n);});
         lod.scene.traverse(n=>{if(n.isMesh)distantes.push(n);});
-        if (originais.length === distantes.length) originais.forEach((n,i)=>registrarGeometriaDistante(n.geometry,distantes[i].geometry));
+        if (originais.length === distantes.length) originais.forEach((n,i)=>portas.passada.registrarGeometriaDistante(n.geometry,distantes[i].geometry));
         lod.scene.traverse(n=>{if(n.isMesh){for(const mat of (Array.isArray(n.material)?n.material:[n.material])){for(const v of Object.values(mat))if(v?.isTexture)v.dispose();mat.dispose();}}});
         resolve();
       },undefined,resolve);
@@ -632,7 +632,7 @@ function fallbackAnimal(type) {
 
 /* O modelo vai DENTRO de um grupo e o grupo é que vai pro chão: era a conta de
    `position.y = -box.min.y` que o passo do bicho sobrescrevia e enterrava a pata. */
-function visualAnimal(type, mutante = '', ordinal = 0) {
+function visualAnimal(type, mutante = '', ordinal = 0, passada = {}) {
   const variante = varianteJavaporco(type, ordinal);
   const baseId = MODELOS_JAVAPORCOS[type] || type;
   const template = modelTemplates.get(variante) || modelTemplates.get(baseId);
@@ -648,12 +648,12 @@ function visualAnimal(type, mutante = '', ordinal = 0) {
   pivo.add(corpo);
   pivo.userData.corpo = corpo;
   pivo.userData.variante = variante;
-  if (template) prepararPassada(pivo);
+  if (template) passada.prepararPassada?.(pivo);
   return pivo;
 }
 
-export function criarPreviewJavaporco() {
-  return visualAnimal('adulto', '', 1);
+export function criarPreviewJavaporco(portas = {}) {
+  return visualAnimal('adulto', '', 1, portas.passada);
 }
 
 function marchaRural(sfx, mutante = '') {
@@ -756,8 +756,10 @@ const ENTRADA_FRENTE = Object.freeze({ ax: 0, az: 1, shift: false, crouch: false
 const ENTRADA_RE = Object.freeze({ ax: 0, az: -1, shift: false, crouch: false, jump: false });
 
 class InvasaoJavaporcos {
-  constructor(game) {
+  constructor(game, portas = game.portasModos || {}) {
     this.game = game;
+    this.portas = portas;
+    this.passada = portas.passada || {};
     this.regras = regrasDaInvasao(game.settings?.javaporcos, game.online || game.dedicated);
     this.boars = this.regras.times === 3 ? [] : game.combatants.filter((ent) => !ent.isPlayer && ent.team !== game.player?.team);
     for (const ent of this.boars) ent.team = 'J';
@@ -799,19 +801,19 @@ class InvasaoJavaporcos {
       bot.hp = 0;
       if (bot.mesh?.group) bot.mesh.group.visible = false;
     }
-    if (!game.dedicated && typeof document !== 'undefined') {
-      this.hud = document.createElement('div');
+    if (!game.dedicated && this.portas.documento) {
+      this.hud = this.portas.documento.createElement('div');
       this.hud.id = 'horde-objective';
       this.hud.style.cssText = 'position:fixed;left:50%;top:5.7rem;transform:translateX(-50%);z-index:12;display:flex;gap:.75rem;align-items:center;min-width:360px;padding:.5rem .7rem;background:#1a120bdd;border:1px solid #d6a03a;color:#fff;font:700 13px/1.35 system-ui;text-align:center;letter-spacing:.035em;pointer-events:none';
       this.montarHudDominio();
       game.el.hud?.append?.(this.hud);
-      this.cinemaTitle = document.createElement('div');
+      this.cinemaTitle = this.portas.documento.createElement('div');
       this.cinemaTitle.style.cssText = 'position:fixed;inset:32% 0 auto;z-index:14;text-align:center;color:#e0b347;font:900 clamp(30px,6vw,82px)/.9 Impact,sans-serif;letter-spacing:.06em;text-shadow:0 4px 0 #2a1008,0 0 28px #c42b18;opacity:0;pointer-events:none';
       game.el.hud?.append?.(this.cinemaTitle);
       this._key = (event) => {
         if (this.cinematic && game.time - this.cinematic.startedAt >= 2 && (event.code === 'Space' || event.code === 'Escape')) game.stateUntil = game.time;
       };
-      window.addEventListener('keydown', this._key);
+      this.portas.janela.addEventListener('keydown', this._key);
     }
   }
   novaHorda() {
@@ -830,20 +832,20 @@ class InvasaoJavaporcos {
 
   /* Painel de território e mini-mapa por setor; 100% de ocupação não encerra a partida. */
   montarHudDominio() {
-    if (document.getElementById?.('hud-top')) {
+    if (this.portas.documento.getElementById?.('hud-top')) {
       if (this.regras.times !== 3) {
-        this.placarHumanoB = document.getElementById('score-b');
+        this.placarHumanoB = this.portas.documento.getElementById('score-b');
         if (this.placarHumanoB) { this.placarBDisplay = this.placarHumanoB.style.display; this.placarHumanoB.style.display = 'none'; }
       }
-      this.placarJ = document.createElement('div');
+      this.placarJ = this.portas.documento.createElement('div');
       this.placarJ.id = 'score-j'; this.placarJ.className = 'team-score';
-      const img = document.createElement('img'); img.src='/img/javaporco-card.webp'; img.alt='Javaporcos';
-      this.placarJNum = document.createElement('b'); this.placarJNum.textContent='0';
-      const nome = document.createElement('span'); nome.textContent='JAVAPORCOS';
+      const img = this.portas.documento.createElement('img'); img.src='/img/javaporco-card.webp'; img.alt='Javaporcos';
+      this.placarJNum = this.portas.documento.createElement('b'); this.placarJNum.textContent='0';
+      const nome = this.portas.documento.createElement('span'); nome.textContent='JAVAPORCOS';
       for (const node of [img,this.placarJNum,nome]) this.placarJ.appendChild(node);
-      document.getElementById('hud-top').appendChild(this.placarJ);
+      this.portas.documento.getElementById('hud-top').appendChild(this.placarJ);
     }
-    const el = (css, pai) => { const d = document.createElement('div'); d.style.cssText = css; pai?.append?.(d); return d; };
+    const el = (css, pai) => { const d = this.portas.documento.createElement('div'); d.style.cssText = css; pai?.append?.(d); return d; };
     const coluna = el('display:flex;flex-direction:column;gap:.3rem;min-width:300px', this.hud);
     const linha = el('display:flex;align-items:baseline;justify-content:space-between;gap:.8rem', coluna);
     this.hudDominio = el('font:900 19px/1 system-ui;color:#ffd27a;letter-spacing:.06em;white-space:nowrap', linha);
@@ -916,7 +918,7 @@ class InvasaoJavaporcos {
     bot._boarRosnarAte = this.game.time + 1 + this.jitter * 3;
     bot._boarFocinhoAte = 0; bot._boarGolpeAte = 0; bot._boarComidaId = null; bot._boarEvitar = null; bot._boarCansaco = 0; bot._boarMelhorEm = this.game.time;
     bot._boarAlvoChave = null; bot._boarAvancoEm = 0; bot._boarDeslizeAte = 0;
-    bot._boarVisual = visualAnimal(animal.type, this.state.mutante, Number(animal.id.split('.')[1]) || 0);
+    bot._boarVisual = visualAnimal(animal.type, this.state.mutante, Number(animal.id.split('.')[1]) || 0, this.passada);
     this.game.scene.add(bot._boarVisual);
     this.emitir('BOAR_SPAWN', { i: animal.id, type: animal.type, entrance: animal.entrance, wave: this.state.wave });
     this.slots.set(animal.id, bot);
@@ -958,7 +960,7 @@ class InvasaoJavaporcos {
   }
 
   desativar(bot) {
-    liberarPassada(bot._boarVisual);
+    this.passada.liberarPassada?.(bot._boarVisual);
     if (bot._boarVisual) this.game.scene.remove(bot._boarVisual);
     if (bot.mesh?.group) bot.mesh.group.visible = false;
     if (bot._boarId) this.slots.delete(bot._boarId);
@@ -990,7 +992,7 @@ class InvasaoJavaporcos {
     this.corpses.push({ visual: pivot, startedAt: this.game.time, baseY: pivot.position.y, side });
     while (this.corpses.length > MAX_CORPSES) {
       const antigo = this.corpses.shift();
-      liberarPassada(antigo.visual); this.game.scene.remove(antigo.visual);
+      this.passada.liberarPassada?.(antigo.visual); this.game.scene.remove(antigo.visual);
     }
     this.slots.delete(id);
     bot._boarVisual = null; bot._boarId = null; bot._boarType = null;
@@ -1000,7 +1002,7 @@ class InvasaoJavaporcos {
   atualizarCadaveres() {
     for (let i = this.corpses.length - 1; i >= 0; i--) {
       const corpse = this.corpses[i];
-      selecionarDetalhePassada(corpse.visual.children[0], corpse.visual.position.distanceTo(this.game.player.pos), this.state.mutante);
+      this.passada.selecionarDetalhePassada?.(corpse.visual.children[0], corpse.visual.position.distanceTo(this.game.player.pos), this.state.mutante);
       const pose = poseMorteJavaporco(this.game.time - corpse.startedAt, corpse.side);
       corpse.visual.rotation.z = pose.tilt;
       corpse.visual.position.y = corpse.baseY - pose.sink;
@@ -1012,7 +1014,7 @@ class InvasaoJavaporcos {
         corpse.assentado = true;
       }
       if (!pose.done) continue;
-      liberarPassada(corpse.visual);
+      this.passada.liberarPassada?.(corpse.visual);
       this.game.scene.remove(corpse.visual);
       this.corpses.splice(i, 1);
     }
@@ -1020,7 +1022,7 @@ class InvasaoJavaporcos {
 
   limparCadaveres() {
     for (const corpse of this.corpses) {
-      liberarPassada(corpse.visual);
+      this.passada.liberarPassada?.(corpse.visual);
       this.game.scene.remove(corpse.visual);
     }
     this.corpses.length = 0;
@@ -1439,7 +1441,7 @@ class InvasaoJavaporcos {
     const tempo = this.game.time;
     visual.visible = bot.alive;
     visual.position.copy(bot.pos);
-    selecionarDetalhePassada(visual, bot.pos.distanceTo(this.game.player.pos), this.state.mutante);
+    this.passada.selecionarDetalhePassada?.(visual, bot.pos.distanceTo(this.game.player.pos), this.state.mutante);
     const sombra = bot.pos.distanceToSquared(this.game.player.pos) < 24 * 24;
     if (visual.userData.sombra !== sombra) {
       visual.userData.sombra = sombra;
@@ -1465,7 +1467,7 @@ class InvasaoJavaporcos {
       visual.rotation.z += Math.sin(corpo.fase)*.035*corpo.ritmo;
       for(const rig of visual.userData.passada?.rigs||[])rig.head.rotation.y=Math.sin(corpo.fase*.5)*.06*corpo.ritmo;
     }
-    atualizarPassada(visual, bot.pos, this.game.world, tempo, this.state.mutante);
+    this.passada.atualizarPassada?.(visual, bot.pos, this.game.world, tempo, this.state.mutante);
   }
 
   onDamage(ent, damage, attacker) {
@@ -1592,7 +1594,7 @@ class InvasaoJavaporcos {
   }
   renderScoreboard() {
     if (!this.game.el?.sbCols) return;
-    const heading = document.querySelector('#scoreboard h3');
+    const heading = this.portas.documento?.querySelector('#scoreboard h3');
     if (heading) heading.textContent = `DEFESA DA CIDADE · ${this.state.kills} ABATES · ${Math.round(this.state.dominio * 100)}% OCUPADO POR JAVAPORCOS`;
     if (this.regras.times === 3) {
       const escape = name => String(name).replace(/[<>&"']/g, '');
@@ -1703,7 +1705,7 @@ class InvasaoJavaporcos {
     if (this.game.el?.hud) { delete this.game.el.hud.dataset.objective; delete this.game.el.hud.dataset.humanTeams; }
     this.placarJ?.remove();
     if (this.placarHumanoB) this.placarHumanoB.style.display = this.placarBDisplay;
-    if (this._key) window.removeEventListener('keydown', this._key);
+    if (this._key) this.portas.janela.removeEventListener('keydown', this._key);
     this.hud?.remove();
     this.cinemaTitle?.remove();
     for (const bot of this.boars) this.desativar(bot);
@@ -1712,6 +1714,10 @@ class InvasaoJavaporcos {
   }
 }
 
-export function criarInvasaoJavaporcos(game) {
-  return new InvasaoJavaporcos(game);
+export function criarInvasaoJavaporcos(game, portas = game.portasModos || {}) {
+  if (portas.estrito && (!portas.documento || !portas.janela || typeof portas.carregarModelo !== 'function' ||
+    !['prepararPassada', 'atualizarPassada', 'liberarPassada', 'registrarGeometriaDistante', 'selecionarDetalhePassada'].every((nome) => typeof portas.passada?.[nome] === 'function'))) {
+    throw new Error('Javaporcos: portas obrigatórias ausentes');
+  }
+  return new InvasaoJavaporcos(game, portas);
 }

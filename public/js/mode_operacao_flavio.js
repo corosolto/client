@@ -527,8 +527,10 @@ export function passoEscoltaJogador(state, contexto, dt) {
 }
 
 export class OperacaoFlavio {
-  constructor(game, vipDef) {
+  constructor(game, vipDef, portas = game.portasModos || {}) {
     this.game = game;
+    if (portas.estrito && (!portas.documento || !portas.janela || typeof portas.carregarBoarding !== 'function')) throw new Error('Operação Flávio: portas obrigatórias ausentes');
+    this.portas = portas;
     const jogadorVip = !game.online && !game.dedicated && jogadorEhVip(game.player?.team, game.playerCharId, vipDef);
     this.vip = jogadorVip ? game.player : game.bots.find((bot) => bot.team === 'B') || null;
     this.state = this._novoEstadoDaRodada();
@@ -551,8 +553,8 @@ export class OperacaoFlavio {
       this.atribuirPapeis();
       this._equiparPapeis();
     }
-    if ((!game.dedicated || game.online) && typeof document !== 'undefined') {
-      this.hud = document.createElement('div');
+    if ((!game.dedicated || game.online) && this.portas.documento) {
+      this.hud = this.portas.documento.createElement('div');
       this.hud.id = 'escort-objective';
       this.hud.style.cssText = 'position:fixed;left:50%;top:5.7rem;transform:translateX(-50%);z-index:12;padding:.55rem .9rem;background:#09101cdd;border:1px solid #d8b765;color:#fff;font:700 13px/1.2 system-ui;letter-spacing:.04em;pointer-events:none';
       game.el.hud?.append?.(this.hud);
@@ -561,7 +563,7 @@ export class OperacaoFlavio {
         if (event.code !== 'Space' && event.code !== 'Escape') return;
         this._finalizarCinematic();
       };
-      window.addEventListener('keydown', this._key);
+      this.portas.janela.addEventListener('keydown', this._key);
     }
   }
   restaurarEquipamentoVip() {
@@ -754,7 +756,8 @@ export class OperacaoFlavio {
     const atual = () => !this._boardingDisposed && this._boardingSession === sessao
       && this.cinematic === sessao && this.cinematicActive && this.game.state === 'roundEnd'
       && this._elapsedCinematic() < 9;
-    import('./flavio-boarding.js')
+    if (!this.portas.carregarBoarding) return;
+    this.portas.carregarBoarding()
       .then(({ FlavioBoarding }) => {
         if (!atual()) return;
         const boarding = (this._boarding ??= new FlavioBoarding(this.game));
@@ -1376,11 +1379,11 @@ export class OperacaoFlavio {
     this._boardingDisposed = true;
     this._boarding?.dispose();
     this._boarding = null;
-    if (this._key) window.removeEventListener('keydown', this._key);
+    if (this._key) this.portas.janela.removeEventListener('keydown', this._key);
     this.hud?.remove();
     this._encerrarFontes();
     this._restaurarAmbiente();
   }
 }
 
-export const criarOperacaoFlavio = (game, vipDef) => game._mapId === 'operacao_flavio' ? new OperacaoFlavio(game, vipDef) : null;
+export const criarOperacaoFlavio = (game, vipDef, portas = game.portasModos || {}) => game._mapId === 'operacao_flavio' ? new OperacaoFlavio(game, vipDef, portas) : null;

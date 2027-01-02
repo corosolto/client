@@ -135,6 +135,31 @@ if (process.argv.includes('--anota')) {
 }
 const { falhas, furos } = mede(fontes, tabela);
 
+if (process.argv.includes('--modos-sem-furos')) {
+  const nomes = ['mode_javaporcos.js', 'mode_operacao_flavio.js'];
+  const semDividas = { ...tabela, dividas: Object.fromEntries(Object.entries(tabela.dividas).filter(([nome]) => !nomes.includes(nome))) };
+  const falhasModos = mede(fontes, semDividas).falhas.filter((falha) => nomes.some((nome) => falha.includes(nome)));
+  for (const falha of falhasModos) console.log(`  ✗ ${falha}`);
+  if (falhasModos.length) process.exit(1);
+  const mutantes = [
+    ['mode_javaporcos.js', "import 'three/addons/loaders/GLTFLoader.js';", 'fora do jogo: three/addons/loaders/GLTFLoader.js'],
+    ['mode_javaporcos.js', 'void document;', 'página: document'],
+    ['mode_javaporcos.js', 'void window;', 'página: window'],
+    ['mode_javaporcos.js', "import './javaporcos_passada.js';", 'view: javaporcos_passada.js'],
+    ['mode_operacao_flavio.js', 'void document;', 'página: document'],
+    ['mode_operacao_flavio.js', 'void window;', 'página: window'],
+    ['mode_operacao_flavio.js', "import './flavio-boarding.js';", 'view: flavio-boarding.js'],
+  ];
+  for (const [nome, injecao, furo] of mutantes) {
+    const alteradas = new Map(fontes).set(nome, `${fontes.get(nome)}\n${injecao}\n`);
+    if (!mede(alteradas, semDividas).furos[nome]?.includes(furo)) {
+      console.error(`  ✗ mutante não detectado: ${nome} ${furo}`);
+      process.exitCode = 1;
+    } else console.log(`  ✓ mutante detectado: ${nome} ${furo}`);
+  }
+  process.exit(process.exitCode || 0);
+}
+
 if (process.argv.includes('--mutantes')) {
   const com = (nome, muda) => new Map(fontes).set(nome, muda(fontes.get(nome) ?? ''));
   const MUTANTES = {
