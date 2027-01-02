@@ -84,7 +84,7 @@ function proxyHeli() {
 }
 
 function proxyBird() {
-  // silhueta do pássaro do map_parque.js com os nomes de nó do GLB da arara
+  // silhueta do pássaro do Parque da Treta com os nomes de nó do GLB da arara
   const group = new THREE.Group();
   const pena = flatMat(0x2f6fd0);
   const corpo = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), pena);
@@ -114,7 +114,7 @@ function proxyPlane() {
   return group;
 }
 
-/* Faixa do avião: CanvasTexture com o texto, padrão do signTexture do map_parque.js. */
+/* Faixa do avião: CanvasTexture com o texto, padrão do signTexture do Parque da Treta. */
 function bannerTexture(texto, bg = '#f2c53d', fg = '#1b2733') {
   const canvas = document.createElement('canvas');
   canvas.width = 1024; canvas.height = 192;

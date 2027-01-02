@@ -139,7 +139,6 @@
     {"id":"upa_24h","nome":"UPA 24h da Treta","modo":"ctf","parado":false,"categorias":["ARENA","COMUNIDADE"]},
     {"id":"obras_prefeitura","nome":"Obras da Prefeitura","modo":"ctf","parado":true,"categorias":["ARENA","COMUNIDADE"]},
     {"id":"atacadao_treta","nome":"Atacadão da Treta","modo":"ctf","parado":true,"categorias":["ARENA","COMUNIDADE"]},
-    {"id":"parque_treta","nome":"Parque da Treta","modo":"ctf","parado":true,"categorias":["ARENA","COMUNIDADE"]},
     {"id":"velho_oeste","nome":"Sertão da Treta","modo":"ctf","parado":false,"categorias":["ARENA","COMUNIDADE"]},
     {"id":"invasao_javaporcos","nome":"Cidade Invadida","modo":"horde","parado":false,"categorias":["CIDADES","AI"]},
     {"id":"distrito_rural","nome":"Distrito Rural","modo":"horde","parado":true,"categorias":["CIDADES","AI"]},
@@ -148,7 +147,8 @@
     {"id":"penitenciaria","nome":"CARANDIRU","modo":"ctf","parado":true,"categorias":["ARENA","COMUNIDADE"]},
     {"id":"praca_poderes_hd","nome":"Praça dos Três Poderes HD","modo":"ctf","parado":true,"categorias":[]},
     {"id":"lisboa_rossio","nome":"Lisboa (Rossio)","modo":"ctf","parado":true,"categorias":[]},
-    {"id":"invasao_morro","nome":"Invasão do Morro","modo":"ctf","parado":true,"categorias":[]}
+    {"id":"invasao_morro","nome":"Invasão do Morro","modo":"ctf","parado":true,"categorias":[]},
+    {"id":"parque_treta","nome":"Parque da Treta","modo":"ctf","parado":true,"categorias":["ARENA","COMUNIDADE"]}
   ],
   "faccoes": [
     {"id":"E","slug":"time-e","catalogId":"E","catalogName":"Esquerda","name":"TIME E","tag":"E","slogan":"A treta se faz na praca!","description":"Esquerdomacho · Lider do Sindicato · Lider do MST · Doutora do SUS · Jovem Mistico","color":"#ff5555","dark":"#e03232","ink":"#ff9a9a","rgb":"255,107,107","bg":"linear-gradient(165deg,#b52e2e 0%,#7a1a1a 52%,#3d0d0d 100%)","crest":"e","art":"time-e","ready":true},

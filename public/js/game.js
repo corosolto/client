@@ -41,6 +41,7 @@ import {
 import { comBots } from './bots.js';
 import { comGranadas } from './granadas.js';
 import { avancarPartida } from './loop-partida.js';
+import { FICHAS } from './mapas/indice.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexStaticRaycast } from './static_raycast_index.js';
@@ -3054,9 +3055,9 @@ export class Game extends comGranadas(comMovimento(comBots({
     if (this.world.slowAt && this.world.slowAt(pos.x, pos.z)) return 'water';
     return {
       ferro_velho: 'gravel', quebrada: 'dirt', corrego: 'dirt', posto_treta: 'gravel',
-      obras_prefeitura: 'dirt', parque_treta: 'grass', velho_oeste: 'wood',
+      obras_prefeitura: 'dirt', velho_oeste: 'wood',
       penitenciaria: 'metal',
-    }[this._mapId] || 'concrete';
+    }[this._mapId] || FICHAS[this._mapId]?.passo || 'concrete';
   }
   // piscina_treta ground weapons: anyone who runs over one grabs it (CS-1.6 style).
   // The gun vanishes and respawns after PICKUP_RESPAWN. No-op on maps without

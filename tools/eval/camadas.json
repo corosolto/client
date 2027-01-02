@@ -51,7 +51,8 @@
         "profile-character-catalog.js",
         "rotas.js",
         "treta-features.js",
-        "version.js"
+        "version.js",
+        "mapas/indice.js"
       ]
     },
     "core": {
@@ -190,6 +191,7 @@
       ],
       "pagina": true,
       "modulos": [
+        "mapas/cenas.js",
         "amazonia_cabins.js",
         "amazonia_fauna_motion.js",
         "amazonia_foliage_clearance.js",
@@ -308,7 +310,6 @@
         "map_navegacao.js",
         "map_obras.js",
         "map_operacao_flavio.js",
-        "map_parque.js",
         "map_penitenciaria.js",
         "map_piscina.js",
         "map_piscinao_ramos.js",
@@ -497,6 +498,16 @@
       ]
     }
   },
+  "pastas": [
+    [
+      "mapas/[^/]+/ficha\\.js",
+      "content"
+    ],
+    [
+      "mapas/[^/]+/.+",
+      "maps"
+    ]
+  ],
   "dividas": {
     "botbrain/brain.js": [
       "página: fetch"

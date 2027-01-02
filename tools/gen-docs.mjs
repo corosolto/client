@@ -41,6 +41,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { v, limpa, mesclar } from './gerado-modo.mjs';
+import { FICHAS } from '../public/js/mapas/indice.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const R = (p) => join(ROOT, p);
@@ -144,7 +145,8 @@ function medir() {
   /* "Fora do registro" = existe no disco e NINGUÉM o importa em maps.js. É o caso do
      map_piscinao_ramos.js (o "Piscinão"), e a distinção importa: arquivo de mapa em
      public/js/ não implica mapa jogável — quem decide é o objeto MAPS. */
-  const arquivosMapa = glob('public/js', (x) => /^map_.*\.js$/.test(x) && /export function build/.test(ler(`public/js/${x}`)));
+  const arquivosMapa = glob('public/js', (x) => /^map_.*\.js$/.test(x) && /export function build/.test(ler(`public/js/${x}`)))
+    .concat(Object.keys(FICHAS).map((id) => `mapas/${id}/cena.js`));
   const importados = new Set([...msrc.matchAll(/from\s+'\.\/(map_[\w]+\.js)'/g)].map((m) => m[1]));
   f.mapas = {
     registrados: mapasJogaveis,

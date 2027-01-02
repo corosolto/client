@@ -41,7 +41,7 @@
           WRAPPER NOMEADOS nos dois mundos (o GLB entra dentro no browser; em
           node ficam vazios). Mede: ≥ 14 wrappers parque-molde-* no mundo
           buildado — contagem real do build: 8 prédios + 4 barracas + roda +
-          roda-base + carrossel = 15 (public/js/map_parque.js, blocos
+          roda-base + carrossel = 15 (mapas/parque_treta/cena.js, blocos
           PREDIOS/kiosk/roda-gigante/carrossel); PARQUE_PROPS contém os 6 ids
           novos; e cada models/props/<id>.glb existe em disco. O mutante
           --mutante=sem-moldes filtra os wrappers do traverse e esvazia os ids
@@ -59,8 +59,10 @@
    ============================================================================ */
 import { THREE, MAPS, initTextures } from './harness.mjs';
 import { LOOK } from '../../public/js/look.js';
-import { PARQUE_PROPS } from '../../public/js/map_parque.js';
+import ficha from '../../public/js/mapas/parque_treta/ficha.js';
 import { existsSync } from 'node:fs';
+
+const { props: PARQUE_PROPS } = ficha;
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || null;
 const conhecidos = new Set(['sem-coreto', 'sem-vegetacao', 'sem-variedade', 'sem-moldes']);
@@ -209,7 +211,7 @@ if (MUTANTE && !mutanteAplicou) {
   const look = LOOK.parque_treta;
   const falta = [];
   if (!sky) falta.push('scene.userData.skyUrl ausente (o mapa não passou pelo applyLook/setMapSky)');
-  if (!look) falta.push('LOOK.parque_treta ausente em public/js/look.js (APPEND na tabela)');
+  if (!look) falta.push('LOOK.parque_treta ausente: o campo `look` da ficha não chegou em look.js');
   put('PV5', !falta.length, falta.length ? falta.join(' · ') : `sky ${sky} · fog do look ${look.neblina ? 'ok' : '?'}`);
 }
 

@@ -549,7 +549,7 @@ const lookSolto = fonteLook.replace('Math.abs(semente | 0)', 'Math.floor(Math.ra
 if (MUTANTE === 'hora-por-cliente') mutou(lookSolto !== fonteLook, 'a semente em defineHora');
 const lookEscuro = fonteLook.replace(' eletrica: true,', ''); if (MUTANTE === 'noite-apagada') mutou(lookEscuro !== fonteLook, 'a luz elétrica em look.js');
 const trocado = { 'hora-por-cliente': lookSolto, 'noite-apagada': lookEscuro }[MUTANTE];
-const { LOOK, defineHora, horasDoMapa } = await import(trocado ? `data:text/javascript,${encodeURIComponent(trocado)}` : new URL('look.js', PUBLICO).href);
+const { LOOK, defineHora, horasDoMapa } = await import(trocado ? `data:text/javascript,${encodeURIComponent(trocado.replaceAll("from './", `from '${PUBLICO.href}`))}` : new URL('look.js', PUBLICO).href);
 const medido = JSON.parse(readFileSync(new URL('./look-horizonte.json', import.meta.url))), horas = horasDoMapa(ID), errosDeHora = [], sairam = new Set();
 for (let k = 1; k <= 60; k++) { const semente = (k * 48271) % 2147483647, a = defineHora(ID, semente), b = defineHora(ID, semente); sairam.add(a); if (a !== b) errosDeHora.push(`semente ${semente}: ${a} e ${b}`); }
 if (sairam.size !== horas.length || horas.length < 2) errosDeHora.push(`60 sementes deram ${[...sairam]} de ${horas}`);

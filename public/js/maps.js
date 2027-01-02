@@ -1,6 +1,8 @@
 import { withVisibleShotOccluders } from './shot_surfaces.js';
 import { JAVAPORCOS_LOADING_WALL } from './javaporcos_apresentacao.js';
 import { carregarModuloComRetry } from './module-retry.js';
+import { FICHAS } from './mapas/indice.js';
+import { CENAS } from './mapas/cenas.js';
 
 /* Mapas sob demanda (lane glm/peso): registro com metadados leves; o módulo da
    arena só entra por carregaMapa. Régua eval:mapasobdemanda; fiação no PR. */
@@ -96,10 +98,6 @@ export const MAPS = {
   atacadao_treta: { name: 'Atacadão da Treta', ctfMode: true,
     props: ['estante_pallets', 'freezer', 'ilha_caixas', 'caixa_cobranca', 'gondola_mercado', 'gondola_eletro', 'stall', 'balcao_acougue', 'balcao_padaria', 'ilha_hortifruti', 'geladeira_bebidas', 'moto_cg', 'drinkstand', 'guarda_sol', 'mesa_guardasol', 'shopping_cart', 'cooler', 'pilha_pneus', 'dumpster', 'vw_9150', 'fileira_carros', 'kombi', 'saveiro', 'opala', 'fiat_uno', 'chevette', 'brasilia_vw', 'fusca', 'fav_house', 'fav_modular', 'fav_brasileira', 'fachada_comercio'],
   },
-  parque_treta: { name: 'Parque da Treta', ctfMode: true,
-    props: ['parque_coreto', 'roda_gigante_roda', 'roda_gigante_base', 'carrossel', 'barraca_quermesse', 'predio_artdeco'],
-    ambience: ['rat', 'pigeonGround', 'dog', 'parrot'],
-  },
   velho_oeste: { name: 'Sertão da Treta', ctfMode: true,
     props: ['sertao_macambira', 'sertao_juazeiro', 'sertao_xique_xique', 'sertao_poco_roda', 'sertao_capelinha', 'caixa_som_baile', 'casa_pedra', 'casa_geminada', 'igrejinha', 'caminhao_antigo'],
     ambience: ['rat', 'pigeonGround', 'parrot', 'calango', 'lagarto', 'sertaoGoat', 'sertaoHen', 'sertaoChick'],
@@ -120,6 +118,9 @@ export const MAPS = {
   invasao_morro: { name: 'Invasão do Morro', ctfMode: true, props: [] },
 };
 
+/* Mapa em pasta própria (mapas/<id>/): a ficha é o registro. Ver docs/docs/criar-mapa-com-ia.md. */
+for (const [id, f] of Object.entries(FICHAS)) MAPS[id] = { name: f.nome, ctfMode: f.bandeira, props: f.props, ...(f.ambience && { ambience: f.ambience }) };
+
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem
    depois de `carregaMapa`; quem chamar `build` sem carregar recebe TypeError alto
    em vez de mapa mudo (LICOES.md, lição 5). */
@@ -139,7 +140,6 @@ const MODULOS = {
   upa_24h: () => import('./map_upa.js'),
   obras_prefeitura: () => import('./map_obras.js'),
   atacadao_treta: () => import('./map_atacadao.js'),
-  parque_treta: () => import('./map_parque.js'),
   velho_oeste: () => import('./map_velho_oeste.js'),
   invasao_javaporcos: () => carregarModuloComRetry(
     () => import('./map_invasao_javaporcos.js'),
@@ -171,7 +171,6 @@ const EXPORTS = {
   upa_24h: { build: 'buildUpa', props: 'UPA_PROPS' },
   obras_prefeitura: { build: 'buildObras', props: 'OBRAS_PROPS' },
   atacadao_treta: { build: 'buildAtacadao', props: 'ATACADAO_PROPS' },
-  parque_treta: { build: 'buildParque', props: 'PARQUE_PROPS', ambience: 'PARQUE_AMBIENCE' },
   velho_oeste: { build: 'buildVelhoOeste', props: 'VELHO_OESTE_PROPS', ambience: 'VELHO_OESTE_AMBIENCE' },
   invasao_javaporcos: { build: 'buildInvasaoJavaporcos', props: 'INVASAO_JAVAPORCOS_PROPS', preload: 'preloadJavaporcos' },
   distrito_rural: {build:'buildDistritoRural',props:'DISTRITO_RURAL_PROPS',preload:'preloadJavaporcos'},
@@ -196,9 +195,9 @@ const _carregados = new Map();
 export function carregaMapa(id) {
   const alvo = resolveMapId(id);
   if (_carregados.has(alvo)) return _carregados.get(alvo);
-  const promessa = Promise.all([MODULOS[alvo](), pediuHD() && VESTIDOS[alvo]?.()]).then(([m, hd]) => {
+  const promessa = Promise.all([(CENAS[alvo] || MODULOS[alvo])(), pediuHD() && VESTIDOS[alvo]?.()]).then(([m, hd]) => {
     const entrada = MAPS[alvo];
-    const nomes = EXPORTS[alvo];
+    const nomes = CENAS[alvo] ? { build: 'monta' } : EXPORTS[alvo];
     for (const campo of ['props', 'ambience']) {
       const doModulo = m[nomes[campo]];
       if (doModulo === undefined) continue;
@@ -246,7 +245,6 @@ export const MAPAS_PARADOS = new Set([
   'distrito_rural',
   'vila_da_mata',
   'mansao',
-  'parque_treta',
   'campomorro',
   'obras_prefeitura',
   'atacadao_treta',
@@ -255,6 +253,7 @@ export const MAPAS_PARADOS = new Set([
   'lisboa_rossio',
   'invasao_morro',
 ]);
+for (const id of Object.keys(FICHAS)) if (FICHAS[id].parado) MAPAS_PARADOS.add(id);
 
 /* A lista que o JOGADOR vê. `MAP_IDS` continua sendo o registro inteiro porque é dele
    que as réguas vivem; quem desenha menu, carrossel, catálogo e rotação usa esta. */

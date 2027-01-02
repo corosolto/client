@@ -13,7 +13,7 @@ if (!(seconds >= 5 && seconds <= 60)) throw Error('--seconds deve ficar entre 5 
 mkdirSync(out, { recursive: true });
 
 const sourceFiles = [
-  'public/js/map_parque.js', 'public/js/map_uv.js', 'public/js/look.js',
+  'public/js/mapas/parque_treta/cena.js', 'public/js/mapas/parque_treta/ficha.js', 'public/js/map_uv.js',
   'public/img/textures/sky_parque.webp',
   'public/models/props/parque_coreto.glb', 'public/models/props/roda_gigante_roda.glb',
   'public/models/props/roda_gigante_base.glb', 'public/models/props/carrossel.glb',

@@ -425,6 +425,7 @@ eval:lotes-do-diff
 eval:juncao
 eval:jobsnavegador
 eval:camadas
+eval:conteudo-em-pasta
 eval:jogo-sozinho
 eval:jogo-sozinho:browser
 eval:fumaca-ao
@@ -578,6 +579,7 @@ const CORE = lista(`
 syntax
 eval:modgraph
 eval:camadas
+eval:conteudo-em-pasta
 eval:host
 eval:escolha-atrasada
 eval:codigo-da-pagina

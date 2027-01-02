@@ -101,6 +101,7 @@ function mede(fontes, tabela) {
       camadaDe.set(modulo, camada);
     }
   }
+  for (const nome of fontes.keys()) if (!camadaDe.has(nome)) { const pasta = tabela.pastas.find(([forma]) => new RegExp(`^${forma}$`).test(nome)); if (pasta) camadaDe.set(nome, pasta[1]); }
   for (const [nome, fonte] of fontes) {
     const camada = camadaDe.get(nome);
     if (!camada) { falhas.push(`CM1 ${nome} não tem camada: ponha em tools/eval/camadas.json (como escolher: docs/adr/0009-camadas-do-jogo.md)`); continue; }
@@ -142,6 +143,8 @@ if (process.argv.includes('--mutantes')) {
     ...Object.fromEntries(['maps.js', 'graffiti_pass.js', 'lajes_raycast_index.js'].map((arquivo) => [
       `Game importa ${arquivo}`, ['CM2', com('game.js', (f) => `import './${arquivo}';\n${f}`)],
     ])),
+    'ficha de mapa importa a cena': ['CM2', com('mapas/de_prova/ficha.js', () => "import './cena.js';\nexport default {};\n")],
+    'cena de mapa importa HUD': ['CM2', com('mapas/de_prova/cena.js', () => "import '../../tp/hud.js';\n")],
     'regra importa HUD': ['CM2', com('ballistics.js', (f) => `import './tp/hud.js';\n${f}`)],
     'regra importa HUD só quando roda': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = () => import('./tp/hud.js');\n`)],
     'regra reexporta visual': ['CM2', com('ballistics.js', (f) => `${f}\nexport { characters } from './characters.js';\n`)],

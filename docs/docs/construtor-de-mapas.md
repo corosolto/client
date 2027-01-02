@@ -118,15 +118,12 @@ excede o orçamento de navegação antes de alocar nós. Se isso acontecer, redu
 ou ajuste o espaçamento. O erro aparece no editor e na CLI, que sai com código 1.
 Delete/Backspace só apagam o objeto selecionado quando o foco está fora de campos editáveis.
 
-## Registrar no menu
+## Registrar no jogo
 
-O editor exporta um `.json`; o menu precisa de um **módulo-casca de 3 linhas** e **3 linhas de
-registro** (o botão **Copiar snippet de registro** gera tudo com os nomes certos):
-
-1. `public/js/map_<id>.js` — importa `buildMapFromJSON`, guarda o `SPEC` (o conteúdo do `.json`)
-   e exporta `build<Nome>` + `<ID>_PROPS` (via `propIdsFromSpec`).
-2. Em `public/js/maps.js`, três registros: a entrada em `MAPS` (nome, `ctfMode`, `props`), o
-   import em `MODULOS` e os nomes de export em `EXPORTS`.
+O botão **Copiar snippet de registro** entrega os dois arquivos da pasta do mapa,
+`public/js/mapas/<id>/cena.js` e `ficha.js`, com os objetos do desenho já listados. Cole o
+conteúdo do `.json` no lugar marcado, escreva a descrição e o autor, e rode `npm run conteudo`.
+O que cada campo quer dizer está em [Criar mapa usando IA](./criar-mapa-com-ia.md).
 
 :::caution Registrar liga o quality gate completo
 Um mapa no menu é varrido por **todas** as réguas de mapa (`map-check` MAP1-MAP6/CTF1-CTF2,

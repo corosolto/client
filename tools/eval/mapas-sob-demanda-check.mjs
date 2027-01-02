@@ -8,7 +8,7 @@
 
    O QUE MEDE:
    G1  BFS pelos imports ESTÁTICOS a partir de public/js/main.js: nenhum
-       ./map_*.js pode ser alcançado (import() dinâmico não conta);
+       ./map_*.js nem mapas/<id>/cena.js pode ser alcançado (import() dinâmico não conta);
    C1  contrato de carregaMapa: instala build no registro, memoiza a promessa,
        reconhece alias de id antigo e mapaCarregado() acompanha;
    C2  a conferência registro×módulo MORDE: props adulterado no registro faz
@@ -17,22 +17,23 @@
        rejeição original sem construir e usa o construtor do mapa trocado.
 
    MUTAÇÕES: `--mutante=estatico` planta import estático de map_piscina.js numa
-   cópia da árvore e EXIGE que G1 acenda; `--mutante=registro` adultera o props
+   cópia da árvore e EXIGE que G1 acenda; `--mutante=estatico-pasta` faz o mesmo com a
+   cena de um mapa em pasta, no import sem nome; `--mutante=registro` adultera o props
    do registro e EXIGE que C2 rejeite; `--mutante=ordem` constrói antes do await
    e EXIGE que C3 veja a inversão.
 
-   Uso: node tools/eval/mapas-sob-demanda-check.mjs [--mutante=estatico|registro|ordem]
+   Uso: node tools/eval/mapas-sob-demanda-check.mjs [--mutante=estatico|estatico-pasta|registro|ordem]
    ============================================================================ */
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const RAIZ = resolve(import.meta.dirname, '../..');
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1];
-if (mutante && !['estatico', 'registro', 'ordem'].includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
+if (mutante && !['estatico', 'estatico-pasta', 'registro', 'ordem'].includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
 function varreGrafo(dirJs) {
-  const estaticoDe = (src) => [...src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+['"](\.[^'"]+)['"]/g)].map((m) => m[1]);
+  const estaticoDe = (src) => [...src.matchAll(/(?:^|\n)\s*(?:import|export)\b(?:[^;'"]*?from)?\s*['"](\.[^'"]+)['"]/g)].map((m) => m[1]);
   const vistos = new Set();
   const fila = ['main.js'];
   const arestas = [];
@@ -43,7 +44,7 @@ function varreGrafo(dirJs) {
     let src;
     try { src = readFileSync(join(dirJs, arquivo), 'utf8'); } catch { continue; }
     for (const spec of estaticoDe(src)) {
-      const alvo = spec.startsWith('./') ? spec.slice(2) : spec;
+      const alvo = posix.join(posix.dirname(arquivo), spec);
       const rel = alvo.endsWith('.js') ? alvo : `${alvo}.js`;
       arestas.push([arquivo, rel]);
       fila.push(rel);
@@ -55,8 +56,10 @@ function varreGrafo(dirJs) {
 /* Arenas são os alvos da lane (os 18 construtores de mundo do registro). Auxiliares
    de mapa (decals, sky, surface_finish, previews) são infra compartilhada e ficam. */
 const arenasDoRegistro = (dirJs) => {
-  const src = readFileSync(join(dirJs, 'maps.js'), 'utf8');
-  return new Set([...src.matchAll(/import\('\.\/(map_[a-z0-9_]+\.js)'\)/g)].map((m) => m[1]));
+  const le = (arquivo, rx, pasta = '') => [...readFileSync(join(dirJs, arquivo), 'utf8').matchAll(rx)].map((m) => pasta + m[1]);
+  const soltas = le('maps.js', /import\('\.\/(map_[a-z0-9_]+\.js)'\)/g), emPasta = le('mapas/cenas.js', /import\('\.\/([a-z0-9_]+\/cena\.js)'\)/g, 'mapas/');
+  if (!emPasta.length) throw new Error('nenhuma cena lida de mapas/cenas.js: a régua não sabe medir');
+  return new Set([...soltas, ...emPasta]);
 };
 
  const mapasNoGrafo = (dirJs) => {
@@ -110,13 +113,14 @@ async function verificaFronteira(comMapaCarregado) {
 let falhou = false;
 let dirMutante = null;
 try {
-  if (mutante === 'estatico' || mutante === 'ordem') {
+  if (mutante?.startsWith('estatico') || mutante === 'ordem') {
     dirMutante = mkdtempSync(join(tmpdir(), 'mapas-demanda-'));
     cpSync(join(RAIZ, 'public/js'), join(dirMutante, 'js'), { recursive: true });
     const alvo = join(dirMutante, 'js/maps.js');
     const src = readFileSync(alvo, 'utf8');
-    if (mutante === 'estatico') {
-      writeFileSync(alvo, `import { buildPoolDay } from './map_piscina.js';\n${src}`);
+    if (mutante.startsWith('estatico')) {
+      const cena = mutante === 'estatico' ? 'map_piscina.js' : [...arenasDoRegistro(join(dirMutante, 'js'))].find((a) => a.startsWith('mapas/'));
+      writeFileSync(alvo, `import ${mutante === 'estatico' ? '* as cenaNoBoot from ' : ''}'./${cena}';\n${src}`);
     } else {
       const correto = '  await carregar(alvo);\n  return usar(mapas[alvo], alvo);';
       const invertido = '  const resultado = usar(mapas[alvo], alvo);\n  await carregar(alvo);\n  return resultado;';
@@ -129,23 +133,23 @@ try {
   const noGrafo = mapasNoGrafo(dirJs);
   const g1 = noGrafo.length === 0;
 
-  if (mutante === 'estatico') {
+  if (mutante?.startsWith('estatico')) {
     if (g1) {
-      console.error('MUTAÇÃO PASSOU — import estático de map_piscina.js não foi visto no grafo do boot.');
+      console.error('MUTAÇÃO PASSOU — import estático de cena não foi visto no grafo do boot.');
       falhou = true;
     } else {
-      console.log(`mutante estatico reprovado como devia: ${noGrafo[0].join(' -> ')}`);
+      console.log(`mutante ${mutante} reprovado como devia: ${noGrafo[0].join(' -> ')}`);
     }
   } else if (!g1) {
     console.error('G1 reprovado: módulos de mapa no grafo estático do boot:');
     for (const [de, alvo] of noGrafo) console.error(`  ✗ ${de} -> ${alvo}`);
     falhou = true;
   } else {
-    console.log('G1 ok: nenhum map_*.js no grafo estático do boot.');
+    console.log('G1 ok: nenhuma cena de mapa no grafo estático do boot.');
   }
 
   /* ---------- C1/C2/C3: contratos do carregamento lazy ---------- */
-  if (mutante !== 'estatico') {
+  if (!mutante?.startsWith('estatico')) {
     globalThis.location = new URL('http://localhost/');
     globalThis.window = globalThis;
     const maps = await import(`file://${join(dirJs, 'maps.js')}?m=${Date.now()}`);

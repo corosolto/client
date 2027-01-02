@@ -179,9 +179,10 @@ enters the game in a T-pose.
 
 ### Adding a map
 
-Create `public/js/map_<nome>.js` exporting a `build*`, registered in
-`public/js/maps.js` (`MAPS`). Colliders are AABBs declared alongside each mesh.
-Mirror it in `src/data/jogo.ts` (`MAPAS`) so the map appears on `/mapas`.
+Create the folder `public/js/mapas/<id>/` with `ficha.js` (data) and `cena.js` (`monta(scene, T)`),
+then run `npm run conteudo`. No other game file changes. Colliders are AABBs declared alongside
+each mesh. The step-by-step guide is `docs/docs/criar-mapa-com-ia.md`. When the map leaves the
+workshop, mirror it in `src/data/jogo.ts` (`MAPAS`) so it appears on `/mapas`.
 
 **Without writing code:** the "map as data" format (`public/js/map_json.js`) loads
 an arena from a JSON descriptor — boxes, ramps, platforms, water, GLB props,
