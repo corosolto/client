@@ -7,7 +7,6 @@ import { ajustarAnisotropia } from './textures.js';
 import { MAPS, resolveMapId } from './maps.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
 import { criarOperacaoFlavio } from './mode_operacao_flavio.js';
-import { atualizaCortes } from './mapprops.js';
 import { buildCharacter, poseCharacter, byId, CHARACTERS, charWeapon, podeNoLado } from './characters.js';
 import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver } from './glbchars.js';
 import { weaponModel, weaponCFG, hasWeapon, preloadWeapons, ONE_HANDED, WEAPON_IDS, PISTOLS, gripPoints } from './weapons.js';
@@ -32,7 +31,6 @@ import { factionColor, factionInk } from './factions.js';
 import { ESPELHO } from './paleta.js';
 import { PlayerRecorder } from './botbrain/recorder.js';   // BOTBRAIN: grava (estado→ação) do jogador (só quando recordTraining)
 import { BotBrain } from './botbrain/brain.js';            // BOTBRAIN: inferência (rede treinada rodando no bot)
-import { createSoundscape } from './soundscape.js';        // vida 1: áudio ambiente por mapa (world.sound)
 import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não roda a passada de grafite (ver o cabeçalho de grafitar)
 import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe, limparTexturas } from './authoredvm.js';
 import { VM_RUNTIME } from './vmlaunch.js';
@@ -4127,6 +4125,7 @@ export class Game extends comGranadas(comMovimento(comBots({
   _teamMarkTex() { return null; }
   _ensureDolly() { return null; }
   _tickDolly() {}
+  _apresentarQuadro() {}
   _dollyDescartado() {}
   // Telas de morte, clarão e aviso: telas-da-partida.js, para quem vê a partida.
   _banner() {}
@@ -5115,37 +5114,7 @@ export class Game extends comGranadas(comMovimento(comBots({
 
     // Só o último passo do quadro desenha (#295).
     if (!render) return;
-    // vegetação longe some (mapprops `cortes`): é desenho, então mora depois do portão
-    atualizaCortes(this.world.root, this.camera.position.x, this.camera.position.z);
-    // HUD e radar são DESENHO, não estado: ficam DEPOIS do portão. Antes rodavam em todo passo —
-    // 57 operações de Canvas2D por quadro exibido a 5 FPS (régua tools/eval/passo-sim-check.mjs).
-    this._updateHud();
-    this._updateRadar();
-    this._sincronizarArmaduraVisual();
-    // hint de pointer lock: visível só quando o jogo está ativo mas sem lock
-    if (this.el.lockHint)
-      this.el.lockHint.classList.toggle('hidden',
-        this.testMode || this.mobile || this.paused || this._ponteiroPreso() || this.espectando() ||
-        (this.state !== 'live' && this.state !== 'countdown'));
-    this._rafFrames = (this._rafFrames || 0) + 1;   // fps REAL de render (lido pelo overlay de rede)
-    this._lente?.desenha(this.renderer, this.scene, this.camera, this.vmCamera, this._zoomFov(this.player.weapon));
-    if (this._lente?.aberta > 0.88) this.el.crosshair.style.display = 'none';
-    this.renderer.render(this.scene, this.camera);
-    // VM overlay SEM pós (quality low / ?bloom=0): o composer não existe, então desenha
-    // a vmScene por cima do mundo aqui (com pós, o RenderPass do bloom.js já faz isso).
-    if (!this.renderer.__postPatched && this.vmScene) {
-      const r = this.renderer;
-      r.autoClear = false; r.clearDepth();
-      r.render(this.vmScene, this.vmCamera);
-      r.autoClear = true;
-    }
-    if (this._flashCapturar) { this._tickCegueiraJogador(); this._capturarRetida(); }
-    this._tickDolly(dt);
-    this.world.ambience?.update(dt, this.player.pos);
-    const mapSound = this.sfx.pack?.mapSoundscapes?.[this._mapId] || this.world.sound;
-    if (!this.soundscape && mapSound) this.soundscape = createSoundscape(this.sfx, mapSound);
-    this.soundscape?.update(dt, this.player.pos);
-    this.world.update?.(dt, this.time);
+    this._apresentarQuadro(dt);
   }
 
   /* ================= teardown ================= */

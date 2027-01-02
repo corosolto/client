@@ -223,17 +223,18 @@ cobra(hd[0] === 3 && hd.every((n, i) => Number.isInteger(n) && (i === 0 || n <= 
 
 /* QA11 · e o corte CHEGA à tela. Lê o uso, não a declaração: uma tabela bonita com um
    `atualizaCortes` que ninguém chama é a lição do BUG-02 outra vez. */
-const props = fs.readFileSync(path.join(RAIZ, 'public/js/mapprops.js'), 'utf8');
+const qualidade = fs.readFileSync(path.join(RAIZ, 'public/js/mapquality.js'), 'utf8');
 const game = codigoDoJogo();
 const mainJs = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
 const gpuParticles = fs.readFileSync(path.join(RAIZ, 'public/js/gpuparticles.js'), 'utf8');
 const mainComEfeitos = MUTAR === 'sem-efeitos'
   ? mainJs.replace('game?.aplicarEfeitosAdaptativos?.(d.efeitos ?? 1);', '')
   : mainJs;
-const corte = (props.match(/export function atualizaCortes[\s\S]*?\n\}/) || [''])[0];
+const corte = (qualidade.match(/export function atualizaCortes[\s\S]*?\n\}/) || [''])[0];
 cobra(/corteVegetacao\(\)/.test(corte) && /im\.userData\.corte \* f/.test(corte),
   'QA11 · o corte multiplica a distância do mapa pelo fator do degrau');
-cobra(/atualizaCortes\(this\.world\.root/.test(game) && game.indexOf('atualizaCortes(this.world.root') > game.indexOf('if (!render) return;'),
+cobra(/if \(!render\) return;\s*this\._apresentarQuadro\(dt\)/.test(game)
+  && /_apresentarQuadro\(dt\) \{\s*atualizaCortes\(this\.world\.root/.test(game),
   'QA11b · e roda uma vez por quadro DESENHADO, depois do portão de render');
 cobra(/definirCorteVegetacao\(d\.mato/.test(mainJs),
   'QA11c · quem escreve o fator é a escada, no mesmo lugar que aplica o degrau');
