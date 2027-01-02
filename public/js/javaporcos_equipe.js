@@ -1,4 +1,5 @@
-export function equipeJavaporcos(settings, busca = globalThis.location?.search || '') {
+/* `busca` é a query da página, passada por quem monta a partida (main.js): ?boarsteer=0 desliga a direção fluida (A/B do dono). */
+export function equipeJavaporcos(settings, busca = '') {
   const raw = Number(settings.javaporcos?.defensores ?? (1 + (settings.allyBots || 0)));
   const total = Math.max(4, Math.min(8, Number.isFinite(raw) ? Math.round(raw) : 4));
   const tres = settings.javaporcos?.times === 3;
