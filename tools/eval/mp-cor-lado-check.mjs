@@ -75,7 +75,10 @@ let Game = H.Game;
 if (gameSrc !== gameOrig) {
   const c = path.join(RAIZ, 'public/js', `.mut-cor-${process.pid}.js`);
   fs.writeFileSync(c, gameSrc);
-  try { ({ Game } = await import(pathToFileURL(c).href)); } finally { fs.rmSync(c, { force: true }); }
+  try {
+    ({ Game } = await import(pathToFileURL(c).href));
+    Game = H.comMapa(Game);
+  } finally { fs.rmSync(c, { force: true }); }
 }
 
 /* ── o pedaço real do _startGame que decide lado e facção ─────────────────────── */

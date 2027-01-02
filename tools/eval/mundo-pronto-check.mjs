@@ -11,16 +11,22 @@
      MP1 com `mundoPronto` o `build` não roda, e o mundo entregue é o da partida, na cena.
      MP2 a partida semeada com o mundo pronto é idêntica à que construiu o seu.
      MP3 o dedicado não abre o canvas do mascote nem com `?dolly=1`; quem joga continua abrindo.
+     MP4 a regra usa a montagem, o id e o nome recebidos e recusa a falta de cenário.
+     MP5 a montagem pula a tinta só no dedicado.
 
    Uso: node tools/eval/mundo-pronto-check.mjs [--mutantes]
    ============================================================================ */
 import * as H from './harness.mjs';
-import { jogoCom } from './lib/codigo-do-jogo.mjs';
+import { copiaDoJogo } from './lib/codigo-do-jogo.mjs';
 
+const { grafitar } = await import('../../public/js/graffiti_pass.js');
 const MUTANTES = {
-  'constroi-assim-mesmo': ['MP1', 'mundoPronto || MAPS[this._mapId].build(this.scene, textures)', '(MAPS[this._mapId].build(this.scene, textures), mundoPronto) || MAPS[this._mapId].build(this.scene, textures)'],
+  'constroi-assim-mesmo': ['MP1', 'mundoPronto || monta(this.scene, textures)', '(monta(this.scene, textures), mundoPronto) || monta(this.scene, textures)'],
   'raiz-fora-da-cena': ['MP1', 'if (mundoPronto) this.scene.add(mundoPronto.root);', ''],
   'mundo-sem-colisao': ['MP2', 'if (mundoPronto) this.scene.add(mundoPronto.root);', 'if (mundoPronto) { this.scene.add(mundoPronto.root); mundoPronto.occluders.length = 0; }'],
+  'radar-sem-nome': ['MP4', 'nomeDoMapa: this._nomeDoMapa', "nomeDoMapa: ''"],
+  'sem-erro-de-cenario': ['MP4', 'Game requer mundoPronto ou monta(scene, texturas)', 'erro'],
+  'tinta-no-dedicado': ['MP5', 'grafiteNoDedicado(opcoes.dedicated)', 'grafiteNoDedicado(false)'],
   'mascote-no-dedicado': ['MP3', "this.dedicated || QS.get('dolly') !== '1'", "QS.get('dolly') !== '1'"],
 };
 const MAPA = 'praca_poderes', SEGUNDOS = 12;
@@ -28,7 +34,13 @@ location.search = '?dolly=1';
 const textures = H.initTextures(H.renderer);
 const construir = H.MAPS[MAPA].build;
 let construcoes = 0;
-H.MAPS[MAPA].build = (...a) => { construcoes += 1; return construir(...a); };
+let pulou;
+const raiz = new H.THREE.Group();
+H.MAPS[MAPA].build = (...a) => {
+  construcoes += 1;
+  pulou = !!grafitar({ id: MAPA, root: raiz, T: textures, waypoints: [], bandas: [] }).pass.pulado;
+  return construir(...a);
+};
 
 function sorteio(semente) {
   let s = semente;
@@ -52,9 +64,13 @@ function joga(g) {
   return JSON.stringify(quadros);
 }
 
-function mede(Game) {
+async function mede(trocas) {
+  const modulo = copiaDoJogo(trocas, ['partida-com-mapa.js']);
+  const { Game: Regra } = await modulo('game.js');
+  const { Game } = await modulo('partida-na-tela.js');
   const falhas = [], cobra = (id, certo, texto) => { if (!certo) falhas.push(`${id} ${texto}`); };
   const primeira = sala(Game, {}), mundo = primeira.world;
+  cobra('MP5', pulou, 'o dedicado tentou pintar o mapa');
   construcoes = 0;
   const g = sala(Game, { mundoPronto: mundo });
   cobra('MP1', construcoes === 0, `o build rodou ${construcoes} vez com o mundo pronto`);
@@ -64,14 +80,29 @@ function mede(Game) {
   const canvas = (jogo) => { try { return !!jogo._ensureDolly() || jogo.el.scoreboard.children.some((c) => c.id === 'dollynho-dance'); } catch { return true; } };
   cobra('MP3', !canvas(g), 'o dedicado abriu o canvas do mascote');
   cobra('MP3', canvas(sala(Game, { dedicated: false })), 'quem joga perdeu o mascote do ?dolly=1');
+  cobra('MP5', !pulou, 'o navegador ficou sem grafite');
+
+  let chamada;
+  const isolado = sala(Regra, {
+    mapId: 'externo', nomeDoMapa: 'Teste',
+    monta(scene, t) { chamada = [scene, t]; return construir(scene, t); },
+  });
+  let nome;
+  isolado.hud = { radar: { desenha(dados) { nome = dados.nomeDoMapa; } } };
+  isolado._updateRadar();
+  if (chamada?.[0] !== isolado.scene || chamada[1] !== textures || isolado._mapId !== 'externo' || nome !== 'Teste')
+    falhas.push('MP4 a regra ignorou o construtor, id ou nome recebido');
+  let erro;
+  try { sala(Regra, {}); } catch (e) { erro = e; }
+  if (!/mundoPronto.*monta/.test(erro?.message)) falhas.push('MP4 faltou o erro de cenário ausente');
   return falhas;
 }
 
-const falhas = mede((await jogoCom([])).Game);
+const falhas = await mede([]);
 for (const f of falhas) console.log(`  \x1b[31m✗\x1b[0m ${f}`);
 let cegos = 0;
 if (process.argv.includes('--mutantes')) for (const [nome, [clausula, antes, depois]] of Object.entries(MUTANTES)) {
-  const mordeu = mede((await jogoCom([[antes, depois]])).Game).some((f) => f.startsWith(clausula));
+  const mordeu = (await mede([[antes, depois]])).some((f) => f.startsWith(clausula));
   cegos += !mordeu;
   console.log(mordeu ? `  mutante ${nome}: ${clausula} acendeu` : `  ✗ mutante ${nome} não acendeu ${clausula}: régua cega`);
 }

@@ -4,7 +4,6 @@ import { timesComTerritorio } from './objective-result.js';
 import * as THREE from 'three';
 import {alturaOlhos} from './player_height.js';
 import { ajustarAnisotropia } from './textures.js';
-import { MAPS, resolveMapId } from './maps.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
 import { criarOperacaoFlavio } from './mode_operacao_flavio.js';
 import { buildCharacter, poseCharacter, byId, CHARACTERS, charWeapon, podeNoLado } from './characters.js';
@@ -31,7 +30,6 @@ import { factionColor, factionInk } from './factions.js';
 import { ESPELHO } from './paleta.js';
 import { PlayerRecorder } from './botbrain/recorder.js';   // BOTBRAIN: grava (estado→ação) do jogador (só quando recordTraining)
 import { BotBrain } from './botbrain/brain.js';            // BOTBRAIN: inferência (rede treinada rodando no bot)
-import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não roda a passada de grafite (ver o cabeçalho de grafitar)
 import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe, limparTexturas } from './authoredvm.js';
 import { VM_RUNTIME } from './vmlaunch.js';
 import { viewmodelVisibility } from './vmvisibility.js';
@@ -54,7 +52,7 @@ import { comGranadas } from './granadas.js';
 import { avancarPartida } from './loop-partida.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
-import { indexLajesRaycast } from './lajes_raycast_index.js';
+import { indexStaticRaycast } from './static_raycast_index.js';
 export { cenarioDaUrl } from './cenarios.js';
 import {
   ROUNDS_MAX, sanitizeRounds, roundsDoCenario, BOT_WEAPON_POOL, sorteioDoElenco,
@@ -65,7 +63,7 @@ export {
 } from './escolhas-da-partida.js';
 const { pickMatchRoster, elencoDaEscolta, _doLado, _sorteavel } = sorteioDoElenco({ CHARACTERS, byId, podeNoLado });
 export { pickMatchRoster, elencoDaEscolta };
-usarIndiceEstatico(indexLajesRaycast);
+usarIndiceEstatico(indexStaticRaycast);
 export { saidaPenetracao, resolverRaio };
 // Reexporta pra não quebrar quem já consumia a tabela daqui: server/room.js (servidor
 // autoritativo) e tools/eval/botdiag.mjs. Consumidor novo importa de data/weapons.js.
@@ -595,8 +593,9 @@ export class Game extends comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
 }), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, GLTFLoader }) {
-  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, nomeDoMapa, monta, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
     super();
+    if (!mundoPronto && typeof monta !== 'function') throw new TypeError('Game requer mundoPronto ou monta(scene, texturas)');
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
     this._ctfOpt = ctf;
@@ -644,10 +643,9 @@ export class Game extends comGranadas(comMovimento(comBots({
     this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 400);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
-    this._mapId = resolveMapId(mapId);
-    grafiteNoDedicado(dedicated);   // antes do build: a passada roda dentro dele
-    // `mundoPronto` é o que o `build` deste mapa devolveu numa partida anterior: o servidor não paga o build de novo.
-    this.world = mundoPronto || MAPS[this._mapId].build(this.scene, textures);
+    this._mapId = mapId;
+    this._nomeDoMapa = nomeDoMapa;
+    this.world = mundoPronto || monta(this.scene, textures);
     if (mundoPronto) this.scene.add(mundoPronto.root);
     this.sfx.setGameMode?.(this.world.mode);
     this._buildEnv();   // IBL: env map de gradiente dusk -> materiais PBR (Standard) ganham ambiente/reflexo
@@ -5033,7 +5031,7 @@ export class Game extends comGranadas(comMovimento(comBots({
 
   _updateRadar() {
     this.hud.radar.desenha({
-      tempo: this.time, nomeDoMapa: MAPS[this._mapId].name, colisores: this.world?.colliders,
+      tempo: this.time, nomeDoMapa: this._nomeDoMapa, colisores: this.world?.colliders,
       jogador: this.player, fov: this.camera.fov, corpos: this.combatants,
       bandeiras: this.ctf ? this.ctfPts : null, corDoTime: (time) => this._teamColor(time),
     });

@@ -39,8 +39,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const option = (n) => process.argv.find((a) => a.startsWith(n + '='))?.slice(n.length + 1);
 const gameFile = path.resolve(option('--game-module') || path.join(ROOT, 'public/js/game.js'));
 
-import { THREE, MAPS, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
-const { Game } = await import(pathToFileURL(gameFile));
+import { comMapa, THREE, MAPS, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
+const { Game: Regra } = await import(pathToFileURL(gameFile));
+const Game = comMapa(Regra);
 
 /* Boot igual ao bootGame do harness com as opções desta régua (cópia mínima para aceitar --game-module). */
 function bootGame(mapId, textures) {

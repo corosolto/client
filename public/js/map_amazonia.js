@@ -11,7 +11,7 @@ import { createFavelaAmbience, placeFauna, CORREGO_FAUNA_ASSETS, AMAZONIA_FAUNA_
 import { createSkyLife } from './skylife.js';
 import { AMB_LOOPS } from './soundscape.js';
 import { detailFor } from './textures.js';
-import { indexLajesRaycast as indexStaticRaycast } from './lajes_raycast_index.js';
+import { indexStaticRaycast } from './static_raycast_index.js';
 
 const QP = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const LOWQ = (() => { try { return JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low'; } catch (e) { return false; } })();

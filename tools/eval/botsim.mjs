@@ -90,7 +90,9 @@ globalThis.Audio = class { play() {} pause() {} };
 const { THREE } = await import('./three-node.mjs');
 const { MAPS } = await import(`${JS}/maps.js`);
 const { initTextures } = await import(`${JS}/textures.js`);
-const { Game } = await import(`${JS}/game.js`);
+const { comMapa } = await import(`${JS}/partida-com-mapa.js`);
+const { Game: Regra } = await import(`${JS}/game.js`);
+const Game = comMapa(Regra);
 // Mapas sob demanda: o build só é instalado por carregaMapa (harness faz o preload
 // completo; aqui carrega só o que o runMap vai usar, na mesma porta).
 const { carregaMapa } = await import(`${JS}/maps.js`);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { initTextures, renderer, sfx, PCHAR, CHARACTERS } from './harness.mjs';
+import { comMapa, initTextures, renderer, sfx, PCHAR, CHARACTERS } from './harness.mjs';
 
 const mutants = {
   individual: ['mode_operacao_flavio.js', 'return epoch + (Math.floor((now - epoch) / 8) + 1) * 8;', 'return now + 2.2;', /mortes na mesma janela aguardam/],
@@ -31,7 +31,8 @@ async function moduleFor(file) {
   console.log('Mutação aplicada: '+mutant);
   return import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 }
-const { Game } = await moduleFor('game.js');
+const { Game: Regra } = await moduleFor('game.js');
+const Game = comMapa(Regra);
 
 console.info = () => {};
 let failed = 0;
