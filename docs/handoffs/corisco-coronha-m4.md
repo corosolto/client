@@ -1,10 +1,9 @@
 # Corisco/M4: a coronha sai do corpo e a mão de apoio volta ao guarda-mão
 
-A guarda `stockFit` do Tiradentes, portada para o Corisco/M4, zerou as 800 interseções de braço
-e tronco com a M4 e afastou a palma de apoio do guarda-mão: 7,56 → 14,11 mm na caminhada da sonda
-CPU. Causa: a arma empurrada para frente pela coronha põe o guarda-mão fora do alcance das 8
-passadas de CCD. O commit declara 32 passadas (`tpMount.stockIk`) no mesmo ponto que liga a guarda,
-presa ao hash do corpo Studio `f68261d1…`. Tiradentes e os demais pares não mudam.
+A guarda `stockFit` do Tiradentes, portada para o Corisco/M4, zerou as 800 interseções de braço e tronco
+com a M4 e afastou a palma de apoio do guarda-mão (7,56 → 14,11 mm na caminhada da sonda CPU): a arma
+empurrada pela coronha põe o guarda-mão fora do alcance das 8 passadas de CCD. O commit declara 32 passadas
+(`tpMount.stockIk`) onde liga a guarda, presa ao hash do corpo Studio `f68261d1…`. Os demais pares não mudam.
 
 ## Números (sonda de estoque da lane, Node 22, base `cb706184e7`)
 
@@ -14,7 +13,7 @@ costas 14,04 / 15,14 (controle 8,06); tiro 8,32 / 8,34 (7,41). Hash do corpo mut
 Tiradentes/carbina, Corisco/carbina e Vlad/G3SG1 idênticos às baselines. Tabela completa no PR #1948.
 Régua: `tools/eval/corisco-stock-fit.test.mjs` (`eval:corisco-stock-fit`, suite fast), com os mutantes
 `sem-coronha`, `poucas-passadas` e `budget-vaza` (orçamento vazando para o Tiradentes) escapando; reproduz
-a sonda bit a bit nos 11 estados que cobre e confere que o Tiradentes/carbina não muda.
+a sonda bit a bit e confere que o Tiradentes/carbina não muda.
 
 ## Prova visual (mounttest.html, Chrome + SwiftShader, quadro 40 da caminhada)
 
@@ -36,6 +35,6 @@ controle | antes | depois, com e sem `porte.glb`.
 ## Verificação
 
 `npm run eval:corisco-stock-fit` e `npm run eval:tpanim3p` (13/13). Mutantes da régua: trocar o hash
-esperado do corpo ou `stockIk = 32` por `8`. Pranchas: `npm run gen:corisco-stock-fit-captura -- <antes.mjs>
-<controle.mjs>`. Sonda histórica e recibos da lane ficam fora do repo (LX1 do `lixo-check`):
-`coro-ops-handoffs/stock-fit-family.VSyujQ/` e o worktree `client-proof-67/t3-91d274ff…`.
+esperado do corpo, `stockIk = 32` por `8`, ou dar o orçamento a todo `stockFit`. Pranchas:
+`npm run gen:corisco-stock-fit-captura -- <antes.mjs> <controle.mjs>`. Sonda histórica e recibos da lane
+ficam fora do repo (LX1 do `lixo-check`): `coro-ops-handoffs/stock-fit-family.VSyujQ/` e o worktree da lane.
