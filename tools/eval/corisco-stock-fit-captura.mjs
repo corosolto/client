@@ -1,19 +1,21 @@
 // Captura antes/depois do Corisco/M4 no mounttest.html (corpo 3P real, weapon:true, mesmo servidor,
 // mesmo quadro da caminhada). "antes" e "controle" trocam SÓ o módulo glbchars.js pela rota do Playwright;
-// o disco não muda. "sem-porte" bloqueia models/anims/porte.glb: é a postura de reserva que a sonda CPU
+// o disco não muda. "sem-porte" bloqueia models/anims/porte.glb: é a postura de reserva que a régua CPU
 // mede (no Node o porte.glb nunca carrega) e onde a mão de apoio fica atrás do guarda-mão com 8 passadas.
 // Registra o SHA-256 do glbchars.js servido, do corpo Studio e da M4 que a página carregou, o residual da
-// palma de apoio ao alvo do IK no quadro capturado, e monta os recortes comparativos.
-// uso: STUDIO_PACK_ROOT=… CHROME_BIN=… node tools/eval/asset-evidence/corisco-stock-fit/captura-antes-depois.mjs <antes.mjs> <controle.mjs> <pasta>
+// palma de apoio ao alvo do IK no quadro capturado, e monta os recortes comparativos (docs/evidencias).
+// Os quadros inteiros ficam em tools/eval/out/ (ignorado pelo git).
+// uso: STUDIO_PACK_ROOT=… CHROME_BIN=… npm run gen:corisco-stock-fit-captura -- <antes.mjs> <controle.mjs> [pasta]
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { subirServe } from '../../lib/serve-eval.mjs';
+import { subirServe } from './lib/serve-eval.mjs';
 
-const [antes, controle, saida] = process.argv.slice(2);
-if (!antes || !controle || !saida) throw new Error('uso: <antes.mjs> <controle.mjs> <pasta>');
+const [antes, controle, saida = 'docs/evidencias/corisco-stock-fit'] = process.argv.slice(2);
+if (!antes || !controle) throw new Error('uso: <antes.mjs> <controle.mjs> [pasta]');
+const QUADROS_DIR = 'tools/eval/out/corisco-stock-fit-captura';
 const PORTA = process.env.PORTA || '9327';
 const BASE = `http://127.0.0.1:${PORTA}`;
 const QUADROS = Number(process.env.QUADROS || 40);
@@ -22,6 +24,7 @@ const VISTAS = (process.env.VISTAS || 'side,tq').split(',');
 const RECORTE = { side: { x: 220, y: 360, w: 420, h: 200 }, tq: { x: 300, y: 340, w: 360, h: 230 } };
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 mkdirSync(saida, { recursive: true });
+mkdirSync(QUADROS_DIR, { recursive: true });
 const gRoot = execSync('npm root -g').toString().trim();
 const pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
 const chromium = pw.chromium || pw.default?.chromium;
@@ -57,7 +60,7 @@ try {
             residualMm: +(palma.distanceTo(alvo) * 1000).toFixed(2) };
         }, QUADROS);
         const chave = `${nome}-${porte}-${vista}`;
-        const arquivo = `${saida}/${chave}.png`;
+        const arquivo = `${QUADROS_DIR}/${chave}.png`;
         await page.screenshot({ path: arquivo });
         quadros[chave] = arquivo;
         receipt[chave] = { ...estado, hashes, quadros: QUADROS, png: sha(readFileSync(arquivo)) };
@@ -85,7 +88,7 @@ for (const vista of VISTAS) {
     }
     linhas.push({ input: await sharp({ create: { width: 3 * W + 16, height: H + 28, channels: 3, background: '#111' } }).composite(celulas).png().toBuffer(), top: linhas.length * (H + 28 + 12), left: 0 });
   }
-  await sharp({ create: { width: 3 * W + 16, height: linhas.length * (H + 28 + 12), channels: 3, background: '#111' } }).composite(linhas).png().toFile(`${saida}/comparativo-${vista}.png`);
+  await sharp({ create: { width: 3 * W + 16, height: linhas.length * (H + 28 + 12), channels: 3, background: '#111' } }).composite(linhas).jpeg({ quality: 92 }).toFile(`${saida}/comparativo-${vista}.jpg`);
 }
 writeFileSync(`${saida}/captura.json`, JSON.stringify(receipt, null, 2));
 console.log('capturas ->', saida);
