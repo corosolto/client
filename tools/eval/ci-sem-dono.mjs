@@ -29,7 +29,7 @@
         node tools/eval/ci-sem-dono.mjs --lote=1/2
    ============================================================================ */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { planejarShards } from './lib/duration-shards.mjs';
 import { SUITES } from './suites.mjs';
@@ -99,7 +99,7 @@ export function donoNoCI({ scripts, workflows, excecoes }) {
 export const LEVE = 4;
 
 /* Um lote de 8 min cabe na conta de 15 min por PR; abaixo disso, job a mais só paga checkout. */
-export const LOTES = 3;
+export const LOTES = 4;
 const ALVO_S = 480;
 export function quantosLotes(passos, segundos = lerExcecoes().segundos) {
   const total = passos.reduce((soma, passo) => soma + (segundos[passo] ?? LEVE), 0);
@@ -109,6 +109,14 @@ export function quantosLotes(passos, segundos = lerExcecoes().segundos) {
 /* Reparte por tempo. No rodízio puro os dois passos mais caros caíram juntos e o lote bateu no limite do job (27/12/2026). */
 export function lote(passos, indice, total, segundos = lerExcecoes().segundos) {
   return planejarShards(passos, Object.fromEntries(passos.map((passo) => [passo, segundos[passo] ?? LEVE])), total)[indice - 1];
+}
+
+/* Tempo declarado que já não é o real deixa um lote vazio e estoura outro: aviso no próprio job. */
+export function envelhecidos(resultados, segundos = lerExcecoes().segundos) {
+  return resultados.filter(({ status, mutantes }) => status === 'ok' && mutantes !== 'pulados').flatMap(({ passo, duracao }) => {
+    const declarado = segundos[passo] ?? LEVE;
+    return Math.max(duracao, declarado) >= 40 && (duracao > declarado * 1.5 || duracao < declarado / 2) ? [{ passo, declarado, medido: Math.round(duracao) }] : [];
+  });
 }
 
 function rodarRunner(passos, saida) {
@@ -125,6 +133,10 @@ function rodarLote(indice, total) {
   const dividas = doLote.filter((passo) => Object.hasOwn(excecoes.divida, passo));
   console.log(`ci-sem-dono: lote ${indice}/${total}, ${vivos.length} passos e ${dividas.length} dívidas`);
   let status = !vivos.length ? 0 : rodarRunner(vivos, `tools/eval/out/ci-sem-dono-${indice}.json`);
+  const medidos = `tools/eval/out/ci-sem-dono-${indice}.json`;
+  if (vivos.length && existsSync(medidos)) for (const { passo, declarado, medido } of envelhecidos(JSON.parse(readFileSync(medidos, 'utf8')).resultados)) {
+    console.log(`::warning title=Tempo velho no lote::${passo} levou ${medido} s e a divisão conta ${declarado} s; atualize segundos em tools/eval/ci-sem-dono.json`);
+  }
   for (const passo of dividas) {
     const r = spawnSync('npm', ['run', '--silent', passo], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     if (r.status === 0) {
