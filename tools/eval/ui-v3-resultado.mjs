@@ -39,7 +39,7 @@ const MUT = {
   'acoes-no-pe': ['RS17', 'v3pt', /\/css\/tp\/resultado\.css/, (t) => t.replace('justify-content:center;gap:calc(20 * var(--k))}', 'justify-content:flex-start;gap:calc(20 * var(--k))}.tp-res__acoes{margin-top:auto!important}')],
   'partilha-lima': ['RS18', 'v3pt', /\/css\/tp\/resultado\.css/, (t) => t.replace('.tp-res__partilha{background:var(--tp-elevado);color:var(--tp-tinta-1);', '.tp-res__partilha{background:var(--tp-ganho);color:var(--tp-asfalto);')],
   'online-revanche': ['RS12', 'v3pt', /\/js\/tp\/resultado\.js/, (t) => t.replace('jogar.hidden = !!semRevanche;', 'jogar.hidden = false;')],
-  'partilha-ponto': ['RS13', 'v3pt', /\/js\/tp\/resultado\.js/, (t) => t.replace("'fim-de-partida'", "'resultado'")],
+  'partilha-ponto': ['RS13', 'v3pt', /\/js\/host-conta\.js/, (t) => t.replace("linkCompartilhavel(caminho, 'fim-de-partida')", "linkCompartilhavel(caminho, 'resultado')")],
   'en-vaza': ['RS9', 'v3en', /\/js\/i18n\.js/, (t) => t.replace("'Outro mapa': 'Another map',", '')],
   'sem-flag': ['RS10', 'legado', /\/js\/main\.js/, (t) => t.replace("if (document.documentElement.dataset.ui === 'v3') {\n  import('./splash-v3.js')", "if (true) {\n  import('./splash-v3.js')")],
 };
