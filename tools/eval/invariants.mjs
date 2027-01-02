@@ -1213,9 +1213,10 @@ bloco('vm', ['AUD1'], async () => {
        MUTAÇÃO QUE FAZ ESTA CLÁUSULA MORDER: apague `+ rg.pos.y` do argumento Y do
        `this.vm.root.position.set(...)` — a recarga deixa de descer na tela e, sem
        `rigConsumido`, o portão inteiro continuava verde. */
-    /* A arma mora em arma-na-mao.js: fora da lista de peças, ou sem a chamada por quadro, o texto
-       acima continua todo no repositório e nada dele é desenhado. Mutantes: aud1-arma-sem-peca e aud1-quadro-sem-arma. */
-    armaMontada: /const PECAS = \[[^\]]*\bArmaNaMao\b/.test(gsrc),
+    /* A arma mora em arma-na-mao.js e montagem-da-arma.js: fora da lista de peças, ou sem a chamada por quadro, o texto
+       acima continua todo no repositório e nada dele é desenhado. Mutantes: aud1-arma-sem-peca,
+       aud1-montagem-sem-peca e aud1-quadro-sem-arma. */
+    armaMontada: /const PECAS = \[[^\]]*\bArmaNaMao\b/.test(gsrc) && /const PECAS = \[[^\]]*\bMontagemDaArma\b/.test(gsrc),
     quadroPedeArma: /^ {4}this\._armaNoQuadro\(dt,/m.test(gsrc),
     rigImportado: /import\s*\{[^}]*\bViewModelRig\b[^}]*\}\s*from\s*'\.\/springs\.js'/.test(gsrc),
     rigAtualizado: /this\.vm\.rig\.update\s*\(/.test(gsrc),
