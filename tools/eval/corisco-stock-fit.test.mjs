@@ -7,26 +7,36 @@
    caminhada. A arma empurrada para frente pela coronha põe o guarda-mão fora do alcance das 8
    passadas de CCD da mão de apoio; com 32 a palma volta a 7,50 mm.
 
+   DOIS CAMINHOS, porque o corpo tem duas posturas. No jogo normal os clipes do porte
+   (`models/anims/porte.glb`) carregam e o Porte3P re-avalia braço, tronco e arma; quando o pacote
+   falha ou ainda não chegou, fica a postura de reserva — a única que o Node media até 02/01, porque
+   `GLTFLoader.load` não resolve URL relativa. Aqui `jogo = true` serve o porte.glb do disco como o
+   browser serviria (`createCharacterRuntime(..., { glbLoad: true })`) e espera `porte.pronto`.
+   Ruben (PR #1948): "uma régua que só vê a postura de reserva fica verde enquanto a pose do jogo piora."
+
    O QUE MEDE, em Node, com os corpos e os clipes dos packs fixados e as armas reais
    (`buildCharacterModel`, 3P, LOD0, 60 Hz). Corisco/M4 nos estados parado, caminhada, corrida,
    agachado, agachado-andando, salto, tiro, lateral, costas e arriba/abaixo. Por quadro:
-     CS1 INTERSEÇÃO  vértices de pele de braços e tronco dentro da M4 (paridade de 6 raios) — zero
-     CS2 APOIO       palma de apoio → triângulos do guarda-mão (±10 cm do ponto de apoio) na caminhada: não
-                     mais longe do que SEM o ajuste de coronha — o controle é medido na mesma execução, com o
-                     hash esperado do corpo trocado (na base cb706184e7 dá 7,56 mm, o número do PR #1948); e o
-                     próprio controle tem de estar dentro de TETO_APOIO_M (lib/grip-tolerancia.mjs, item 153),
-                     para o teto relativo não legitimar um controle que já estava longe
-     CS3 PUNHO       palma direita colada à pega (≤ 0,01 mm), como na sonda de estoque
-     CS4 ESCOPO      Tiradentes/carbina em caminhada: o orçamento de 32 passadas é do Corisco/M4 e não
-                     pode mudar a pose do par que já tinha o ajuste de coronha — a caminhada do
-                     Tiradentes tem de dar igual com e sem a linha do orçamento
+     CS1 INTERSEÇÃO (reserva)   vértices de pele de braços e tronco dentro da M4 (paridade de 6 raios) — zero
+     CS2 APOIO (reserva)        palma de apoio → triângulos do guarda-mão (±10 cm) na caminhada: não mais longe
+                                do que SEM o ajuste, com o controle medido na mesma execução (7,56 mm na base
+                                cb706184e7) e dentro de TETO_APOIO_M (lib/grip-tolerancia.mjs, item 153)
+     CS3 PUNHO (reserva)        palma direita colada à pega (≤ 0,01 mm); no caminho do jogo o porte segura a
+                                arma pela própria pegada, então a distância palma→origem do prop não significa nada
+     CS4 ESCOPO (reserva)       Tiradentes/carbina em caminhada: o orçamento de 32 passadas é do Corisco/M4 —
+                                a caminhada do Tiradentes tem de dar igual com e sem a linha do orçamento
+     CS5 INTERSEÇÃO (jogo)      em todo estado, o ajuste não cria quadro com interseção e o total cai
+                                (na base: 837 → 311 quadros em 11 estados; parado 72 → 0)
+     CS6 APOIO (jogo)           palma de apoio ≤ TETO_APOIO_M em todos os estados, com e sem o ajuste; o
+                                delta por estado vai na tabela impressa, para o olho do dono decidir
+     CS7 ORÇAMENTO (jogo)       com o porte carregado, 8 e 32 passadas dão a MESMA pose: o ganho do orçamento é
+                                da postura de reserva. Se isso deixar de ser verdade, é decisão do dono, não ruído
    O salto vai pelo caminho do jogador (`setAr(true)` → `setAr(false)` no quadro 40, como
-   `corpo-3p.js`), não por `jump()` direto: a sonda histórica media um pico de transição que o
-   jogador não reproduz. A recarga e o saque ficam fora: a recarga do pack desliga o IK de apoio.
+   `corpo-3p.js`), não por `jump()` direto. A recarga e o saque ficam fora: a recarga do pack desliga o IK.
 
    MUTANTES (mesma fonte, trocada em memória; o disco não muda):
-     sem-coronha       o hash esperado do corpo deixa de casar → stockFit off → CS1 acende
-     poucas-passadas   32 → 8 passadas no apoio → CS2 acende
+     sem-coronha       o hash esperado do corpo deixa de casar → stockFit off → CS1 e CS5 acendem
+     poucas-passadas   32 → 8 passadas no apoio → CS2 acende; no jogo nada muda (CS7)
      budget-vaza       o orçamento passa a valer para todo stockFit (Tiradentes incluso) → CS4 acende
    `node --test tools/eval/corisco-stock-fit.test.mjs`. Corpo do Studio pede STUDIO_PACK_ROOT. */
 import assert from 'node:assert/strict';
@@ -56,9 +66,10 @@ const stats = (arr) => {
   return [sorted[Math.ceil(.95 * sorted.length) - 1], sorted.at(-1)];
 };
 
-async function medir(mutante) {
+// `jogo`: serve os GLB preguiçosos (porte.glb) como o browser e espera o porte assentar antes de medir.
+async function medir(mutante, jogo = false) {
   const fonte = fs.readFileSync(path.join(root, 'public/js/glbchars.js'), 'utf8');
-  const rt = await createCharacterRuntime(root, mutante ? MUTANTES[mutante](fonte) : fonte);
+  const rt = await createCharacterRuntime(root, mutante ? MUTANTES[mutante](fonte) : fonte, {}, { glbLoad: jogo });
   try {
     const { G, THREE } = rt;
     const assets = await characterAssets(root, rt, packRoot);
@@ -100,12 +111,16 @@ async function medir(mutante) {
       return best;
     }
 
-    function personagem(id, arma, fases) {
+    async function personagem(id, arma, fases) {
       const def = rt.CHARACTERS.find((c) => c.id === id);
       const resultado = {};
       for (const fase of fases) {
         const b = G.buildCharacterModel(def, { weaponId: arma }), c = b.ctrl, prop = c.ikL?.gun;
         assert.ok(prop && c.tpMount && c.lod === 0, `${id}/${arma} ${fase}: prop, mount e LOD0 ausentes`);
+        if (jogo) {
+          for (let i = 0; i < 160 && !c.porte?.pronto; i++) await new Promise((r) => setTimeout(r, 25));
+          assert.ok(c.porte?.pronto, `${id}/${arma} ${fase}: porte.glb não assentou no caminho do jogo`);
+        }
         b.group.updateMatrixWorld(true);
         inverse.copy(prop.matrixWorld).invert();
         const tris = [];
@@ -179,33 +194,55 @@ async function medir(mutante) {
       }
       return resultado;
     }
-    return { corisco: personagem('corisco', 'm4', FASES), tiradentes: personagem('tiradentes', 'carbine', ['walk']) };
+    const corisco = await personagem('corisco', 'm4', FASES);
+    const tiradentes = jogo ? null : await personagem('tiradentes', 'carbine', ['walk']);
+    return { corisco, tiradentes };
   } finally { rt.cleanup(); }
 }
+const totalDe = (r) => Object.values(r.corisco).reduce((s, x) => s + x.intersecoes, 0);
 
-test('Corisco/M4: coronha fora do corpo, palma de apoio no guarda-mão e punho colado; orçamento só do Corisco/M4 — e os três mutantes escapam', async () => {
+test('Corisco/M4 nos dois caminhos: reserva (coronha fora, apoio de volta, orçamento só do Corisco) e jogo (interseções caem, apoio no teto, orçamento não muda a pose) — mutantes escapam', async () => {
   // Falha de propósito sem o pacote, como cotovelo-3p e reloadclips: pular deixaria a régua verde sem medir.
   assert.ok(packRoot && fs.existsSync(packRoot), 'STUDIO_PACK_ROOT ausente ou inválido: provisione os packs Studio (local `npm run studio:pack:install`; no CI a action studio-packs)');
+
+  // ── postura de RESERVA (sem porte.glb): onde a regressão de 14,11 mm existia ──────────────────────
   const real = await medir(null);
   const semCoronha = await medir('sem-coronha');
-  const total = Object.values(real.corisco).reduce((s, r) => s + r.intersecoes, 0);
-  assert.equal(total, 0, `quadros com interseção: ${Object.entries(real.corisco).filter(([, r]) => r.intersecoes).map(([f, r]) => `${f}=${r.intersecoes}`).join(' ')}`);
+  assert.equal(totalDe(real), 0, `reserva, quadros com interseção: ${Object.entries(real.corisco).filter(([, r]) => r.intersecoes).map(([f, r]) => `${f}=${r.intersecoes}`).join(' ')}`);
   // O teto é relativo ao controle medido aqui, não um literal: a coronha não pode deixar a mão de apoio pior do que estava.
   const tetoMm = semCoronha.corisco.walk.apoioMm[1];
   assert.ok(tetoMm <= TETO_APOIO_M * 1000, `controle sem coronha já estava longe: ${tetoMm.toFixed(3)} mm (teto canônico ${TETO_APOIO_M * 1000} mm)`);
-  assert.ok(real.corisco.walk.apoioMm[1] <= tetoMm, `caminhada: palma de apoio a ${real.corisco.walk.apoioMm[1].toFixed(3)} mm do guarda-mão, controle sem coronha ${tetoMm.toFixed(3)} mm`);
-  for (const [fase, r] of Object.entries(real.corisco)) assert.ok(r.punhoMm[1] <= PUNHO_MAX_MM, `${fase}: punho a ${r.punhoMm[1].toFixed(4)} mm da pega`);
+  assert.ok(real.corisco.walk.apoioMm[1] <= tetoMm, `reserva, caminhada: palma de apoio a ${real.corisco.walk.apoioMm[1].toFixed(3)} mm do guarda-mão, controle sem coronha ${tetoMm.toFixed(3)} mm`);
+  for (const [fase, r] of Object.entries(real.corisco)) assert.ok(r.punhoMm[1] <= PUNHO_MAX_MM, `reserva, ${fase}: punho a ${r.punhoMm[1].toFixed(4)} mm da pega`);
   assert.ok(real.tiradentes.walk.apoioMm, 'Tiradentes/carbina: caminhada sem amostra de apoio');
-
-  const totalSem = Object.values(semCoronha.corisco).reduce((s, r) => s + r.intersecoes, 0);
-  assert.ok(semCoronha.corisco.walk.intersecoes > 0 && totalSem > 0, `sem-coronha escapou: ${totalSem} quadros com interseção`);
+  const totalSem = totalDe(semCoronha);
+  assert.ok(semCoronha.corisco.walk.intersecoes > 0 && totalSem > 0, `sem-coronha escapou na reserva: ${totalSem} quadros com interseção`);
 
   const poucas = await medir('poucas-passadas');
   assert.ok(poucas.corisco.walk.apoioMm[1] > tetoMm, `poucas-passadas escapou: ${poucas.corisco.walk.apoioMm[1].toFixed(3)} mm contra o controle ${tetoMm.toFixed(3)} mm`);
-  assert.equal(Object.values(poucas.corisco).reduce((s, r) => s + r.intersecoes, 0), 0, 'poucas-passadas não deveria reabrir interseções');
+  assert.equal(totalDe(poucas), 0, 'poucas-passadas não deveria reabrir interseções');
   assert.deepEqual(poucas.tiradentes, real.tiradentes, 'o orçamento do Corisco/M4 não pode mexer no Tiradentes/carbina');
 
   const vaza = await medir('budget-vaza');
   assert.deepEqual(vaza.corisco.walk, real.corisco.walk, 'budget-vaza não deveria mudar o Corisco/M4 (o orçamento já valia lá)');
   assert.notDeepEqual(vaza.tiradentes.walk, real.tiradentes.walk, 'budget-vaza escapou: o Tiradentes/carbina ficou igual com o orçamento vazado');
+
+  // ── caminho do JOGO (porte.glb carregado): o que o jogador vê ───────────────────────────────────────
+  const jogo = await medir(null, true);
+  const jogoSem = await medir('sem-coronha', true);
+  const linhas = [];
+  for (const fase of FASES) {
+    const c = jogoSem.corisco[fase], d = jogo.corisco[fase];
+    linhas.push(`${fase.padEnd(12)} interseção ${String(c.intersecoes).padStart(3)} → ${String(d.intersecoes).padStart(3)}   apoio ${c.apoioMm[1].toFixed(2)} → ${d.apoioMm[1].toFixed(2)} mm`);
+  }
+  linhas.push(`total de quadros com interseção: ${totalDe(jogoSem)} → ${totalDe(jogo)}`);
+  console.log(['caminho do jogo (porte.glb), Corisco/M4, controle → ajuste:', ...linhas].join('\n'));
+  for (const fase of FASES) {
+    const c = jogoSem.corisco[fase], d = jogo.corisco[fase];
+    assert.ok(d.intersecoes <= c.intersecoes, `jogo, ${fase}: o ajuste criou quadro com interseção (${d.intersecoes} > ${c.intersecoes})`);
+    assert.ok(c.apoioMm?.[1] <= TETO_APOIO_M * 1000 && d.apoioMm?.[1] <= TETO_APOIO_M * 1000, `jogo, ${fase}: palma de apoio fora do teto canônico (${c.apoioMm?.[1]} / ${d.apoioMm?.[1]} mm)`);
+  }
+  assert.ok(totalDe(jogo) < totalDe(jogoSem), `jogo: o ajuste não reduziu interseções (${totalDe(jogoSem)} → ${totalDe(jogo)})`);
+  const jogoPoucas = await medir('poucas-passadas', true);
+  assert.deepEqual(jogoPoucas.corisco, jogo.corisco, 'no caminho do jogo o orçamento de passadas não deveria mudar a pose (CS7) — se passou a mudar, é decisão do dono');
 });

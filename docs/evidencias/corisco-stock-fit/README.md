@@ -1,33 +1,40 @@
 # Corisco/M4 — prova visual da coronha e da mão de apoio
 
-Duas pranchas de `mounttest.html` (corpo 3P real, `weapon: true`), mesmo servidor, mesmo quadro da
-caminhada (40 × 1/60 s, clipe em 0,794 s); só o `glbchars.js` muda, pela rota do Playwright. Cada prancha
-tem duas linhas — com `porte.glb` (caminho normal do jogo) e sem (postura de reserva, o que a régua CPU
-mede: no Node o `porte.glb` nunca carrega) — e três colunas: controle sem o ajuste de coronha | antes
-(guarda + 8 passadas de CCD) | depois (guarda + 32 passadas). Recortes 3× em torno de arma, mãos e coronha.
+`mounttest.html` (corpo 3P real, `weapon: true`), mesmo servidor, só o `glbchars.js` muda pela rota do
+Playwright. Dois conjuntos, porque o corpo tem duas posturas: no jogo normal os clipes do porte
+(`porte.glb`) carregam e o Porte3P re-avalia braço, tronco e arma; quando o pacote falha ou ainda não
+chegou, fica a postura de reserva — a única que o Node media até 02/01. `captura.json` traz o SHA-256 do
+`glbchars.js` servido em cada célula (controle = `staging` sem a guarda; depois = o `public/js/glbchars.js`
+deste commit), do corpo Studio `f68261d1…`, da M4 `e0904b47…` e do `porte.glb`, além das contagens em
+página (a mesma amostragem da régua: vértices de pele de braços e tronco dentro da M4 por paridade de raios;
+palma de apoio → triângulos do guarda-mão).
 
-- `comparativo-side.jpg` — perfil. `comparativo-tq.jpg` — três quartos.
-- `captura.json` — SHA-256 do `glbchars.js` servido em cada célula (`9c51cf…` controle, `5a11fc…` antes,
-  `9823a4b7…` depois — o mesmo SHA do `public/js/glbchars.js` deste commit), do corpo Studio `f68261d1…` e da M4
-  `e0904b47…` que a página carregou, e o residual palma→alvo do IK no quadro capturado.
+## Caminho do jogo (`jogo-idle.jpg`, `jogo-walk.jpg`, `jogo-aim.jpg` — controle | depois, à distância de jogo e em close 2× da coronha/ombro/mandíbula)
 
-O que se vê (olhado nas duas pranchas):
+Contado em página com `porte.glb` carregado, 72–80 quadros por estado (régua em Node, mesmos estados):
 
-| célula | residual palma→alvo | mão de apoio |
-|---|---|---|
-| controle · com porte | 0,87 mm | no guarda-mão |
-| antes · com porte | 2,03 mm | a 2 mm do guarda-mão |
-| depois · com porte | 2,03 mm | **idêntico ao antes** (0 de 3,63 M pixels diferem) |
-| controle · sem porte | 4,27 mm | no guarda-mão |
-| antes · sem porte | 23,17 mm | aberta no ar, longe do guarda-mão |
-| depois · sem porte | 1,17 mm | no guarda-mão |
+| estado | M4 em braço/tronco, controle → depois | palma de apoio p95/máx (mm), controle → depois | ponta da coronha (mediana) |
+|---|---|---|---|
+| parado | 72/72 → **0/72** (tronco) | 7,34 / 7,35 → 7,33 / 7,33 | ombro +1,6 cm → **+7,9 cm acima do ombro, 8 cm abaixo da cabeça** (na mandíbula) |
+| caminhada | 80/80 → 35/80 (tronco) | 7,66 / 7,66 → 8,48 / 8,48 | −2,3 cm → +3,9 cm acima do ombro; 7,6 → 22,5 cm lateral (sai do peito) |
+| mira (aimPitch 0,65) | 72/72 → 0/72 | 7,34 / 7,35 → 7,33 / 7,33 | como parado |
+| corrida (só régua) | 70 → 64 (braço direito atrás da pega) | 7,49 → 8,44 | — |
+| salto, caminho do jogador (só régua) | 71 → 2 | 7,58 → **21,17** (fora do teto de 20 mm) | — |
+| total, 11 estados (só régua) | **837 → 311** | — | — |
 
-Com os clipes do porte, 8 passadas já convergem e as 32 não mudam a pose; a regressão medida pela sonda
-(14,11 mm) e o efeito da correção (7,50 mm) vivem na postura de reserva. A ponta da coronha lê como
-assentada no ombro em todas as células: as pranchas não provam nem refutam as interseções — a contagem
-de zero quadros da régua é a autoridade.
+O que se vê: o ajuste tira a coronha do peito no parado e na mira (72 → 0) e corta cerca de um terço dos
+quadros em caminhada/agachado/tiro/lateral/costas, mas **sobe a ponta da coronha para a mandíbula** e não
+resolve a corrida (braço direito atrás da pega). A mão de apoio fica 1–2 mm mais longe na maioria dos
+estados e 21 mm no salto. Com o porte carregado, **8 e 32 passadas dão a mesma pose** (as duas colunas
+"antes"/"depois" da caminhada abaixo são pixel-idênticas): o orçamento só ganha na postura de reserva.
+
+## Caminhada com e sem `porte.glb` (`comparativo-side.jpg`, `comparativo-tq.jpg`)
+
+Duas linhas (com porte = caminho normal; sem porte = postura de reserva, o que a sonda CPU media) × três
+colunas (controle | antes: guarda + 8 passadas | depois: guarda + 32). Recortes 3× de arma, mãos e coronha.
+Residual palma→alvo do IK no quadro capturado: com porte 0,87 / 2,03 / 2,03 mm (antes = depois); sem porte
+4,27 / **23,17** / 1,17 mm — é na reserva que a regressão de 14 mm existia e onde as 32 passadas atuam.
 
 Reprodução: `npm run gen:corisco-stock-fit-captura -- <antes.mjs> <controle.mjs>` com `STUDIO_PACK_ROOT` e
-`CHROME_BIN`; os quadros inteiros vão para `tools/eval/out/`. A sonda histórica, seus JSONs e o handoff da
-lane ficam fora do repo (LX1 de `tools/eval/lixo-check.mjs`): `coro-ops-handoffs/stock-fit-family.VSyujQ/`
-e o worktree da lane. Números completos: corpo do PR #1948 e `docs/handoffs/corisco-coronha-m4.md`.
+`CHROME_BIN`; quadros inteiros em `tools/eval/out/`. Números completos e decisão pendente: PR #1948 e
+`docs/handoffs/corisco-coronha-m4.md`.
