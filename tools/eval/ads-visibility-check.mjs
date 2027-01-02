@@ -9,6 +9,7 @@ import { ASPECTOS, mascara, salvarMascaraPng } from './lib/vm-palco.mjs';
 import { ocupacao } from './lib/vm-analise.mjs';
 import * as L from './lib/vm-limiares.mjs';
 import { subirServe } from './lib/serve-eval.mjs';
+import { moduloCom } from './lib/codigo-do-jogo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const mutant = process.argv.includes('--mutante=ads-antigo');
@@ -76,10 +77,9 @@ try {
      tamanho do quadril e a alça invade a janela do alvo. As âncoras são lidas do
      arquivo CURRENT: mutante com âncora morta é pior que nenhum. */
   if (mutant) {
-    const source = fs.readFileSync(path.join(root, 'public/js/game.js'), 'utf8');
-    const broken = source.replace('(shortGun ? 0.35 : 0.50) * a', '0 * a');
-    if (source === broken || !broken.includes('(1 + 0 * a)')) throw new Error('mutante não aplicou: âncora do FOV de ADS mudou em game.js');
-    await page.route('**/js/game.js*', (route) => route.fulfill({ contentType: 'application/javascript', body: broken }));
+    const ancora = '(1 + (shortGun ? 0.35 : 0.50) * mira)', modulo = moduloCom(ancora);
+    const broken = fs.readFileSync(path.join(root, 'public/js', modulo), 'utf8').replace(ancora, '(1 + 0 * mira)');
+    await page.route(`**/js/${modulo}*`, (route) => route.fulfill({ contentType: 'application/javascript', body: broken }));
   }
   // 10 min: o jogo sobe swiftshader (sem GPU) e o `load` espera TODOS os GLBs do
   // catálogo. Em máquina disputada com outras réguas o boot leva minutos, e um

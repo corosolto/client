@@ -34,6 +34,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { execSync } from 'node:child_process';
 import { installViewmodelAssets } from './viewmodel-network-fixture.mjs';
+import { moduloCom } from './lib/codigo-do-jogo.mjs';
 
 const arg = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || `=${d}`)
   .split('=').slice(1).join('=');
@@ -113,11 +114,9 @@ pag.on('pageerror', (e) => { const text = String(e).split('\n')[0].slice(0, 140)
 
 if (MUTANTE === 'semfiacao') {
   // Reproduz EXATAMENTE o defeito do merge: a troca some, o resto fica.
-  const fonte = fs.readFileSync('public/js/game.js', 'utf8')
-    .replace('const authored = melee ? false : (this.vm.authored?.setWeapon(w) || false);',
-             'const authored = false;');
-  if (fonte === fs.readFileSync('public/js/game.js', 'utf8')) throw new Error('semfiacao não aplicou');
-  await pag.route('**/js/game.js*', (r) =>
+  const ligacao = 'const authored = melee ? false : (this.vm.authored?.setWeapon(w) || false);', modulo = moduloCom(ligacao);
+  const fonte = fs.readFileSync(`public/js/${modulo}`, 'utf8').replace(ligacao, 'const authored = false;');
+  await pag.route(`**/js/${modulo}*`, (r) =>
     r.fulfill({ contentType: 'application/javascript; charset=utf-8', body: fonte }));
 }
 if (MUTANTE === 'maos-ocultas') {
@@ -127,11 +126,10 @@ if (MUTANTE === 'maos-ocultas') {
   await pag.route('**/js/authoredvm.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: fonte }));
 }
 if (MUTANTE === 'cano-lateral') {
-  const antes = fs.readFileSync('public/js/game.js', 'utf8');
-  const fonte = antes.replace('return cam.addScaledVector(ray, 1.5);',
+  const boca = 'return cam.addScaledVector(ray, 1.5);', modulo = moduloCom(boca);
+  const fonte = fs.readFileSync(`public/js/${modulo}`, 'utf8').replace(boca,
     'return cam.addScaledVector(ray, 1.5).add(this.camera.getWorldDirection(new THREE.Vector3()).cross(this.camera.up).multiplyScalar(0.2));');
-  if (fonte === antes) throw new Error('cano-lateral não aplicou');
-  await pag.route('**/js/game.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: fonte }));
+  await pag.route(`**/js/${modulo}*`, (r) => r.fulfill({ contentType: 'application/javascript', body: fonte }));
 }
 
 const FAMILIAS = 'ak,ar,mp5,smg,p90,g3,marksman,svd,sniper,bolt,deagle,pistol,revolver,shotgun,lmg,grenade';
