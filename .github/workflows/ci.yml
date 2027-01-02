@@ -1387,8 +1387,6 @@ jobs:
   dco:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      GIT_HTTP_LOW_SPEED_LIMIT: '1000'
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     steps:
       # Leve: história sem blob e só as réguas de CI no disco (CL1 e CL4).

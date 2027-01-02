@@ -54,8 +54,6 @@ jobs:
   ratchet:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      GIT_HTTP_LOW_SPEED_LIMIT: '1000'
     permissions:
       contents: read
       pull-requests: read

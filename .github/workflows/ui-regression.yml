@@ -19,8 +19,6 @@ jobs:
   classify:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    env:
-      GIT_HTTP_LOW_SPEED_LIMIT: '1000'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 10
@@ -55,7 +53,6 @@ jobs:
         timeout-minutes: 15
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-          GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
         run: |
           tenta() { for i in 1 2 3; do "$@" && return 0; echo "::warning::tentativa $i de 3 falhou: $*"; sleep 5; done; return 1; }
           tenta git sparse-checkout disable
