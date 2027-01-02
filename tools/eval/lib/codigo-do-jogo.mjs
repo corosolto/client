@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 
 const JS = new URL('../../../public/js/', import.meta.url);
-export const MODULOS = ['game.js', 'bot-regras.js', 'bot-rota.js', 'bots.js', 'bot-tiro.js', 'bot-cerebro.js', 'efeitos.js', 'granadas.js', 'movimento.js', 'escolhas-da-partida.js', 'arma-na-mao.js', 'corpo-3p.js', 'itens-no-chao.js', 'telas-da-partida.js', 'pagina-da-partida.js', 'quadro-da-partida.js', 'partida-na-tela.js'];
+export const MODULOS = ['game.js', 'bot-regras.js', 'bot-rota.js', 'bots.js', 'bot-tiro.js', 'bot-cerebro.js', 'efeitos.js', 'granadas.js', 'movimento.js', 'escolhas-da-partida.js', 'arma-na-mao.js', 'montagem-da-arma.js', 'corpo-3p.js', 'itens-no-chao.js', 'telas-da-partida.js', 'pagina-da-partida.js', 'quadro-da-partida.js', 'partida-na-tela.js'];
 const le = (modulo) => readFileSync(new URL(modulo, JS), 'utf8');
 const nomeDe = (url) => url.split('?')[0].slice(JS.href.length);
 

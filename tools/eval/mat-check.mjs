@@ -12,7 +12,7 @@
    Nenhuma das três é gosto. As três são propriedades MENSURÁVEIS do estado do
    jogo em node puro, e enquanto ninguém as mediu cada rodada trocou um sintoma
    por outro (o clamp que fez a arma ficar branca existe porque, antes dele, ela
-   ficava preta — ver o bloco do `fixVmMaterials` no game.js).
+   ficava preta — ver o bloco do `fixVmMaterials` em montagem-da-arma.js).
 
    REGRA DE PROCEDÊNCIA (o padrão que o ref-measure.py fixou nesta árvore)
    Nada aqui é tabelado à mão. Cada número tem uma origem:
@@ -46,6 +46,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 const JS = path.join(ROOT, 'public', 'js');
 const GAME_JS = readFileSync(path.join(JS, 'game.js'), 'utf8');
+const MONTAGEM_JS = readFileSync(path.join(JS, 'montagem-da-arma.js'), 'utf8');
 const GLBCHARS_JS = readFileSync(path.join(JS, 'glbchars.js'), 'utf8');
 
 const round = (v, d = 3) => (typeof v === 'number' && isFinite(v) ? +v.toFixed(d) : v);
@@ -54,7 +55,7 @@ const lineOf = (src, idx) => src.slice(0, idx).split('\n').length;
 /* ---------------------------------------------------------------------------
    1. A TRANSFORMAÇÃO DE MATERIAL DE CADA CAMINHO, LIDA DO JOGO
    O mesmo GLB entra em três lugares diferentes do código:
-     VM   game.js `mountRw` -> `fixVmMaterials(rw)`      (1ª pessoa)
+     VM   montagem-da-arma.js `mountRw` -> `fixVmMaterials(rw)`      (1ª pessoa)
      CHÃO itens-no-chao.js, troca do pickup + `_armaCaiu` (arma no chão)
      TP   glbchars.js, mount da arma no boneco           (3ª pessoa)
    Aqui a gente não RE-ESCREVE o que cada um faz: recorta o trecho do arquivo e,
@@ -90,8 +91,8 @@ function sondaMaterial(base) {
 }
 
 function medeCaminhoVM(metalFactor, roughFactor) {
-  const ex = extraiExpressao(GAME_JS, 'const fixVmMaterials =');
-  if (!ex) return { erro: 'fixVmMaterials não encontrado em game.js' };
+  const ex = extraiExpressao(MONTAGEM_JS, 'const fixVmMaterials =');
+  if (!ex) return { erro: 'fixVmMaterials não encontrado em montagem-da-arma.js' };
   const mat = sondaMaterial({ metalness: metalFactor, roughness: roughFactor, envMapIntensity: 1 });
   const o = { isMesh: true, material: mat };
   const alvo = { traverse: (fn) => fn(o) };

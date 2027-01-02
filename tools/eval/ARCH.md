@@ -20,6 +20,7 @@
 | `public/js/movimento.js` | 514 | 32 |
 | `public/js/escolhas-da-partida.js` | 134 | 11 |
 | `public/js/arma-na-mao.js` | 691 | 37 |
+| `public/js/montagem-da-arma.js` | 879 | 13 |
 | `public/js/corpo-3p.js` | 410 | 13 |
 | `public/js/itens-no-chao.js` | 146 | 11 |
 | `public/js/telas-da-partida.js` | 176 | 13 |
@@ -63,7 +64,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 
 | Frente | Faixas em `game.js` | Arquivos exclusivos |
 |---|---|---|
-| **ARMAS / VIEWMODEL** | `244–247` `347–433` `1192–1479` `2665–2765` `2827–2959` `2972–2987` `3034–3061` `3729–3739` | `public/js/arma-na-mao.js` `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` `public/js/efeitos.js` |
+| **ARMAS / VIEWMODEL** | `229–232` `332–356` `1778–1878` `1940–2072` `2085–2100` `2147–2174` `2842–2854` | `public/js/arma-na-mao.js` `public/js/montagem-da-arma.js` `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` `public/js/efeitos.js` |
 | **BOTS / JOGABILIDADE** | `3471–3594` `4166–4540` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` `public/js/movimento.js` |
 | **MAPAS / MUNDO** | `1193–1249` `2073–2358` `3910–4063` `4556–4647` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2586–2600` `4143–4148` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` `public/js/telas-da-partida.js` `public/js/quadro-da-partida.js` |
@@ -87,7 +88,6 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 95 | `VM_QA_ADS` | 4 |
 | 100 | `FLASH_DEBUG_N` | 3 |
 | 103 | `NADE_ESTOQUE` | 8 |
-| 111 | `VM_MAT_LEGACY` | 4 |
 | 117 | `DROP_TTL` | 27 |
 | 146 | `CTF_MATCH_TIME` | 4 |
 | 150 | `KILLS_PER_PLAYER` | 7 |
@@ -114,9 +114,6 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 345 | `HS_MUL` | 3 |
 | 348 | `BALL_CLASS` | 5 |
 | 353 | `STATIC_CLASS` | 75 |
-| 429 | `VM_KNOB` | 19 |
-| 453 | `vmFovForAspect` | 24 |
-| 534 | `VMP` | 6 |
 | 540 | `BOT_SKILLS` | 11 |
 | 552 | `diffKey` | 5 |
 | 557 | `diffMul` | 3 |
@@ -127,11 +124,6 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 591 | `PAGINA_MUDA` | 4 |
 | 595 | `Game` | 4 |
 | 599 | `constructor()` | 594 |
-| 1193 | `_buildEnv()` | 57 |
-| 1250 | `_buildViewModels()` | 3 |
-| 1253 | `_vmFrame` | 285 |
-| 1538 | `_vmFrame` | 142 |
-| 1680 | `_vmMontarTardio` | 15 |
 | 1695 | `_texLocal()` | 4 |
 | 1699 | `_comandosDoToque()` | 27 |
 | 1726 | `_releaseInput()` | 10 |
@@ -295,6 +287,8 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 4152 | `_bloodPoolAt()` | 1 |
 | 4153 | `_landingFx()` | 1 |
 | 4154 | `_ejectCasing()` | 2 |
+| 1193 | `_buildEnv()` | 57 |
+| 2853 | `_montaArma()` | 1 |
 | 2696 | `_applyVmVisibility()` | 36 |
 | 3740 | `_enquadraArma()` | 1 |
 | 3741 | `_vestirMaos()` | 1 |
@@ -314,6 +308,9 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 3755 | `_miraNaTela()` | 1 |
 | 3756 | `_armaNoQuadro()` | 1 |
 | 3757 | `_armaDescartada()` | 2 |
+| 2873 | `_granadaNaMao()` | 1 |
+| 2874 | `_guardaGranada()` | 1 |
+| 2875 | `_arremessoNaMao()` | 2 |
 | 4156 | `setCamView()` | 1 |
 | 4157 | `_toggleCamView()` | 1 |
 | 4158 | `_swapShoulder()` | 1 |
@@ -580,6 +577,27 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 2847 | `_vmlabEnsure()` | 14 |
 | 2861 | `_vmlabFrame()` | 28 |
 | 682 | `_armaDescartada()` | 9 |
+| 692 | `_granadaNaMao()` | 1 |
+| 693 | `_guardaGranada()` | 1 |
+| 694 | `_arremessoNaMao()` | 2 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>montagem-da-arma.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 17 | `NODE_RUNTIME` | 8 |
+| 111 | `VM_MAT_LEGACY` | 4 |
+| 429 | `VM_KNOB` | 19 |
+| 453 | `vmFovForAspect` | 24 |
+| 114 | `MontagemDaArma` | 12 |
+| 126 | `_buildEnv()` | 57 |
+| 183 | `_montaArma()` | 252 |
+| 1250 | `_buildViewModels()` | 3 |
+| 1253 | `_vmFrame` | 285 |
+| 1538 | `_vmFrame` | 142 |
+| 1680 | `_vmMontarTardio` | 15 |
 
 </details>
 

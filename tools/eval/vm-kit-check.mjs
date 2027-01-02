@@ -17,7 +17,7 @@ const arg = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slic
 const CENSO = new URL('./vm-kit-censo.json', import.meta.url), PUB = new URL('../../public/', import.meta.url);
 const ONZE = ['m4', 'md97', 'm400', 'akm', 'm92', 'g3', 'g3sg1', 'mp5', 'pistol', 'revolver38', 'scar'];
 const EM_TROCA = ['g3sg1'];   // corpo novo a caminho no ramo dos fuzis de precisão
-// Zênite do reflexo do jogo, linear (_buildEnv em game.js): quase cinco vezes mais azul que vermelho.
+// Zênite do reflexo do jogo, linear (_buildEnv em montagem-da-arma.js): quase cinco vezes mais azul que vermelho.
 const CEU = [0.075, 0.16, 0.36];
 const MUNICAO = /brass|casing|jacket|bullet|primer|municiador/i;
 

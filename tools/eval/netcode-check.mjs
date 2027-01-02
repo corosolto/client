@@ -1030,7 +1030,7 @@ console.log('\n· nova partida do servidor (`partida`) e viewmodel montado depoi
   const fs = await import('node:fs');
   const net = fs.readFileSync('public/js/net.js', 'utf8');
   const main = codigoDaPagina();
-  const game = fs.readFileSync('public/js/game.js', 'utf8');
+  const game = fs.readFileSync('public/js/montagem-da-arma.js', 'utf8');
   // Régua executável com o NetClient REAL: janela de regex quebra com resets legítimos do ramo.
   const { NetClient } = await import('../../public/js/net.js');
   const cli = new NetClient('ws://fixture.invalid/ws'); let hooks;
@@ -1046,7 +1046,7 @@ console.log('\n· nova partida do servidor (`partida`) e viewmodel montado depoi
     'main.js remonta a partida por cima quando o servidor gira o mapa');
   cobra(/mpMontarPartida\(net, welcome\)/.test(main), 'e o welcome usa o MESMO caminho (uma montagem só)');
   cobra(/this\._vmMontarTardio = \(id\) => \{[\s\S]{0,300}mountRw\(g, id\)[\s\S]{0,600}this\._vmFrame\(true\)/.test(game),   // janela: entre o mount e o enquadramento entrou o esconder da caixa (BUG-121)
-    'game.js monta o GLB do viewmodel que chegou depois do construtor e re-enquadra');
+    'montagem-da-arma.js monta o GLB do viewmodel que chegou depois do construtor e re-enquadra');
   const testaMontagemTardia = (apply) => {
     const chamadas = [];
     const receiver = {

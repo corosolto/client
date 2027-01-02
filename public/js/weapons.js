@@ -33,7 +33,7 @@ const MODEL_ALIAS = {};   // as 3 snipers novas têm modelo próprio (Mint)
 /* `vm` = escala do modelo NO VIEWMODEL (multiplica VM_FRAME.vmScale).
    RODADA DA REFERENCIA MEDIDA: 8 armas tiveram o vm REDUZIDO (shotgun 1->0,86; g3 0,85->0,75;
    md97 0,88->0,87; carbine 1->0,89; tavor 1->0,96; famas 1->0,91; g3sg1 0,85->0,71;
-   sks 0,85->0,83). PORQUE: com a lente do viewmodel fechada de 80 para 42 (game.js,
+   sks 0,85->0,83). PORQUE: com a lente do viewmodel fechada de 80 para 42 (montagem-da-arma.js,
    VM_FOV_DEFAULT — ver o comentario la), a arma cresce angularmente e a coronha, que fica
    ATRAS do grip, se aproxima da lente. A VM8 (tools/eval/invariants.mjs: coronha <= -0,05 no
    PICO DO COICE) e invariante intocavel desta rodada e passou a ser quem trava. Cada valor
@@ -194,7 +194,7 @@ const MAG = {
   ] },
 };
 /* Material: gunmetal fosco. roughness/metalness estão DENTRO da faixa que o
-   `fixVmMaterials` do game.js:1392 impõe no caminho legado (metalness ≤ 0,55,
+   `fixVmMaterials` de montagem-da-arma.js impõe no caminho legado (metalness ≤ 0,55,
    roughness ≥ 0,45), então o pente lê igual nos três caminhos com ou sem esse clamp —
    é o mesmo princípio da MAT1 ("mesmo GLB, mesmo material, nos 3 caminhos").
    `cor` é POR ARMA e foi medida na captura, não escolhida no olho: o pente tem que ficar
@@ -257,13 +257,12 @@ export function setWeaponModel(id, scene) { _cache.set(MODEL_ALIAS[id] || id, sc
 export function weaponCFG(id) { return CFG[id] || CFG.awp; }
 // One-handed weapons get no support hand on a handguard.
 export const ONE_HANDED = new Set(['pistol', 'deagle', 'revolver38', 'knife']);
-// Sidearm slot (tecla 2). Everything else except the knife is a primary (tecla 1).
-export const PISTOLS = new Set(['pistol', 'deagle', 'revolver38']);
+export { PISTOLS } from './data/weapon-profiles.js';
 
 // Pontos de empunhadura no espaço local do grupo do weaponModel() (grip na origem,
 // cano apontando +Z), em metros; null p/ 1 mão. support = palma de apoio de cada arma na 3ª pessoa
 // (data/foregrips.js). fore = fórmula única, só para a 1ª pessoa legada e a recarga na 3ª.
-// ATENÇÃO à convenção: no grupo da viewmodel (game.js) o GLB entra girado em π (cano -Z),
+// ATENÇÃO à convenção: no grupo da viewmodel (montagem-da-arma.js) o GLB entra girado em π (cano -Z),
 // então lá o fore vira z' = GRIP_Z - fore.z; nos mounts de 3ª pessoa o cano é +Z direto.
 export function gripPoints(id) {
   const cfg = weaponCFG(id);

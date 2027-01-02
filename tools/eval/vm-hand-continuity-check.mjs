@@ -173,7 +173,7 @@ for (const [bone, materialName, layout, key] of [['handR_metarig', 'CoroSolto_Ma
   const found = handLayoutOfMesh(mesh); mesh.material = applyTeamHandMaterial(m, { faction: 'E' }, found); refreshTeamHands([mesh], { faction: 'U' });
   check(`${materialName} em ${bone}: atlas do rig ${layout} e troca de time no mesmo rig`, found === layout && mesh.material.userData.teamHands?.key === key);
 }
-const game = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+const game = fs.readFileSync(path.join(ROOT, 'public/js/montagem-da-arma.js'), 'utf8');
 check('Game passa facção para as duas rotas', (game.match(/faction: this\.playerFaction/g) || []).length >= 2);
 
 /* =============================== PARTE 2 ================================== */

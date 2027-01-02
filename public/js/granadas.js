@@ -70,11 +70,11 @@ export const comGranadas = (Base, {
       this._spawnGrenade(this.camera.position, dir, kind, p, f);
     };
     // Sem utilidade sobrando o porte acaba junto com o arremesso: a arma volta à mão.
-    if ((p[ammoKey] | 0) <= 0 && p.nade === kind) { p.nade = null; this.vm.authored?.releaseUtility(); }
+    if ((p[ammoKey] | 0) <= 0 && p.nade === kind) { p.nade = null; this._guardaGranada(); }
     this._cancelReload();   // recarregando e jogou granada: a recarga cai (mesma regra do porte)
     const ANIM_ARREMESSO = 1.05;
     this.playerTP?.ctrl?.grenade?.(ANIM_ARREMESSO, kind);
-    const animou = Boolean(this.vm.authored?.throwUtility(kind, ANIM_ARREMESSO, release));
+    const animou = this._arremessoNaMao(kind, ANIM_ARREMESSO, release);
     /* Sem pacote pago (mobile/legado) a granada sai no ato e não há animação para proteger:
        a janela é só a do arremesso que existe. */
     p.nadeBusyUntil = this.time + (animou ? ANIM_ARREMESSO : 0);
@@ -100,7 +100,7 @@ export const comGranadas = (Base, {
     p.nade = kind;
     this._scope(false, true);
     this._cancelInspect();
-    this.vm.authored?.holdUtility(kind);
+    this._granadaNaMao(kind);
     this._applyVmVisibility();
     this._updateWeaponHud();
     this._deploySfx('pistol');   // saque leve: a granada sai do cinto, não é troca de arma
@@ -109,7 +109,7 @@ export const comGranadas = (Base, {
   _unequipNade() {
     if (!this.player.nade) return false;
     this.player.nade = null;
-    this.vm.authored?.releaseUtility();
+    this._guardaGranada();
     this._applyVmVisibility();
     this._updateWeaponHud();
     return true;

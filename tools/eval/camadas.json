@@ -134,6 +134,7 @@
         "mapquality.js",
         "meleevm.js",
         "mira-lente.js",
+        "montagem-da-arma.js",
         "porte-braco.js",
         "porte-curto-dados.js",
         "porte-curto.js",
@@ -515,13 +516,8 @@
       "view: brasoes.js",
       "view: characters.js",
       "view: emotes.js",
-      "view: fparms.js",
       "view: glbchars.js",
-      "view: meleevm.js",
-      "view: springs.js",
-      "view: textures.js",
-      "view: vmattach.js",
-      "view: weapons.js"
+      "view: textures.js"
     ],
     "glove-skin-stage.js": [
       "view: vmhands.js"

@@ -23,8 +23,8 @@
    POR QUE NÃO O charlineup.html: aquele é régua de COR do elenco — 8 personagens
    enfileirados, um render por chamada, sem avançar o tempo. Aqui é o oposto:
    UM personagem, enquadrado, e o tempo anda de dt em dt para virar sequência.
-   O que os dois compartilham (cena do mapa real, IBL copiado do _buildEnv do
-   game.js, composite do bloom.js) está replicado igual, de propósito: fidelidade
+   O que os dois compartilham (cena do mapa real, IBL copiado do _buildEnv de
+   montagem-da-arma.js, composite do bloom.js) está replicado igual, de propósito: fidelidade
    de luz é o que separa "render do modelo" de "boneco chapado".
 
    OS DOIS FUNDOS, E POR QUE DOIS
@@ -95,7 +95,7 @@ const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.05, 400);
 const textures = initTextures();
 const world = await comMapaCarregado(MAPID, (mapa) => mapa.build(scene, textures));
 
-/* IBL — CÓPIA FIEL de game.js `_buildEnv()`, igual ao charlineup.html. Sem isto o
+/* IBL — CÓPIA FIEL de montagem-da-arma.js `_buildEnv()`, igual ao charlineup.html. Sem isto o
    iblIrradiance é zero e o personagem sai com o piso de luz errado: seria outro
    personagem, com o mesmo rig. */
 (function buildEnv() {

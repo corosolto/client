@@ -17,7 +17,7 @@
    POR QUE NÃO O mounttest.html: aquele tem HemisphereLight 1.1 chapada, sem IBL,
    sem AgX e sem vinheta. Cor de personagem medida ali não é a cor que o dono vê.
    Aqui a cena é o MAPA DE VERDADE (MAPS[id].build -> mesmo sol, mesma hemisférica,
-   mesma névoa), o IBL é o MESMO gradiente HDR do game.js (_buildEnv, replicado
+   mesma névoa), o IBL é o MESMO gradiente HDR de montagem-da-arma.js (_buildEnv, replicado
    abaixo com o comentário apontando a origem) e o composite é o bloom.js
    (enableLightBloom), que é o único caminho de tonemap que o jogo usa.
    Tudo o que muda entre um shot e outro é o QUERY, que é lido pelo CHAR_FX —
@@ -58,7 +58,7 @@ const camera = new THREE.PerspectiveCamera(38, W / H, 0.08, 400);
 const textures = initTextures();
 const world = await comMapaCarregado(MAPID, (mapa) => mapa.build(scene, textures));
 
-/* IBL — CÓPIA FIEL de game.js `_buildEnv()`. Sem isto o `iblIrradiance` é zero e o
+/* IBL — CÓPIA FIEL de montagem-da-arma.js `_buildEnv()`. Sem isto o `iblIrradiance` é zero e o
    piso de irradiância dispara muito mais do que dispara no jogo: a medição diria
    que o piso é mais forte do que ele é. */
 (function buildEnv() {

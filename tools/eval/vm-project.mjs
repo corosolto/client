@@ -46,7 +46,7 @@ function cfgDe(root) {
   return new Function('return ' + src.slice(i + 'const CFG = '.length, j + 2).replace(/Math\.PI/g, String(Math.PI)))();
 }
 function paramsDe(root) {
-  const gjs = ['game.js', 'arma-na-mao.js'].map((m) => path.join(root, 'public/js', m)).filter((m) => fs.existsSync(m)).map((m) => fs.readFileSync(m, 'utf8')).join('\n');
+  const gjs = ['game.js', 'arma-na-mao.js', 'montagem-da-arma.js'].map((m) => path.join(root, 'public/js', m)).filter((m) => fs.existsSync(m)).map((m) => fs.readFileSync(m, 'utf8')).join('\n');
   const configFile = path.join(root, 'public/js/data/vmconfig.js');
   let vjs = fs.existsSync(configFile) ? fs.readFileSync(configFile, 'utf8') : '';
   // Árvores históricas guardavam VM_FRAME em vmattach.js.
