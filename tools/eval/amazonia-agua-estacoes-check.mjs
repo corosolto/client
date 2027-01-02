@@ -5,9 +5,10 @@
 // Ângulos de chegada: quem sai da água chega pelo lado do RIO do eixo da escada, quem
 // vem por terra pelo lado OPOSTO. Os dois têm que alcançar o deck.
 // Escopo: geometria procedural e física no arnês Node; GLB e imagem WebGL não medidos.
-import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { bootGame, initTextures, MAPS } from './harness.mjs';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const MUTANTES = ['pe-na-agua'];
 const mutant = process.argv.find(a => a.startsWith('--mutante='))?.slice(10) || '';
@@ -18,14 +19,10 @@ const mutant = process.argv.find(a => a.startsWith('--mutante='))?.slice(10) || 
    fonte; se deixar de bater, a régua está cega. */
 if (mutant === 'pe-na-agua') {
   const fonte = new URL('../../public/js/map_amazonia.js', import.meta.url);
-  const alvo = new URL(`../../public/js/.amz-agua-${process.pid}.mjs`, import.meta.url);
   const txt = readFileSync(fonte, 'utf8');
   const antes = 'st.e && Math.abs(st.x + st.d[0] * ESCADA_U) < RIO_MEIA_LARGURA)';
   if (txt.split(antes).length !== 2) throw Error('alvo da mutação não é único');
-  try {
-    writeFileSync(alvo, txt.replace(antes, 'st.e && false)'));
-    MAPS.amazonia.build = (await import(alvo.href)).buildAmazonia;
-  } finally { unlinkSync(alvo); }
+  MAPS.amazonia.build = (await moduloMutado('map_amazonia.js', txt.replace(antes, 'st.e && false)'))).buildAmazonia;
 }
 
 const g = bootGame('amazonia', { textures: initTextures(), ctf: true, seed: 13007, bots: 0 });

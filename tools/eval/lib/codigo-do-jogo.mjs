@@ -32,7 +32,7 @@ export function fontesCom(trocas, alem) {
 
 let cargas = 0;
 /* Importa módulos do jogo com outra fonte, na memória: arquivo temporário em public/js derruba quem lista a pasta. */
-function carregaCom(fontes) {
+export function modulosMutados(fontes) {
   const marca = `?mutante=${++cargas}`;
   registerHooks({
     resolve(alvo, contexto, proximo) {
@@ -44,9 +44,9 @@ function carregaCom(fontes) {
   });
   return (modulo) => import(new URL(modulo, JS).href + marca);
 }
-export const moduloMutado = (modulo, fonte) => carregaCom(new Map([[modulo, fonte]]))(modulo);
+export const moduloMutado = (modulo, fonte) => modulosMutados(new Map([[modulo, fonte]]))(modulo);
 /* Devolve o import de uma cópia do jogo com as trocas. `alem` são outros módulos que também mudam. */
-export const copiaDoJogo = (trocas, alem) => carregaCom(fontesCom(trocas, alem));
+export const copiaDoJogo = (trocas, alem) => modulosMutados(fontesCom(trocas, alem));
 export async function jogoCom(trocas) {
   const modulo = copiaDoJogo(trocas);
   return { ...await modulo('game.js'), ...await modulo('partida-na-tela.js') };

@@ -1,15 +1,14 @@
 // PR #527: orientação, subida física de todas as escadas e janela B vista de dentro.
 import { THREE, MAPS, bootGame, initTextures } from './harness.mjs';
-import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
-import { pathToFileURL, fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 const mutant = process.argv.find(a => a.startsWith('--mutante='))?.slice(10) || '';
 if (mutant && !['virar-b', 'bloquear-lance', 'fechar-janela', 'fechar-janela-e', 'bloquear-agua'].includes(mutant)) throw Error('Mutante desconhecido');
 if (mutant === 'virar-b') {
-  const source = new URL('../../public/js/map_amazonia.js', import.meta.url), target = new URL(`../../public/js/.amz-stairs-${process.pid}.mjs`, import.meta.url);
+  const source = new URL('../../public/js/map_amazonia.js', import.meta.url);
   const before = '{ x: 17, z: 29, d: [-1, 0], e: 1 }', text = readFileSync(source, 'utf8');
   if (text.split(before).length !== 2) throw Error('Mutação sem alvo único');
-  try { writeFileSync(target, text.replace(before, '{ x: 17, z: 29, d: [-1, 0], e: -1 }')); MAPS.amazonia.build = (await import(pathToFileURL(fileURLToPath(target)))).buildAmazonia; }
-  finally { unlinkSync(target); }
+  MAPS.amazonia.build = (await moduloMutado('map_amazonia.js', text.replace(before, '{ x: 17, z: 29, d: [-1, 0], e: -1 }'))).buildAmazonia;
 }
 const game = bootGame('amazonia', { textures: initTextures(), ctf: true, seed: 13007, bots: 0 }), world = game.world;
 const stationB = world.amazonia.estacoes.find(s => s.x === 17 && s.z === 29);
