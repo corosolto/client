@@ -24,6 +24,7 @@ eval:toquecontroles
 eval:tpanim3p
 eval:emotes
 eval:emotepartida
+eval:resultadoteclas
 eval:postura
 eval:mapasobdemanda
 eval:glbpeso
