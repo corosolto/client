@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { Game as BaseGame, CHARACTERS, PCHAR, initTextures, renderer, sfx, seedRandom, pickMatchRoster } from './harness.mjs';
+import { comMapa, Game as BaseGame, CHARACTERS, PCHAR, initTextures, renderer, sfx, seedRandom, pickMatchRoster } from './harness.mjs';
 
 const MODE = new URL('../../public/js/mode_operacao_flavio.js', import.meta.url);
 const GAME = new URL('../../public/js/game.js', import.meta.url);
@@ -65,6 +65,7 @@ if (mutant) {
   const modo = dataUrl(reescreve(modeSource, MODE));
   const escolhas = dataUrl(reescreve(readFileSync(ESCOLHAS, 'utf8'), ESCOLHAS, { './mode_operacao_flavio.js': modo }));   // o elenco sai daqui
   ({ Game, elencoDaEscolta } = await import(dataUrl(reescreve(gameSource, GAME, { './mode_operacao_flavio.js': modo, './escolhas-da-partida.js': escolhas }))));
+  Game = comMapa(Game);
   console.log('Mutação aplicada: ' + mutant);
 }
 

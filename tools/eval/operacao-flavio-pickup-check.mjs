@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { Game as BaseGame, CHARACTERS, initTextures, renderer, sfx, seedRandom, pickMatchRoster, elencoDaEscolta } from './harness.mjs';
+import { comMapa, Game as BaseGame, CHARACTERS, initTextures, renderer, sfx, seedRandom, pickMatchRoster, elencoDaEscolta } from './harness.mjs';
 import { WEAPONS } from '../../public/js/data/weapons.js';
 
 const COLETA = 'return b.alive && !b._remote && !b._objectiveNpc && !this._entidadeEscolta(b);';
@@ -61,6 +61,7 @@ if (mutant) {
   assert.equal(gameSource.split(before).length - 1, 1, 'alvo do mutante único');
   ({ Game } = await import('data:text/javascript;base64,' + Buffer.from(gameSource.replace(before, after)
     .replace(/from\s+(['"])([^'"]+)\1/g, (_, quote, spec) => 'from ' + JSON.stringify(spec.startsWith('.') ? new URL(spec, gameUrl).href : import.meta.resolve(spec)))).toString('base64')));
+  Game = comMapa(Game);
   console.log('Mutação aplicada: ' + mutant);
 }
 

@@ -24,7 +24,25 @@ jobs:
     timeout-minutes: 10
     outputs:
       rodar: ${{ steps.filtro.outputs.rodar }}
+      pronto: ${{ steps.rascunho.outputs.pronto }}
     steps:
+      - name: O PR está pronto para a prévia?
+        id: rascunho
+        env:
+          EVENTO: ${{ github.event_name }}
+          RASCUNHO: ${{ github.event.pull_request.draft }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # O evento guarda o estado da hora do push: um `gh pr ready` segundos antes ainda chega como draft.
+          if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ] \
+            && [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)" = "true" ]; then
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=PR em rascunho::prévia pulada; roda no gh pr ready (ready_for_review)"
+          else
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         # Leve: história sem blob e só o filtro no disco (CL1 e CL4).
         with:
@@ -60,7 +78,7 @@ jobs:
   # O build recebe código do PR sem segredos. O deploy fica em cf-preview-deploy.yml.
   preview:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && github.event.pull_request.draft != true && github.event.pull_request.head.repo.full_name == github.repository
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -90,7 +108,7 @@ jobs:
   # Publica um marcador para o workflow confiável não confundir build pulado com sucesso.
   skip:
     needs: decide
-    if: needs.decide.outputs.rodar == 'false' || github.event.pull_request.draft == true || github.event.pull_request.head.repo.full_name != github.repository
+    if: needs.decide.outputs.rodar == 'false' || needs.decide.outputs.pronto == 'false' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

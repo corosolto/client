@@ -89,7 +89,8 @@
         "objective-result.js",
         "player_height.js",
         "recoil.js",
-        "shot_surfaces.js"
+        "shot_surfaces.js",
+        "static_raycast_index.js"
       ]
     },
     "view": {
@@ -132,7 +133,6 @@
         "mapquality.js",
         "meleevm.js",
         "mira-lente.js",
-        "partida-na-tela.js",
         "porte-braco.js",
         "porte-curto-dados.js",
         "porte-curto.js",
@@ -476,6 +476,8 @@
         "menu-music-selection.js",
         "musica-menu.js",
         "papeis-de-parede.js",
+        "partida-com-mapa.js",
+        "partida-na-tela.js",
         "previa-personagem.js",
         "qa-mobile.js",
         "remote-video.js",
@@ -494,9 +496,6 @@
     }
   },
   "dividas": {
-    "audio.js": [
-      "online: apibase.js"
-    ],
     "botbrain/brain.js": [
       "página: fetch"
     ],
@@ -512,9 +511,6 @@
     ],
     "game.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
-      "maps: graffiti_pass.js",
-      "maps: lajes_raycast_index.js",
-      "maps: maps.js",
       "página: Image",
       "página: document",
       "página: location",
@@ -547,24 +543,10 @@
     "javaporcos_direcao.js": [
       "página: location"
     ],
-    "javaporcos_intro.js": [
-      "online: media-rotation.js"
-    ],
-    "lobby-online.js": [
-      "online: apibase.js",
-      "online: client-id.js",
-      "online: host-api.js"
-    ],
-    "main.js": [
-      "online: media-rotation.js"
-    ],
     "netgame.js": [
       "view: characters.js",
       "view: eyewear.js",
       "view: glbchars.js"
-    ],
-    "nos.js": [
-      "online: compartilhar.js"
     ],
     "shot_surfaces.js": [
       "página: location"
@@ -584,9 +566,6 @@
     ],
     "tp/perfil.js": [
       "maps: maps.js"
-    ],
-    "tp/resultado.js": [
-      "online: compartilhar.js"
     ],
     "tp/social.js": [
       "net: nos.js"

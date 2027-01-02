@@ -32,7 +32,7 @@ jobs:
   # aparece como SKIPPED, que o check_automerge aceita. Falha FECHADO: push, dispatch,
   # erro de diff ou do gatilho = roda. Só `rodar=false` exato pula.
   # RASCUNHO: a saída `pronto` é `false` só em `pull_request` com draft exatamente
-  # `true`; chat-desktop exige `pronto != 'false'` (saída ausente = roda).
+  # `true` no evento e agora; chat-desktop exige `pronto != 'false'` (saída ausente = roda).
   # O `smoke` básico (GATILHOS.smoke.leves) roda também no draft: 5,5 min p50, e foi
   # quem reprovou em 10 dos 16 runs vermelhos do smoke-web em 30 d.
   decide:
@@ -53,9 +53,13 @@ jobs:
         env:
           EVENTO: ${{ github.event_name }}
           RASCUNHO: ${{ github.event.pull_request.draft }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ]; then
+          # O evento guarda o estado da hora do push: um `gh pr ready` segundos antes ainda chega como draft.
+          if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ] \
+            && [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)" = "true" ]; then
             echo "pronto=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=PR em rascunho::chat-desktop pulado; roda no gh pr ready (ready_for_review)"
           else

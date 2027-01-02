@@ -1,6 +1,7 @@
 /* A partida que alguém vê: a regra do game.js com as peças que só quem joga enxerga.
    O Game puro chama os mesmos momentos e não desenha nada. */
 import { Game as Regra, BLOOD, GUNFEEL, PUNCH } from './game.js';
+import { comMapa } from './partida-com-mapa.js';
 import { Corpo3P } from './corpo-3p.js';
 import { ItensNoChao } from './itens-no-chao.js';
 import { TelasDaPartida } from './telas-da-partida.js';
@@ -11,7 +12,7 @@ import { portasModosNaTela } from './portas-modos-na-tela.js';
 
 const PECAS = [Corpo3P, ItensNoChao, TelasDaPartida, PaginaDaPartida, QuadroDaPartida, comEfeitos(Object, { BLOOD, GUNFEEL, PUNCH })];
 
-export class Game extends Regra {
+export class Game extends comMapa(Regra) {
   get portasModos() { return portasModosNaTela; }
 }
 for (const { prototype: peca } of PECAS) {
