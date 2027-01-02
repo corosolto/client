@@ -1284,7 +1284,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lote: ${{ fromJSON(needs.setup.outputs.sem_dono || '[1, 2, 3]') }}
+        lote: ${{ fromJSON(needs.setup.outputs.sem_dono || '[1, 2, 3, 4]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 5

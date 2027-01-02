@@ -99,7 +99,7 @@ export function donoNoCI({ scripts, workflows, excecoes }) {
 export const LEVE = 4;
 
 /* Um lote de 8 min cabe na conta de 15 min por PR; abaixo disso, job a mais só paga checkout. */
-export const LOTES = 3;
+export const LOTES = 4;
 const ALVO_S = 480;
 export function quantosLotes(passos, segundos = lerExcecoes().segundos) {
   const total = passos.reduce((soma, passo) => soma + (segundos[passo] ?? LEVE), 0);
