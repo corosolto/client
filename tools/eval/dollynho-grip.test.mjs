@@ -12,14 +12,15 @@ const { gripPoints } = await import('../../public/js/weapons.js');
 await (await characterAssets(root, rt)).seed('dollynho');
 const def = CHARACTERS.find(c => c.id === 'dollynho');
 const world = bone => bone.getWorldPosition(new THREE.Vector3());
-const failures = new Set();
 const extras = await rt.load('models/anims/extras.glb');
 G._extraClips.reload_rifle = extras.animations.find(a => a.name === 'reload_rifle');
 assert.ok(G._extraClips.reload_rifle);
-const mutant = process.argv[2];
-
-for (const [weaponId, preview] of [['pistol', false], ['p90', false], ['p90', true]]) {
+for (const weaponId of ['pistol', 'p90']) {
   G.setWeaponModel(weaponId, (await rt.load(`models/weapons/${weaponId}.glb`)).scene);
+}
+
+function measure(weaponId, preview, mutant) {
+  const failures = new Set();
   const { group, ctrl } = G.buildCharacterModel(def, { weaponId, preview });
   const control = weaponId === 'p90' && !preview ? G.buildCharacterModel(def, { weaponId, preview }).ctrl : null;
   if (control) control.luvasDollynho = null;
@@ -51,7 +52,7 @@ for (const [weaponId, preview] of [['pistol', false], ['p90', false], ['p90', tr
   const gun = mount.getObjectByName('arma-glb');
   const rest = gripPoints(weaponId).support;
   const vertex = i => mesh.localToWorld(mesh.getVertexPosition(i, new THREE.Vector3()));
-  if (mutant === '--open') mesh.morphTargetInfluences.fill(0);
+  if (mutant === '--open') mesh.morphTargetInfluences[mesh.morphTargetDictionary.mao_Right] = 0;
   if (mutant === '--support') mesh.morphTargetInfluences[mesh.morphTargetDictionary.mao_Left] = 0;
   if (mutant === '--offset') gun.position.x += 1;
   for (const [clip, moving] of weaponId === 'pistol' ? [['idle1h', 0], ['walk1h', 1]] : [['idle', 0]]) {
@@ -85,10 +86,26 @@ for (const [weaponId, preview] of [['pistol', false], ['p90', false], ['p90', tr
       if (!ctrl.torso.lHand.quaternion.equals(control.torso.lHand.quaternion)) failures.add('p90: apoio altera a recarga');
     }
   }
+  return failures;
 }
+
+const mutations = new Map([
+  ['--open', ['pistol', 'idle1h: dedo aberto']],
+  ['--offset', ['pistol', 'idle1h: arma solta']],
+  ['--support', ['p90', 'p90: dedos abaixo do apoio']],
+]);
+const requested = process.argv[2];
+if (requested) assert.ok(mutations.has(requested), requested);
+for (const [id, preview] of [['pistol', false], ['p90', false], ['p90', true]]) {
+  assert.deepEqual([...measure(id, preview, requested)], []);
+}
+for (const [mutant, [weaponId, expected]] of mutations) {
+  const failures = measure(weaponId, false, mutant);
+  assert.ok(failures.has(expected), `${mutant} não detectou ${expected}`);
+}
+
 const untouched = G.buildCharacterModel(def, { weaponId: 'knife' });
 assert.ok(!untouched.ctrl.luvasDollynho);
 untouched.ctrl.model.traverse(o => {
   if (o.isSkinnedMesh) assert.ok(!o.morphTargetDictionary?.mao_Left);
 });
-assert.deepEqual([...failures], []);
