@@ -13,6 +13,9 @@
      CM2 nenhum furo novo: import de camada proibida, `three/addons` ou global da página
          onde a camada não deixa, e import dinâmico que a régua não consegue ler.
      CM3 furo pago sai de `dividas`. A lista só diminui.
+     CM4 nenhum módulo lê o idioma do i18n durante o próprio import: `tr()`/`frase()` chamados
+         ou `LANG` lida fora de qualquer função, antes do `montarIdioma` do próprio módulo. Onde
+         a porta não montou (/jogo/, arnês) isso vira PT em silêncio (ADR 0009).
 
    Uso: node tools/eval/camadas-check.mjs [--mutantes] [--anota]
         --anota regrava `dividas` com os furos de hoje. Só para apagar dívida paga:
@@ -28,14 +31,17 @@ const JS = path.join(RAIZ, 'public/js');
 const TABELA = path.join(RAIZ, 'tools/eval/camadas.json');
 const PAGINA = new Set(['document', 'window', 'navigator', 'location', 'history', 'localStorage', 'sessionStorage', 'fetch', 'XMLHttpRequest', 'WebSocket', 'AudioContext', 'Image', 'Audio', 'requestAnimationFrame']);
 
-function anda(no, visita, pai = null, campo = '') {
+/* `escopo` conta as funções em volta: o que está fora de todas roda durante o import. */
+function anda(no, visita, pai = null, campo = '', escopo = 0) {
   if (!no || typeof no !== 'object') return;
-  if (Array.isArray(no)) { for (const filho of no) anda(filho, visita, pai, campo); return; }
+  if (Array.isArray(no)) { for (const filho of no) anda(filho, visita, pai, campo, escopo); return; }
   if (!no.type) return;
-  visita(no, pai, campo);
-  for (const [nome, filho] of Object.entries(no)) if (filho && typeof filho === 'object') anda(filho, visita, no, nome);
+  visita(no, pai, campo, escopo);
+  const dentro = escopo + ESCOPO_DE_FUNCAO.has(no.type);
+  for (const [nome, filho] of Object.entries(no)) if (filho && typeof filho === 'object') anda(filho, visita, no, nome, dentro);
 }
 
+const ESCOPO_DE_FUNCAO = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression', 'PropertyDefinition', 'MethodDefinition']);
 const ehNomeDeCampo = (pai, campo) => !pai.computed && ((pai.type === 'MemberExpression' && campo === 'property')
   || (['Property', 'MethodDefinition', 'PropertyDefinition'].includes(pai.type) && campo === 'key' && !pai.shorthand));
 const ehGlobalThis = (no) => no.type === 'Identifier' && ['globalThis', 'self'].includes(no.name);
@@ -44,19 +50,42 @@ const ehGlobalThis = (no) => no.type === 'Identifier' && ['globalThis', 'self'].
 const moduloDe = (fonte) => (fonte.type === 'Literal' ? fonte.value : fonte.type === 'TemplateLiteral' && fonte.quasis[0].value.cooked.match(/^(\.[^?]*\.js)\?/)?.[1]);
 
 /* O que o módulo pede para fora: imports e globais da página. Nome de global conta mesmo
-   quando é local: um parâmetro `location` esconderia a `location` do arquivo inteiro. */
+   quando é local: um parâmetro `location` esconderia a `location` do arquivo inteiro.
+   CM4 vai junto: o que o módulo lê do i18n fora de qualquer função, e onde ele monta o idioma. */
 function pedidos(nome, fonte) {
-  const imports = new Set(), pagina = new Set();
-  anda(parse(fonte, { ecmaVersion: 'latest', sourceType: 'module' }), (no, pai, campo) => {
+  const imports = new Set(), pagina = new Set(), leituras = [];
+  const arvore = parse(fonte, { ecmaVersion: 'latest', sourceType: 'module' });
+  const resolve = (alvo) => (alvo.startsWith('.') ? path.posix.join(path.posix.dirname(nome), alvo) : alvo);
+  const funcoes = new Set(), valores = new Set(), espacos = new Set(), montagens = new Set();
+  for (const no of arvore.body) {
+    if (no.type !== 'ImportDeclaration' || resolve(no.source.value) !== 'i18n.js') continue;
+    for (const s of no.specifiers) {
+      if (s.type === 'ImportNamespaceSpecifier') espacos.add(s.local.name);
+      else if (s.imported.name === 'tr' || s.imported.name === 'frase') funcoes.add(s.local.name);
+      else if (s.imported.name === 'LANG') valores.add(s.local.name);
+      else if (s.imported.name === 'montarIdioma') montagens.add(s.local.name);
+    }
+  }
+  const leIdioma = montagens.size || funcoes.size || valores.size || espacos.size;
+  let montadoEm = Infinity;
+  anda(arvore, (no, pai, campo, escopo) => {
     if (no.type === 'ImportExpression') imports.add(moduloDe(no.source) || `(${fonte.slice(no.source.start, no.source.end)})`);
     else if (/^(Import|ExportNamed|ExportAll)Declaration$/.test(no.type) && no.source) imports.add(no.source.value);
     else if (no.type === 'MemberExpression' && ehGlobalThis(no.object) && !no.computed) { if (PAGINA.has(no.property.name)) pagina.add(no.property.name); }
-    else if (no.type !== 'Identifier' || ehNomeDeCampo(pai, campo)) return;
-    else if (PAGINA.has(no.name)) pagina.add(no.name);
+    if (leIdioma && !escopo) {
+      if (no.type === 'ExpressionStatement' && no.expression.type === 'CallExpression' && no.expression.callee.type === 'Identifier' && montagens.has(no.expression.callee.name)) montadoEm = Math.min(montadoEm, no.start);
+      const soNome = (pai && ehNomeDeCampo(pai, campo)) || campo === 'label' || pai?.type === 'ImportSpecifier' || pai?.type === 'ExportSpecifier';
+      if (!soNome) {
+        if (no.type === 'CallExpression' && no.callee.type === 'Identifier' && funcoes.has(no.callee.name)) leituras.push([no.start, `${no.callee.name}()`]);
+        else if (no.type === 'Identifier' && valores.has(no.name)) leituras.push([no.start, no.name]);
+        else if (no.type === 'MemberExpression' && !no.computed && no.object.type === 'Identifier' && espacos.has(no.object.name) && ['tr', 'frase', 'LANG'].includes(no.property.name)) leituras.push([no.start, `${no.object.name}.${no.property.name}`]);
+      }
+    }
+    if (no.type !== 'Identifier' || ehNomeDeCampo(pai, campo)) return;
+    if (PAGINA.has(no.name)) pagina.add(no.name);
     else if (no.name === 'globalThis' && !(pai.type === 'MemberExpression' && campo === 'object' && !pai.computed)) pagina.add(no.name);
   });
-  const resolve = (alvo) => (alvo.startsWith('.') ? path.posix.join(path.posix.dirname(nome), alvo) : alvo);
-  return { imports: [...imports].map(resolve), pagina: [...pagina] };
+  return { imports: [...imports].map(resolve), pagina: [...pagina], idiomaNoTopo: leituras.filter(([inicio]) => inicio < montadoEm).map(([, oQue]) => oQue) };
 }
 
 function mede(fontes, tabela) {
@@ -81,6 +110,7 @@ function mede(fontes, tabela) {
     }
     if (!pagina) for (const global of pede.pagina) achados.push(`página: ${global}`);
     if (achados.length) furos[nome] = achados.sort();
+    for (const leitura of pede.idiomaNoTopo) falhas.push(`CM4 ${nome} lê ${leitura} durante o import, antes do seu montarIdioma: onde a porta não montou (/jogo/, arnês) o texto vira PT em silêncio`);
   }
   for (const nome of new Set([...Object.keys(furos), ...Object.keys(tabela.dividas)])) {
     const hoje = furos[nome] || [], aceito = tabela.dividas[nome] || [];
@@ -127,6 +157,11 @@ if (process.argv.includes('--mutantes')) {
     'javaporcos_direcao volta a ler a location': ['CM2', com('javaporcos_direcao.js', (f) => `export const D = new URLSearchParams(globalThis.location?.search || '');\n${f}`)],
     'shot_surfaces volta a ler a location': ['CM2', com('shot_surfaces.js', (f) => `const I = new URLSearchParams(globalThis.location?.search || '').get('occindex');\n${f}`)],
     'pack-origin volta a ler a location': ['CM2', com('data/pack-origin.js', (f) => `${f}\nexport const p = (loc = globalThis.location) => loc?.search;\n`)],
+    // CM4: o idioma lido durante o import volta a ser PT em silêncio onde a porta não montou
+    'módulo lê tr no topo': ['CM4', com('placar.js', (f) => `const X = tr('JOGAR');\n${f}`)],
+    'módulo lê LANG no topo': ['CM4', com('tp/loja.js', (f) => `const X = LANG === 'en';\n${f}`)],
+    'módulo lê o i18n por namespace no topo': ['CM4', com('placar.js', (f) => `import * as I from './i18n.js';\nconst X = I.tr('JOGAR');\n${f}`)],
+    'main lê tr antes de montar o idioma': ['CM4', com('main.js', (f) => f.replace('// O i18n não lê a página (ADR 0009)', "tr('JOGAR');\n// O i18n não lê a página (ADR 0009)"))],
   };
   for (const [nome, [clausula, arvore]] of Object.entries(MUTANTES)) {
     const novas = mede(arvore, tabela).falhas.filter((f) => !falhas.includes(f));
