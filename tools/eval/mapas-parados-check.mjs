@@ -21,7 +21,7 @@
      MP7 o build do mapa parado ainda carrega              (o arquivo não foi apagado junto)
 
    O que ela NÃO faz: opinar sobre quais mapas estão parados. A lista é do dono e
-   mora no registro do jogo; esta régua lê de public/jogo/catalogo.json.
+   mora em `MAPAS_PARADOS`, em public/js/maps.js — esta régua lê de lá.
 
    Uso: node tools/eval/mapas-parados-check.mjs
         [--mutante=some-do-registro|vaza-no-menu|menu-cru|oficina-cega|sem-testmode]
@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { MAPS } from './harness.mjs';
+import { MAPAS_PARADOS } from '../../public/js/maps.js';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -47,11 +48,9 @@ const falhas = [];
 if (!MAPSRC) falhas.push('MP0 public/js/maps.js não encontrado');
 if (!MAINSRC) falhas.push('MP0 public/js/main.js não encontrado');
 
-/* A lista vem do catálogo gerado do jogo, nunca repetida aqui: régua que guarda sua própria cópia dos ids
+/* A lista vem do registro do jogo, nunca repetida aqui: régua que guarda sua própria cópia dos ids
    envelhece calada no dia em que um mapa volta. */
-const CATALOGO = ler('public/jogo/catalogo.json');
-if (!CATALOGO) falhas.push('MP0 public/jogo/catalogo.json não encontrado');
-let PARADOS = CATALOGO ? JSON.parse(CATALOGO).mapas.filter((m) => m.parado).map((m) => m.id) : [];
+let PARADOS = [...MAPAS_PARADOS];
 
 if (mutante === 'some-do-registro') PARADOS = [...PARADOS, 'mapa_que_nao_existe'];
 if (mutante === 'vaza-no-menu' && MAPSRC) {

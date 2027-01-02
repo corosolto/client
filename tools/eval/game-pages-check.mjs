@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { SITE } from '../../src/lib/site-origin.mjs';
 import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
+import { MAPS, MAP_IDS_JOGAVEIS } from '../../public/js/maps.js';
 const root = new URL('../../', import.meta.url);
 const dist = new URL('dist/client/', root);
 const read = (file) => readFileSync(new URL(file, dist), 'utf8');
@@ -131,15 +132,15 @@ contract(SSR_BASE ? 'AEO entregue no Workers' : 'AEO entregue na Vercel', () => 
   assert.deepEqual(deployed.entries.map(e => e.url), index.entries.map(e => e.url));
 });
 // A vitrine deve cobrir exatamente os mapas selecionáveis, com o modo inicial real.
-const playable = JSON.parse(readFileSync(new URL('public/jogo/catalogo.json', root), 'utf8')).mapas.filter(m => !m.parado);
+const playable = MAP_IDS_JOGAVEIS.map(id => ({ id, name: MAPS[id].name, ctf: MAPS[id].ctfMode === true }));
 const editorial = readFileSync(new URL('src/data/jogo.ts', root), 'utf8').split('export const MAPAS: Mapa[] = [')[1].split('export const GRUPOS')[0];
 const defaults = new Map([...editorial.matchAll(/["']?id["']?:\s*["']([^"']+)["'][^{}]*["']?ctf["']?:\s*(true|false)/g)].map(m => [m[1], m[2] === 'true']));
 const cards = nodes(pages.mapas).find(n => n['@type'] === 'ItemList').itemListElement;
 contract('catálogo: todos os mapas selecionáveis', () => {
   assert.equal(cards.length, playable.length);
-  for (const { id, nome: name, modo } of playable) {
+  for (const { id, name, ctf } of playable) {
     assert.match(pages.mapas, new RegExp(`id="${id}"`));
-    assert.equal(defaults.get(id), modo === 'ctf', `${id}: modo inicial diverge do runtime`);
+    assert.equal(defaults.get(id), ctf, `${id}: modo inicial diverge do runtime`);
     assert.ok(cards.some(card => card.name === name || card.item?.name === name), `${id} ausente do ItemList`);
   }
 });

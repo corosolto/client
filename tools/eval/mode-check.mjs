@@ -37,6 +37,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { MAPS as REGISTRO } from '../../public/js/maps.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -141,10 +142,8 @@ const CONTRATOS = {
   analytics: contrato(/name: 'game_start', data: \{ team, character: charId, map: (?:currentMap|mapaLancamento), mode: ([^\n}]+) \}/, 'analytics', 'modoEfetivoAtual()'),
 };
 
-/* ---- mapas: id e modo saem do catálogo gerado do jogo ---- */
-const MAPS = Object.fromEntries(JSON.parse(readFileSync(path.join(ROOT, 'public/jogo/catalogo.json'), 'utf8')).mapas.map(({ id, modo }) => [id, {
-  name: id, ctfMode: modo === 'ctf', objectiveMode: ['ctf', 'rounds'].includes(modo) ? undefined : modo,
-}]));
+/* ---- mapas: nome e modo saem do registro do jogo ---- */
+const MAPS = Object.fromEntries(Object.entries(REGISTRO).map(([id, { name, ctfMode, objectiveMode }]) => [id, { name, ctfMode: !!ctfMode, objectiveMode }]));
 const MAP_IDS = Object.keys(MAPS);
 const DEFAULT_MAP = (MAPSRC.match(/export const DEFAULT_MAP = '(\w+)'/) || [])[1] || MAP_IDS[0];
 
