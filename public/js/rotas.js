@@ -53,6 +53,8 @@ const POR_CAMINHO = new Map(ROTAS_HUB.map((rota) => [rota.caminho, rota]));
 
 const limpo = (caminho) => (caminho.length > 1 ? caminho.replace(/\/+$/, '') : caminho);
 
+export const paginaDoJogo = (caminho) => /\/jogo\/(?:index\.html)?$/.test(caminho);
+
 /** Rota do hub para um caminho, ou null se o caminho não é do hub. */
 export function rotaDoCaminho(caminho) {
   return POR_CAMINHO.get(limpo(caminho)) || null;
@@ -89,7 +91,7 @@ export function estadoDaUrl(url) {
   const [, perfil, segundo] = PERFIL.exec(u.pathname) || [];
   /* /u/<perfil>/<aba> guarda a aba; outro segundo segmento é o nick da forma antiga. */
   if (perfil) return { secao: 'comunidade', social: 'profile', perfil, ...(Object.prototype.hasOwnProperty.call(ABAS_PERFIL, segundo || '') ? { aba: segundo } : {}) };
-  if (u.pathname !== '/') return null;
+  if (u.pathname !== '/' && !paginaDoJogo(u.pathname)) return null;
   const estado = {};
   for (const chave of [...CHAVES_DE_TELA, 'origem', 'perfil']) if (q.get(chave)) estado[chave] = q.get(chave);
   return estado;
@@ -100,8 +102,9 @@ export function urlDoEstado(estado, base, opcoes) {
   const atual = new URL(base);
   const caminho = caminhoDoEstado(estado, opcoes);
   const destino = new URL(atual.href);
-  const telaNaQuery = caminho === null;
-  destino.pathname = telaNaQuery ? '/' : caminho;
+  const estatico = paginaDoJogo(atual.pathname);
+  const telaNaQuery = estatico || caminho === null;
+  destino.pathname = estatico ? atual.pathname : telaNaQuery ? '/' : caminho;
   for (const chave of [...CHAVES_DE_TELA, 'origem', 'perfil']) destino.searchParams.delete(chave);
   if (telaNaQuery) {
     for (const chave of [...CHAVES_DE_TELA, 'perfil']) if (estado[chave]) destino.searchParams.set(chave, estado[chave]);

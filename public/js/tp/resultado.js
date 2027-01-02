@@ -3,6 +3,8 @@
 import { tr } from '../i18n.js';
 import { host } from '../host.js';
 import { timesComTerritorio } from '../objective-result.js';
+import { paginaDoJogo, urlDoEstado } from '../rotas.js';
+import { urlDeSaidaDoCenario } from '../cenarios.js';
 
 const $ = (id) => document.getElementById(id);
 const TIME = { E: 'Time E', B: 'Time B' };
@@ -243,8 +245,17 @@ export function ligar() {
   for (const b of raiz.querySelectorAll('button')) b.addEventListener('blur', () => delete b.dataset.autoFoco);
 
   jogar.addEventListener('click', () => $('btn-again')?.click());
-  q('.tp-res__lobby').addEventListener('click', () => $('btn-menu')?.click());
+  const voltarAoJogo = (janela) => {
+    const saida = new URL(urlDeSaidaDoCenario(location.href));
+    saida.searchParams.delete('sala');
+    location.assign(urlDoEstado({ secao: 'jogar', ...(janela ? { janela } : {}) }, saida));
+  };
+  q('.tp-res__lobby').addEventListener('click', () => {
+    if (paginaDoJogo(location.pathname)) { voltarAoJogo(); return; }
+    $('btn-menu')?.click();
+  });
   q('.tp-res__outro').addEventListener('click', () => {
+    if (paginaDoJogo(location.pathname)) { voltarAoJogo('mapas'); return; }
     // sai pro menu e abre a escolha de mapa (tp/modos vive no hub-map-modal)
     $('btn-menu')?.click();
     setTimeout(() => { $('hub-map-change')?.click(); }, 150);

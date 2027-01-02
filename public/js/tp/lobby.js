@@ -6,6 +6,7 @@ import { wallpaperJavaporcos } from '../javaporcos_apresentacao.js';
 import { RESUMO_ONDAS } from '../javaporcos_partida.js';
 import { anunciarJavaporcos } from '../javaporcos_novidade.js';
 import { montarPainelFlavio } from './flavio.js';
+import { host } from '../host.js';
 
 let doSite;   // placar, passe e vitrine: quem hospeda entrega em ligar() (host.telas.doLobby)
 const $ = (id) => document.getElementById(id);
@@ -32,15 +33,15 @@ const ehGuest = () => ($('hub-account-login')?.dataset.state || 'guest') === 'gu
    esteve o placar — o rótulo antigo prometia uma tela de patente que não existe. */
 const ABAS = [
   { id: 'jogar', rotulo: 'JOGAR', ir: () => abaDoHub('jogar') },
-  { id: 'passe', rotulo: 'PASSE', ir: () => doSite.passe.abrir(), soComServidor: true },
-  { id: 'ranking', rotulo: 'RANKING', ir: () => abaDoHub('ranking') },
-  { id: 'loja', rotulo: 'LOJA', ir: () => { abaDoHub('loja'); if (filtroLoja() === 'owned') document.querySelector('[data-treta-filter="all"]')?.click(); } },
-  { id: 'armario', rotulo: 'ARMÁRIO', ir: () => {
+  { id: 'passe', oferta: 'passe', rotulo: 'PASSE', ir: () => doSite.passe.abrir(), soComServidor: true },
+  { id: 'ranking', oferta: 'ranking', rotulo: 'RANKING', ir: () => abaDoHub('ranking') },
+  { id: 'loja', oferta: 'loja', rotulo: 'LOJA', ir: () => { abaDoHub('loja'); if (filtroLoja() === 'owned') document.querySelector('[data-treta-filter="all"]')?.click(); } },
+  { id: 'armario', oferta: 'loja', rotulo: 'ARMÁRIO', ir: () => {
     abaDoHub('loja');
     document.querySelector('[data-treta-view="characters"]')?.click();
     document.querySelector('[data-treta-filter="owned"]')?.click();
   } },
-  { id: 'cla', rotulo: 'CLÃ', href: '/clans' },
+  { id: 'cla', oferta: 'social', rotulo: 'CLÃ', href: '/clans' },
 ];
 
 function abaAtiva() {
@@ -57,6 +58,7 @@ function montarAbas(header) {
   const risco = no('i', 'tp-abas__risco');
   risco.setAttribute('aria-hidden', 'true');
   for (const a of ABAS) {
+    if (a.oferta && !host.oferece(a.oferta)) continue;
     const b = no(a.href ? 'a' : 'button', 'tp-lobby-aba', tr(a.rotulo));
     b.dataset.tpAba = a.id;
     if (a.href) b.href = a.href; else { b.type = 'button'; b.addEventListener('click', a.ir); }
@@ -124,20 +126,20 @@ function montarMais(header) {
   lista.id = 'tp-lobby-mais-menu'; lista.hidden = true;
   const musica = $('hub-music-toggle');
   const itens = [
-    { id: 'ranking', rotulo: 'RANKING', compacto: true, ir: () => abaDoHub('ranking') },
-    { id: 'cla', rotulo: 'CLÃ', compacto: true, href: '/clans' },
-    { id: 'amigos', rotulo: 'AMIGOS', compacto: true, href: '/comunidade/amigos' },
-    { id: 'ajustes', rotulo: 'AJUSTES', compacto: true, ir: () => $('hub-settings')?.click() },
+    { id: 'ranking', oferta: 'ranking', rotulo: 'RANKING', compacto: true, ir: () => abaDoHub('ranking') },
+    { id: 'cla', oferta: 'social', rotulo: 'CLÃ', compacto: true, href: '/clans' },
+    { id: 'amigos', oferta: 'social', rotulo: 'AMIGOS', compacto: true, href: '/comunidade/amigos' },
+    { id: 'ajustes', rotulo: 'AJUSTES', compacto: host.oferece('telas'), ir: () => $('hub-settings')?.click() },
     { id: 'instalar', rotulo: 'INSTALAR O APP', compacto: true, ir: instalarApp },
-    { id: 'sobre', rotulo: 'SOBRE O JOGO', ir: () => abaDoHub('sobre') },
-    { id: 'feedback', rotulo: 'FEEDBACK', ir: () => abaDoHub('feedback') },
-    { id: 'apoie', rotulo: 'APOIE O JOGO', ir: () => abaDoHub('apoie') },
+    { id: 'sobre', oferta: 'telas', rotulo: 'SOBRE O JOGO', ir: () => abaDoHub('sobre') },
+    { id: 'feedback', oferta: 'telas', rotulo: 'FEEDBACK', ir: () => abaDoHub('feedback') },
+    { id: 'apoie', oferta: 'telas', rotulo: 'APOIE O JOGO', ir: () => abaDoHub('apoie') },
     { id: 'musica', rotulo: '', ir: () => musica?.click() },
-    { id: 'privacidade', rotulo: 'PRIVACIDADE', href: '/privacidade', fino: true },
-    { id: 'termos', rotulo: 'TERMOS DE USO', href: '/termos', fino: true },
-    { id: 'excluir', rotulo: 'EXCLUIR DADOS', href: '/excluir-dados', fino: true },
-    { id: 'docs', rotulo: 'DOCS', href: '/docs/', fino: true },
-    { id: 'mapa', rotulo: 'MAPA AO VIVO', href: '/mapa', fino: true },
+    { id: 'privacidade', oferta: 'telas', rotulo: 'PRIVACIDADE', href: '/privacidade', fino: true },
+    { id: 'termos', oferta: 'telas', rotulo: 'TERMOS DE USO', href: '/termos', fino: true },
+    { id: 'excluir', oferta: 'telas', rotulo: 'EXCLUIR DADOS', href: '/excluir-dados', fino: true },
+    { id: 'docs', oferta: 'telas', rotulo: 'DOCS', href: '/docs/', fino: true },
+    { id: 'mapa', oferta: 'telas', rotulo: 'MAPA AO VIVO', href: '/mapa', fino: true },
   ];
   const fechar = (foco) => {
     if (lista.hidden) return;
@@ -145,6 +147,7 @@ function montarMais(header) {
     if (foco) botao.focus();
   };
   for (const i of itens) {
+    if (i.oferta && !host.oferece(i.oferta)) continue;
     const e = no(i.href ? 'a' : 'button', `tp-lobby-mais__item${i.compacto ? ' tp-lobby-so-compacto' : ''}${i.fino ? ' tp-lobby-mais__item--fino' : ''}`, tr(i.rotulo));
     e.dataset.tpMais = i.id;
     if (i.href) e.href = i.href; else e.type = 'button';
@@ -178,6 +181,19 @@ function montarMais(header) {
   header.appendChild(wrap);
 }
 
+function ocultarAcessosSemHost() {
+  const acessos = {
+    conta: ['#hub-account-login'],
+    loja: ['#hub-shop', '.hub-tabs [data-hub-tab="loja"]'],
+    ranking: ['#hub-ranking', '.hub-tabs [data-hub-tab="ranking"]', '#btn-ranking'],
+    social: ['#hub-community', '.hub-tabs [data-hub-tab="comunidade"]', '#hub-social-resume', '#btn-pause-community'],
+  };
+  for (const [oferta, seletores] of Object.entries(acessos)) {
+    if (host.oferece(oferta)) continue;
+    for (const seletor of seletores) for (const e of document.querySelectorAll(seletor)) { e.hidden = true; e.classList.add('hidden'); }
+  }
+}
+
 function montarCabecalho() {
   const header = document.querySelector('#hub-ui .hub-header');
   if (!header) return;
@@ -193,7 +209,7 @@ function montarCabecalho() {
   amigos.innerHTML = ICONE_AMIGOS;
   amigos.append(no('span', 'tp-lobby-hdr__rotulo', tr('AMIGOS')));
   amigos.setAttribute('aria-label', tr('AMIGOS'));
-  header.appendChild(amigos);
+  if (host.oferece('social')) header.appendChild(amigos);
   const ajustes = $('hub-settings');
   if (ajustes) {
     const rotuloAjustes = no('span', 'tp-lobby-hdr__rotulo', tr('AJUSTES'));
@@ -256,7 +272,7 @@ function desenharQuests(painel) {
   };
   if (estado === 'lista') {
     for (const card of document.querySelectorAll('#treta-quests [data-quest]')) lista.appendChild(linhaQuest(card));
-    if (($('hub-account-login')?.dataset.state || 'guest') === 'guest') acao('ENTRE PARA GANHAR T$ ▸', () => $('hub-account-login')?.click());
+    if (host.oferece('conta') && ($('hub-account-login')?.dataset.state || 'guest') === 'guest') acao('ENTRE PARA GANHAR T$ ▸', () => $('hub-account-login')?.click());
   } else if (estado === 'erro') {
     aviso.append(no('p', 'tp-lobby-vazio', tr('Não deu pra consultar as quests agora.')));
     acao('TENTAR DE NOVO', () => $('treta-retry')?.click());
@@ -278,6 +294,7 @@ function montarEsquerda(play) {
   invasao.append(arte,no('span','tp-chip tp-chip--novo',tr('INVASÃO')),no('strong','tp-disp',tr('CAÇA AO JAVAPORCO')),no('span','',tr('Defenda a cidade · 4 a 8 defensores')),no('span','',tr(RESUMO_ONDAS)),no('span','tp-lobby-link',tr('DEFENDER A CIDADE ▸')));
   invasao.addEventListener('click',()=>{$('hub-sp')?.click();window.__tpModos?.irMapa('invasao_javaporcos');});
   esq.appendChild(invasao);
+  if (!host.oferece('telas')) { play.appendChild(esq); return; }
   const novidades = no('section', 'tp-lobby-painel tp-lobby-novidades');
   novidades.id = 'tp-lobby-novidades';
   const capa = no('div', 'tp-lobby-novidades__capa');
@@ -296,6 +313,7 @@ function montarEsquerda(play) {
 }
 
 function montarQuests() {
+  if (!host.oferece('loja')) return null;
   const quests = no('section', 'tp-lobby-painel tp-lobby-quests');
   quests.id = 'tp-lobby-quests';
   const cab = no('div', 'tp-lobby-painel__cab');
@@ -407,6 +425,7 @@ function desenharSkins(painel, estado) {
 }
 
 function montarSkins(coluna) {
+  if (!host.oferece('loja')) return;
   const painel = no('section', 'tp-lobby-painel tp-lobby-skins');
   painel.id = 'tp-lobby-skins';
   const cab = no('div', 'tp-lobby-painel__cab');
@@ -469,8 +488,9 @@ function montarDireita(play) {
   const ver = no('a', 'tp-lobby-link', tr('VER AMIGOS ▸'));
   ver.href = '/comunidade/amigos';
   painel.append(ver);
-  dir.appendChild(painel);
-  dir.appendChild(montarQuests());
+  if (host.oferece('social')) dir.appendChild(painel);
+  const quests = montarQuests();
+  if (quests) dir.appendChild(quests);
   montarSkins(dir);
   play.appendChild(dir);
   desenhar($('community')?.socialLive);
@@ -685,6 +705,7 @@ async function anunciarNovidades() {
 }
 
 export function ligar(partes) {
+  ocultarAcessosSemHost();
   doSite = partes;
   doSite.passe.ligarFesta();
   const raiz = document.documentElement;
