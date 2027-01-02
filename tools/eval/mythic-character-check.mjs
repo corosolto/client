@@ -23,7 +23,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (!['', 'fallback', 'semrig', 'sempbr'].includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
-const charsSrc = readFileSync(path.join(ROOT, 'public/js/characters.js'), 'utf8');
+const charsSrc = readFileSync(path.join(ROOT, 'public/js/data/elenco.js'), 'utf8');
 const glbSrc = readFileSync(path.join(ROOT, 'public/js/glbchars.js'), 'utf8');
 const miticos = [...charsSrc.matchAll(/\{\s*id:\s*'([^']+)',\s*team:\s*'M'/g)].map((m) => m[1]);
 const setBody = glbSrc.match(/export const GLB_CHARS = new Set\(\[([\s\S]*?)\]\);/)?.[1] || '';

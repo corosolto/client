@@ -126,7 +126,7 @@ const ler = (p) => fs.readFileSync(p, 'utf8');
    commit que declara o primeiro personagem dela, que é o momento em que a paleta
    precisa saber dela. A facção que conta é a de COR: categoria sem lado próprio
    (Políticos, `team: 'P'`) pinta com o `lados` único, como `charRimColor` faz. */
-const elenco = [...ler(`${DIR}/characters.js`).matchAll(/team\s*:\s*'([A-Z])'(?:\s*,\s*lados\s*:\s*\[\s*'([A-Z])'\s*\])?/g)]
+const elenco = [...ler(`${DIR}/data/elenco.js`).matchAll(/team\s*:\s*'([A-Z])'(?:\s*,\s*lados\s*:\s*\[\s*'([A-Z])'\s*\])?/g)]
   .map((m) => (MUTAR === 'sem-lados' ? m[1] : m[2] || m[1]));
 const FACCOES = [...new Set(elenco)].sort();
 

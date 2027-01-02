@@ -1,4 +1,4 @@
-// Gerado de public/js/characters.js por scripts/site-catalog.mjs.
+// Gerado de public/js/data/elenco.js por scripts/site-catalog.mjs.
 // Não edite: rode npm run gen:catalogo após alterar CHARACTERS.
 import { FACTIONS } from '../../public/js/factions.js';
 

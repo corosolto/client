@@ -12,7 +12,7 @@
 //
 //   ARMAS       <- public/js/game.js, objeto WEAPONS (dmg/mag/reserve/rate)
 //   MAPAS       <- public/js/maps.js, objeto MAPS
-//   PERSONAGENS <- scripts/site-catalog.mjs <- public/js/characters.js
+//   PERSONAGENS <- scripts/site-catalog.mjs <- public/js/data/elenco.js
 //
 // Os mapas permanecem neste arquivo porque ainda não têm gerador equivalente.
 // Reconferido em 2026-08-05 - e a lista de MAPAS estava errada por DOIS motivos
@@ -212,7 +212,7 @@ export const TIMES = (['E', 'B'] as const).map((id) => ({
   id, nome: `Time ${id}`, cor: faction(id).color,
 }));
 
-/** Catálogo editorial gerado de `public/js/characters.js`; nunca leia o filesystem no SSR. */
+/** Catálogo editorial gerado de `public/js/data/elenco.js`; nunca leia o filesystem no SSR. */
 export { GRUPOS, PERSONAGENS, capaDoGrupo } from './catalog.generated';
 export type { Grupo, Personagem } from './catalog.generated';
 

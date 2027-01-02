@@ -8,7 +8,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const read=name=>readFileSync(path.join(root,name),'utf8');
-const roster=read('public/js/characters.js').match(/export const CHARACTERS = ([\s\S]*?\n\]);/);assert(roster,'real roster unavailable');
+const roster=read('public/js/data/elenco.js').match(/export const CHARACTERS = ([\s\S]*?\n\]);/);assert(roster,'real roster unavailable');
 const expected=Object.fromEntries([...roster[1].matchAll(/\{\s*id:\s*'([^']+)'[\s\S]*?name:\s*'([^']+)'/g)].map(m=>[m[1],{id:m[1],nome:m[2],portrait:`/img/resultado/${m[1]}-vitoria.webp`}]));assert(Object.keys(expected).length>0);
 const mutant=process.argv.find(x=>x.startsWith('--mutant='))?.split('=')[1];
 class Element{constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.textContent='';this.className='';this.hidden=false;}append(...ns){this.children.push(...ns);}replaceChildren(...ns){this.children=ns;this.textContent='';}setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k]??null;}addEventListener(){}querySelector(tag){return all(this).find(n=>n.tagName===tag.toUpperCase())||null;}get childElementCount(){return this.children.length;}}

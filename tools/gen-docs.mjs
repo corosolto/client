@@ -121,7 +121,7 @@ function medir() {
 
   /* ---- elenco: parseado do array CHARACTERS, não de um grep solto no arquivo inteiro
          (há `team:` fora do array, e grep no arquivo devolvia 47 para 44 personagens) ---- */
-  const csrc = ler('public/js/characters.js');
+  const csrc = ler('public/js/data/elenco.js');
   const ini = csrc.indexOf('export const CHARACTERS');
   const bloco = ini >= 0 ? csrc.slice(ini, csrc.indexOf('\n];', ini)) : '';
   /* id e team lidos JUNTOS, da mesma entrada: as linhas de comentário que separam as
@@ -133,7 +133,7 @@ function medir() {
     total: entradas.length,
     porFaccao: times,
     faccoes: Object.keys(times).length,
-    cmd: "array CHARACTERS de public/js/characters.js (node tools/gen-docs.mjs --json)",
+    cmd: "array CHARACTERS de public/js/data/elenco.js (node tools/gen-docs.mjs --json)",
   };
 
   /* ---- mapas: o REGISTRO é a verdade. Arquivo map_*.js no disco não implica mapa

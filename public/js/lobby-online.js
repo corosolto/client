@@ -1,7 +1,7 @@
 /* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
 import { host } from './host.js';
-import { CHARACTERS, charWeapon, podeNoLado } from './characters.js';
+import { CHARACTERS, charWeapon, podeNoLado } from './data/elenco.js';
 import { preloadCharacterAssets, GLB_CHARS } from './glbchars.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';
