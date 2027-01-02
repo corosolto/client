@@ -1,6 +1,6 @@
 import { ONDAS_SOLO } from './javaporcos_partida.js';
 import { wallpaperJavaporcos } from './javaporcos_apresentacao.js';
-import { startVisibleRotation } from './media-rotation.js';
+import { host } from './host.js';
 let pending = null;
 export function apresentarJavaporcos(signal) {
   if (signal?.aborted) return Promise.resolve();
@@ -38,12 +38,12 @@ export function apresentarJavaporcos(signal) {
   document.body.append(dialog);
   dialog.showModal();
   pending = new Promise(resolve => {
-    const stop = startVisibleRotation(async () => {
+    const stop = host.midia.girar(async () => {
       const image = new Image(); image.src = wallpaperJavaporcos(++wall);
       await image.decode();
       if (dialog.open) art.style.backgroundImage = `url('${image.src}')`;
     }, () => dialog.open);
-    const finish = () => { stop(); signal?.removeEventListener('abort', finish); dialog.close(); dialog.remove(); pending = null; resolve(); };
+    const finish = () => { stop?.(); signal?.removeEventListener('abort', finish); dialog.close(); dialog.remove(); pending = null; resolve(); };
     signal?.addEventListener('abort', finish, { once: true });
     dialog.addEventListener('cancel', e => { e.preventDefault(); finish(); }, { once: true });
     dialog.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } });

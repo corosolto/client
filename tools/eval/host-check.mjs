@@ -1,6 +1,6 @@
 /* HC1–HC8 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
      HC1 o host vazio responde a tudo, e nome fora do contrato é erro na abertura
-     HC2 todo `host.seção.método` usado no jogo existe no contrato
+     HC2 todo `host.seção.método` usado no jogo existe no contrato, e o menu resolve a rotação na chamada
      HC3 o host-site.js executado com os módulos reais troca todo método do contrato, e cada método que
          grava dado do jogador faz o seu pedido: o que fica com a resposta vazia vira silêncio no site
      HC4 a página carrega host-site.js antes do main.js, os dois em ordem de documento, e só o
@@ -16,12 +16,13 @@
      registrar-indefinido | registrar-local | partida-sem-token | foto-sem-token | conta-vazia-no-fim | loja-vazia-no-fim | ranking-esquecido |
      ranking-na-abertura | escolha-na-abertura | ranking-pelo-site | ranking-pela-raiz | ranking-embutido | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | parte-inventada |
-     parte-esquecida | hasown-na-secao | hasown-no-metodo | id-reusado |
+     parte-esquecida | hasown-na-secao | hasown-no-metodo | id-reusado | rotacao-capturada |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { runInNewContext } from 'node:vm';
 import { parse } from 'acorn';
 import { moduleCacheManifest } from '../../scripts/module-cache.mjs';
 import { hostEmNode } from './lib/host-em-node.mjs';
@@ -58,6 +59,7 @@ const MUTANTES = {
   'host-async': ['pagina', '<script type="module" src={`/js/host-site.js', '<script type="module" async src={`/js/host-site.js'],
   'host-direto': ['pagina', LINHA_HOST, `<script type="module" src="/js/host.js" is:inline></script>\n${LINHA_HOST}`],
   'metodo-inventado': ['main', "host.medicao.marco('splash_ready');", "host.medicao.marcou('splash_ready');"],
+  'rotacao-capturada': ['main', 'const startVisibleRotation = (...args) => host.midia.girar(...args);', 'const startVisibleRotation = host.midia.girar.bind(host.midia);'],
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
   'registrar-indefinido': ['ranking', '  registrar,\n', '  registrar: undefined,\n'],
   'registrar-local': ['ranking', '  registrar,\n', '  registrar: async ({ nick }) => ({ ok: true, nick, local: true }),\n'],
@@ -149,6 +151,15 @@ cobra('HC1', host.nome === 'teste' && host.medicao.marco() === 'meu' && host.med
 cobra('HC1', secoes.every(([qual]) => host.oferece(qual) === (qual === 'medicao')), 'host.oferece não diz exatamente o que a plataforma entregou');
 cobra('HC1', (() => { try { host.oferece('inventada'); return false; } catch { return true; } })(), 'host.oferece aceitou seção fora do contrato');
 
+{
+  const completo = Object.fromEntries(secoes);
+  const parcial = { ...completo, api: { url: () => 'https://api.exemplo.test' } };
+  let aviso = '';
+  try { usarHost({ nome: 'estrito', ...parcial }, { estrito: true }); } catch (e) { aviso = e.message; }
+  cobra('HC1', aviso.includes('api.buscarComRetry') && host.nome === 'teste' && !host.oferece('api'),
+    'modo estrito deve nomear a capacidade ausente e preservar o host anterior');
+}
+
 { // Chromium 89–92 abre o jogo sem Object.hasOwn (eval:boot B9, #718)
   const original = Object.getOwnPropertyDescriptor(Object, 'hasOwn');
   const erro = (f) => { try { f(); return ''; } catch (e) { return e.message; } };
@@ -173,6 +184,19 @@ for (const arquivo of arquivosDoJogo) {
   }
 }
 cobra('HC2', usos > 0, 'nenhum uso de host encontrado: a régua não sabe medir');
+
+{
+  const linha = fontes.main.match(/^const startVisibleRotation = .+;$/m)?.[0];
+  const hostDaProva = { ...HOST_VAZIO };
+  const iniciar = linha && runInNewContext(`${linha}\nstartVisibleRotation;`, { host: hostDaProva });
+  const avancar = () => {}, visivel = () => true, parar = () => {};
+  hostDaProva.midia = {
+    girar(passo, quando) {
+      if (this === hostDaProva.midia && passo === avancar && quando === visivel) return parar;
+    },
+  };
+  cobra('HC2', iniciar?.(avancar, visivel) === parar, 'main.js deve consultar a rotação do host na chamada');
+}
 
 const loja = { authenticated: true, accountId: 'conta', wallet: { balance: 0 }, inventory: [{ skin_id: LUVA.id }], catalog: [{ id: LUVA.id, slot: 'glove', model_path: LUVA.model, available: true }] };
 const partes = { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao, 'host-ranking.js': fontes.ranking, 'host-conta.js': fontes.conta, 'host-loja.js': fontes.loja, 'host-site.js': fontes.site };

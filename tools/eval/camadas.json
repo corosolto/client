@@ -260,7 +260,6 @@
         "map_corrego.js",
         "map_corrego_hd.js",
         "map_lajes_hd.js",
-
         "map_decals.js",
         "map_escadao.js",
         "map_escadao_contour.js",
@@ -494,9 +493,6 @@
     }
   },
   "dividas": {
-    "audio.js": [
-      "online: apibase.js"
-    ],
     "botbrain/brain.js": [
       "página: fetch"
     ],
@@ -547,17 +543,6 @@
     "javaporcos_direcao.js": [
       "página: location"
     ],
-    "javaporcos_intro.js": [
-      "online: media-rotation.js"
-    ],
-    "lobby-online.js": [
-      "online: apibase.js",
-      "online: client-id.js",
-      "online: host-api.js"
-    ],
-    "main.js": [
-      "online: media-rotation.js"
-    ],
     "mode_javaporcos.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
       "página: document",
@@ -573,9 +558,6 @@
       "view: characters.js",
       "view: eyewear.js",
       "view: glbchars.js"
-    ],
-    "nos.js": [
-      "online: compartilhar.js"
     ],
     "shot_surfaces.js": [
       "página: location"
@@ -595,9 +577,6 @@
     ],
     "tp/perfil.js": [
       "maps: maps.js"
-    ],
-    "tp/resultado.js": [
-      "online: compartilhar.js"
     ],
     "tp/social.js": [
       "net: nos.js"

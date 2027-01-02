@@ -32,9 +32,15 @@ const cobra = (ok, msg) => { if (!ok) falhas.push(msg); };
 const dir = mkdtempSync(join(tmpdir(), 'convite-origem-'));
 const importa = async (nome, fonte) => { const f = join(dir, nome); writeFileSync(f, fonte); return import(pathToFileURL(f).href); };
 
-writeFileSync(join(dir, 'compartilhar.js'), ler('public/js/compartilhar.js'));
+const { usarHost } = await importa('host.js', ler('public/js/host.js'));
 const { linkDeConvite, parseConvite } = await importa('nos.mjs', nos);
-const link = new URL(linkDeConvite('BR-7K3M', 'https://www.corosolto.com.br'));
+cobra(linkDeConvite('BR-7K3M') === '', 'CO1 convite sem host deve retornar um link vazio');
+const origem = 'https://exemplo.test';
+usarHost({ social: { origemCompartilhamento: () => origem } });
+const link = new URL(linkDeConvite('BR-7K3M'));
+cobra(link.origin === origem, 'CO1 convite ignorou a origem do host');
+cobra(new URL(linkDeConvite('BR-7K3M', 'https://corosol.to')).origin === 'https://corosol.to',
+  'CO1 uma origem explícita deve ter precedência sobre a origem do host');
 const codigo = decodeURIComponent(link.pathname.split('/').pop());
 cobra(link.pathname === '/sala/BR-7K3M' && /^([A-Z]{2})[-_]?([A-Z0-9]{3,8})$/.test(codigo) && parseConvite(codigo)?.convite === 'BR-7K3M',
   `CO1 o link de convite quebrou a rota /sala/BR-XXXX (${link.href})`);
