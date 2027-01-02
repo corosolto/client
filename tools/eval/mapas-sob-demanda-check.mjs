@@ -18,7 +18,7 @@
 
    MUTAÇÕES: `--mutante=estatico` planta import estático de map_piscina.js numa
    cópia da árvore e EXIGE que G1 acenda; `--mutante=estatico-pasta` faz o mesmo com a
-   cena de um mapa em pasta; `--mutante=registro` adultera o props
+   cena de um mapa em pasta, no import sem nome; `--mutante=registro` adultera o props
    do registro e EXIGE que C2 rejeite; `--mutante=ordem` constrói antes do await
    e EXIGE que C3 veja a inversão.
 
@@ -33,7 +33,7 @@ const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')
 if (mutante && !['estatico', 'estatico-pasta', 'registro', 'ordem'].includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
 function varreGrafo(dirJs) {
-  const estaticoDe = (src) => [...src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+['"](\.[^'"]+)['"]/g)].map((m) => m[1]);
+  const estaticoDe = (src) => [...src.matchAll(/(?:^|\n)\s*(?:import|export)\b(?:[^;'"]*?from)?\s*['"](\.[^'"]+)['"]/g)].map((m) => m[1]);
   const vistos = new Set();
   const fila = ['main.js'];
   const arestas = [];
@@ -120,7 +120,7 @@ try {
     const src = readFileSync(alvo, 'utf8');
     if (mutante.startsWith('estatico')) {
       const cena = mutante === 'estatico' ? 'map_piscina.js' : [...arenasDoRegistro(join(dirMutante, 'js'))].find((a) => a.startsWith('mapas/'));
-      writeFileSync(alvo, `import * as cenaNoBoot from './${cena}';\n${src}`);
+      writeFileSync(alvo, `import ${mutante === 'estatico' ? '* as cenaNoBoot from ' : ''}'./${cena}';\n${src}`);
     } else {
       const correto = '  await carregar(alvo);\n  return usar(mapas[alvo], alvo);';
       const invertido = '  const resultado = usar(mapas[alvo], alvo);\n  await carregar(alvo);\n  return resultado;';
