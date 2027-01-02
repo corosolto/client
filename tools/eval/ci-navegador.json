@@ -49,5 +49,9 @@
   "eval:fumaca-ao": {
     "mede": "luz de tela por trás da fumaça da granada, com os sete mutantes na mesma sessão",
     "segundos": 200
+  },
+  "eval:resultadoteclas": {
+    "mede": "Espaço, Enter e Tab de verdade na tela de fim de partida, sem jogo nem servidor; 9 s no Mac com os mutantes",
+    "segundos": 20
   }
 }
