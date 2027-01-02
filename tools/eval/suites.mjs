@@ -399,6 +399,7 @@ eval:tppistola-giro
 eval:partida-independente
 eval:tpguardamao
 eval:tpcotovelo
+eval:corisco-stock-fit
 eval:tpquadril180
 eval:tpporte
 eval:camera3p

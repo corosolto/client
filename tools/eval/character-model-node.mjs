@@ -25,7 +25,7 @@ function stripTextures(bytes) {
 }
 
 // `overrides`: { 'js/weapons.js': texto } troca a fonte de um módulo de public/ (mutantes).
-export async function createCharacterRuntime(root, source, overrides = {}) {
+export async function createCharacterRuntime(root, source, overrides = {}, { glbLoad = false } = {}) {
   const publicDir = path.join(root, 'public');
   const workDir = fs.mkdtempSync(path.join(tmpdir(), 'character-node-'));
   const depDir = path.join(workDir, 'deps');
@@ -54,6 +54,8 @@ export async function createCharacterRuntime(root, source, overrides = {}) {
     + '\nexport function __seed(id, scene, clips, refs = {}, origin = null){_base.set(id,scene);if(origin)_bodyOrigins.set(scene,origin);_clips=clips;_clipsByChar[id]=clips;for(const name of Object.keys(refs)) if(clips[name]) marcarRef(clips[name],refs[name]);}\n'
     + 'export function __origin(id){return _bodyOrigins.get(_base.get(id)) || null;}\n'
     + 'export function __seedSkin(id, entry){_skins.set(id,entry);}\n'
+    + '\n// Clipes do pack compartilhado (models/anims/extras.glb), como o extrasPack() deixaria depois de carregar.\n'
+    + 'export function __seedExtras(clips){for(const c of clips)_extraClips[c.name]=c;_extrasP=Promise.resolve(_extraClips);}\n'
     + `export { setWeaponModel } from '${dependency('./weapons.js', jsDir)}';\n`);
   for (const key of Object.keys(overrides)) if (!depCache.has(key)) throw new Error(`troca de fonte não aplicada: ${key}`);
   const { THREE, CHARACTERS } = await import(pathToFileURL(path.join(root, 'tools/eval/harness.mjs')));
@@ -63,5 +65,14 @@ export async function createCharacterRuntime(root, source, overrides = {}) {
     const bytes = stripTextures(fs.readFileSync(path.isAbsolute(file) ? file : path.join(publicDir, file)));
     return new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   };
+  // Pacotes preguiçosos do jogo (porte.glb, extras.glb) sobem pelo GLTFLoader.load como no browser; sem
+  // isto o load falha por URL relativa e o controlador fica na postura de reserva. Opt-in: muda a pose.
+  if (glbLoad) {
+    GLTFLoader.prototype.load = (url, ok, _progresso, erro) => {
+      const rel = String(url).split('?')[0].replace(/^\//, '');
+      if (!rel.startsWith('models/') || rel.includes('..')) return erro?.(new Error(`character-model-node: fora de public/models: ${rel}`));
+      load(rel).then(ok, erro);
+    };
+  }
   return { THREE, CHARACTERS, G, load, cleanup };
 }

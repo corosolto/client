@@ -1280,9 +1280,16 @@ export function buildCharacterModel(def, opts = {}) {
       let rArmBone = null;
       model.traverse((o) => { if (o.isBone && !rArmBone && o.name === 'RightArm') rArmBone = o; });
       if (TP_MOUNT_LIVE) ctrl.tpMount = { mount, handBone, model, carry, palmLocal: null, rArm: rArmBone, rFore: rforeBone, quique: skin?.gripProfile === 'mint24-curl-v1' ? quiqueDoQuadril(actions) : null };
-      if (ctrl.tpMount && !opts.preview && !skin && def.id === 'tiradentes'
-          && opts.weaponId === 'carbine' && gunObj?.userData.weaponSource === 'carbine') {
+      const tiradentesCarbine = def.id === 'tiradentes' && opts.weaponId === 'carbine'
+        && gunObj?.userData.weaponSource === 'carbine';
+      const coriscoM4 = def.id === 'corisco' && opts.weaponId === 'm4' && gunObj?.userData.weaponSource === 'm4'
+        && bodyOrigin?.kind === 'studio'
+        && bodyOrigin.sha256 === 'f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e';
+      if (ctrl.tpMount && !opts.preview && !skin && (tiradentesCarbine || coriscoM4)) {
         ctrl.tpMount.stockFit = !!(rArmBone?.parent?.name === 'RightShoulder' && rArmBone.parent.parent && rforeBone);
+        // A coronha empurrada para frente põe o guarda-mão do M4 fora do alcance de 8 passadas de CCD no Corisco
+        // (14,11 mm vs 7,56 mm de controle) só na postura de reserva; com o porte pronto 8 e 32 dão a mesma pose (PR #1948).
+        if (coriscoM4 && ctrl.tpMount.stockFit) ctrl.tpMount.stockIk = 32;
       }
       // 2) POSIÇÃO: no centro medido da PALMA, não na origem do osso (que é o PULSO).
       // É a diferença entre "a mão segura a arma" e "a arma flutua perto da mão" (C7).
@@ -2324,7 +2331,7 @@ class CharController {
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
       this.tpMount?.guarda?.(ik.chain);
-      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : this.tpMount?.quique ? 12 : 8, endOffset: ik.endOffset });
+      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : ((!this.porte?.pronto && this.tpMount?.stockIk) || (this.tpMount?.quique ? 12 : 8)), endOffset: ik.endOffset });
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */
