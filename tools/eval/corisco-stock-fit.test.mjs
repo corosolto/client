@@ -173,7 +173,8 @@ async function medir(mutante) {
 }
 
 test('Corisco/M4: coronha fora do corpo, palma de apoio no guarda-mão e punho colado — e os dois mutantes escapam', async () => {
-  assert.ok(packRoot && fs.existsSync(packRoot), 'STUDIO_PACK_ROOT deve apontar para os packs Studio verificados');
+  // Falha de propósito sem o pacote, como cotovelo-3p e reloadclips: pular deixaria a régua verde sem medir.
+  assert.ok(packRoot && fs.existsSync(packRoot), 'STUDIO_PACK_ROOT ausente ou inválido: provisione os packs Studio (local `npm run studio:pack:install`; no CI a action studio-packs)');
   const real = await medir(null);
   const total = Object.values(real).reduce((s, r) => s + r.intersecoes, 0);
   assert.equal(total, 0, `quadros com interseção: ${Object.entries(real).filter(([, r]) => r.intersecoes).map(([f, r]) => `${f}=${r.intersecoes}`).join(' ')}`);
