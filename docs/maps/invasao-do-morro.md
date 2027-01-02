@@ -52,6 +52,10 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
 - Ônibus na saída da polícia, muro pintado na saída do morro e o blindado parado na subida da rua.
 - Nas lajes, muretas altas do lado da quadra e baixas na laje oeste, por onde a polícia sobe.
 - Dois tapumes na avenida fecham as pontas por onde a zona de nascer da polícia era vista.
+- A zona da bandeira é tinta no material do piso (`map_invasao_morro_bandeira.js`): anel de 30 cm com a borda de fora no raio de
+  captura, e o piso de dentro mais claro por igual, porque perna escura some em piso escuro. Na LAJE ele é cimento vermelho
+  gasto: o terno azul do senador sumia no cinza. Só pinta matéria de chão na altura da bandeira. Ocre enquanto é de ninguém,
+  porque a quadra usa branco, verde e vermelho; depois, a cor que o jogo dá ao anel.
 
 ## Peças
 

@@ -9,6 +9,7 @@ import { NASCIMENTOS, BANDEIRAS, ROTAS, TRILHAS, ARMAS, repartePorRota } from '.
 import { chaoDoMorro, corposDoMorro } from './map_invasao_morro_chao.js';
 import { costuraDoKit } from './kit_favela_costura.js';
 import { plantaDoMapa } from './kit_favela_base.js';
+import { marcasNoPiso } from './map_invasao_morro_bandeira.js';
 import { pincel, TIPOS } from './map_invasao_morro_pincel.js';
 import { ergueMorro } from './map_invasao_morro_volumes.js';
 import { espalhaObjetos } from './map_invasao_morro_objetos.js';
@@ -27,7 +28,7 @@ export function buildInvasaoMorro(scene, T) {
   aplicaSombraSol(sun);
   const adota = (m, segura) => { if (!segura) m.userData.nonSolidSurface = true; root.add(m); if (segura) occluders.push(m); };
 
-  const planta = plantaDoMapa({ groundHeightAt, colliders, bounds: LIMITES }), tinta = costuraDoKit({ planta, gasto: 0.6 }), t = pincel();
+  const planta = plantaDoMapa({ groundHeightAt, colliders, bounds: LIMITES }), tinta = costuraDoKit({ planta, gasto: 0.6 }), t = pincel(), marcas = marcasNoPiso(tinta, BANDEIRAS, groundHeightAt);
   ergueMorro(t, chao); espalhaObjetos(t, chao);
   t.malhas(tinta, (m) => { const [segura, sombra] = TIPOS[m.userData.tipo]; m.castShadow = sombra; m.receiveShadow = true; recursos.push(m.geometry); adota(m, segura); });
   recursos.push(tinta, planta.tex);
@@ -49,7 +50,7 @@ export function buildInvasaoMorro(scene, T) {
     mantleEm: (x, z, y) => pisosEm(x, z).some((piso) => Math.abs(piso - y) < 0.3),
     authoredSpawnYaw: true, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
     ...navegacao({ colliders, groundHeightAt, pisosEm, limites: LIMITES, pontos: [...Object.values(NASCIMENTOS).flat(), ...BANDEIRAS], rotas: TRILHAS, passo: 3, junto: 0.5, encarece: repartePorRota }),
-    update() {},
+    configureCTFPoint: marcas.veste, update: marcas.atualiza,
     dispose() { scene.remove(root, hemi, sun, sun.target); sun.shadow.dispose(); for (const r of recursos.splice(0)) r.dispose(); },
   };
 }
