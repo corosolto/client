@@ -74,7 +74,9 @@ function fechaLuva(p, n, direita) {
 
 /* Alvos de forma, sem mexer na malha nem no esqueleto: `mao_*` fecha a mão, `gatilho` leva o
    indicador direito de esticado ao gatilho e `pente_Left` substitui `mao_Left` enquanto a mão segura o pente. */
-const ALVOS = [['mao_Right', 'Right', false], ['mao_Left', 'Left', false], ['gatilho', 'Right', true], ['pente_Left', 'Left', false, 'pente']];
+// Sem indicador articulado ou troca de pente no porte do mascote, o gatilho seria nulo e o pente duplicaria a esquerda.
+const ALVOS_LUVA = [['mao_Right', 'Right', false], ['mao_Left', 'Left', false]];
+const ALVOS = [...ALVOS_LUVA, ['gatilho', 'Right', true], ['pente_Left', 'Left', false, 'pente']];
 const _comAlvos = new WeakMap(), _crua = new WeakMap();   // os corpos do mesmo personagem dividem a malha: os alvos vão numa cópia que usa os mesmos vértices
 export function morfaMaos(malha, conjunto = 'fuzil') {
   const geo = _crua.get(malha.geometry) || malha.geometry, C = CONJUNTOS[conjunto];
@@ -83,7 +85,7 @@ export function morfaMaos(malha, conjunto = 'fuzil') {
   if (!prontas.has(conjunto)) {
     const P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, W = geo.attributes.skinWeight, GET = ['getX', 'getY', 'getZ', 'getW'];
     const pos = [], nor = [], p = new THREE.Vector3(), n = new THREE.Vector3(), o = new THREE.Vector3(), on = new THREE.Vector3();
-    for (const [nome, lado, soGatilho, pose] of C.luvas ? ALVOS.slice(0, 2) : ALVOS) {
+    for (const [nome, lado, soGatilho, pose] of C.luvas ? ALVOS_LUVA : ALVOS) {
       const j = malha.skeleton.bones.findIndex((b) => b.name === `${lado}Hand`), m = { ...MAOS[lado], ...MAOS[lado][pose], ...C[nome] };
       const ida = malha.skeleton.boneInverses[j].clone().multiply(malha.bindMatrix), cm = escalaCm(malha, j); ida.premultiply(new THREE.Matrix4().makeScale(cm, cm, cm));
       const volta = ida.clone().invert(), nIda = new THREE.Matrix3().getNormalMatrix(ida), nVolta = new THREE.Matrix3().getNormalMatrix(volta);

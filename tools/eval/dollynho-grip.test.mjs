@@ -31,6 +31,11 @@ function measure(weaponId, preview, mutant) {
   const { handBone, mount } = ctrl.tpMount;
   let mesh;
   ctrl.model.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
+  assert.deepEqual(Object.keys(mesh.morphTargetDictionary).sort(), ['mao_Left', 'mao_Right']);
+  for (const index of Object.values(mesh.morphTargetDictionary)) {
+    assert.equal(mesh.morphTargetInfluences[index], 1);
+    assert.ok(mesh.geometry.morphAttributes.position[index].array.some(x => x !== 0));
+  }
   const { skinIndex, skinWeight, position } = mesh.geometry.attributes;
   const joint = mesh.skeleton.bones.indexOf(handBone);
   const support = mesh.skeleton.bones.indexOf(ctrl.torso.lHand);

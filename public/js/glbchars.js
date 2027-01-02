@@ -1291,7 +1291,8 @@ export function buildCharacterModel(def, opts = {}) {
         model.traverse(o => {
           if (o.isSkinnedMesh && o.skeleton.bones.includes(handBone)) {
             ctrl.luvasDollynho = morfaMaos(o, 'dollynho');
-            ctrl.luvasDollynho.morphTargetInfluences.fill(1);
+            const { mao_Right, mao_Left } = o.morphTargetDictionary;
+            o.morphTargetInfluences[mao_Right] = o.morphTargetInfluences[mao_Left] = 1;
           }
         });
         if (ctrl.luvasDollynho) palmLocal.set(0, 0.14, 0.052).divideScalar(handBone.getWorldScale(_v).x);

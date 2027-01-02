@@ -30,3 +30,10 @@ Rode `npm run eval:tppistola-giro`. Para reintroduzir os defeitos, execute
 `node tools/eval/dollynho-grip.test.mjs` com `--open`, `--offset` ou `--support`.
 Cada mutação deve falhar. A prova de partida usa poses congeladas. Caminhada
 e recarga são verificadas em Node com o controlador e os clipes reais.
+
+No [PR #1947](https://github.com/corosolto/client/pull/1947), a régua passou a
+exigir a falha específica de cada mutação. Os alvos da luva ficaram explícitos.
+Os deltas de posição e normal das mãos permaneceram idênticos aos das capturas.
+A prova cobre a pegada, sem atestar contato individual com gatilho ou pente.
+No VPS, postura do elenco e câmera de dança (EP5) falharam igualmente na base
+e no candidato. A verificação isolada de postura do Dollynho passou.
