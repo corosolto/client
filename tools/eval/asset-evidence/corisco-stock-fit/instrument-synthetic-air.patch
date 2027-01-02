@@ -1,0 +1,15 @@
+--- contact-frames
++++ synthetic-air
+@@ -256,10 +256,11 @@
+  if(phase==='draw')c.draw();
+  if(phase==='draw-fallback')c._drawT=.32;
+  if(phase.startsWith('reload'))c.reload(2.8);
+- if(phase==='jump')c.jump();
++ if(phase==='jump')c.setAr(true);
+  if(phase==='shoot')c.shoot();
+  const ticks=phase.startsWith('reload')?174:move?80:72;
+  for(let f=0;f<ticks;f++){
++  if(phase==='jump' && f===40)c.setAr(false);
+   c.update(1/60,move,false,move?(phase==='run'?3.5:phase==='crouchwalk'?.7:1):0, phase==='backward', phase==='strafe'?1:0);
+   m.group.updateMatrixWorld(true);
+   inverse.copy(prop.matrixWorld).invert();

@@ -54,6 +54,8 @@ export async function createCharacterRuntime(root, source, overrides = {}) {
     + '\nexport function __seed(id, scene, clips, refs = {}, origin = null){_base.set(id,scene);if(origin)_bodyOrigins.set(scene,origin);_clips=clips;_clipsByChar[id]=clips;for(const name of Object.keys(refs)) if(clips[name]) marcarRef(clips[name],refs[name]);}\n'
     + 'export function __origin(id){return _bodyOrigins.get(_base.get(id)) || null;}\n'
     + 'export function __seedSkin(id, entry){_skins.set(id,entry);}\n'
+    + '\n// Clipes do pack compartilhado (models/anims/extras.glb), como o extrasPack() deixaria depois de carregar.\n'
+    + 'export function __seedExtras(clips){for(const c of clips)_extraClips[c.name]=c;_extrasP=Promise.resolve(_extraClips);}\n'
     + `export { setWeaponModel } from '${dependency('./weapons.js', jsDir)}';\n`);
   for (const key of Object.keys(overrides)) if (!depCache.has(key)) throw new Error(`troca de fonte não aplicada: ${key}`);
   const { THREE, CHARACTERS } = await import(pathToFileURL(path.join(root, 'tools/eval/harness.mjs')));
