@@ -13,7 +13,7 @@
    inteira de lado e o punho direito sai do centro.
    Evidência: tools/eval/asset-evidence/inspect-lado-20261022/
 
-   O QUE MEDE (números lidos do fonte vivo de public/js/game.js):
+   O QUE MEDE (números lidos do código vivo do jogo):
    IL1  o giro de inspeção autorado fica entre 0,6 e 0,9 rad (34°–52°): abaixo não lê como
         inspeção, acima enquadra a manga oca.
    IL2  a inspeção autorada não empurra mais a arma para fora do quadro (dx ≥ 0).
@@ -24,18 +24,18 @@
    REPRODUZ: node tools/eval/inspect-lado-check.mjs [--mutante=<id>]
    MUTANTES: giro-fraco  -> volta aos 0,18 rad          -> IL1 vermelha
              giro-exagerado -> 1,05 rad (manga oca no quadro) -> IL1 vermelha */
-import { readFileSync } from 'node:fs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (MUTANTE && !['giro-fraco', 'giro-exagerado'].includes(MUTANTE)) {
   console.error(`mutante desconhecido: ${MUTANTE}`);
   process.exit(2);
 }
-const src = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+const src = codigoDoJogo();
 
 const num = (re, label) => {
   const m = src.match(re);
-  if (!m) { console.log(`FALHA leitura — não achei ${label} em game.js`); process.exit(1); }
+  if (!m) { console.log(`FALHA leitura — não achei ${label} no código do jogo`); process.exit(1); }
   return Number(m[1]);
 };
 let giro = num(/const yaw = lado \? T\(3, shortGun \? [\d.]+ : ([\d.]+)\)/, 'giro de inspeção autorada');
@@ -50,7 +50,7 @@ chk('IL1', giro >= 0.6 && giro <= 0.9,
   `giro ${giro} rad (${(giro * 180 / Math.PI).toFixed(0)}°), janela 0,6–0,9 rad`);
 chk('IL2', dx >= 0, `deslocamento lateral ${dx} m (negativo joga a arma pra fora do quadro)`);
 chk('IL3', /QS\.get\('inspectlado'\) !== '0'/.test(src), 'kill-switch ?inspectlado=0 presente');
-chk('IL4', /e\.code === 'KeyI' && !e\.repeat\) this\._inspectWeapon\(\)/.test(readFileSync(new URL('../../public/js/pagina-da-partida.js', import.meta.url), 'utf8'))
+chk('IL4', /e\.code === 'KeyI' && !e\.repeat\) this\._inspectWeapon\(\)/.test(src)
   && /age < 0\.28 \? age \/ 0\.28/.test(src), 'tecla I entra pelo _inspectWeapon e o mix tem rampa de entrada');
 chk('IL5', /QS\.get\('inspecttune'\)/.test(src), 'calibração A/B por ?inspecttune presente');
 

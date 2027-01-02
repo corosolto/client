@@ -9,6 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import { VM_FRAME, VM_SIDE_CONTRACT, VM_WEAPON } from '../../public/js/data/vmconfig.js';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 export const WDIR = path.join(ROOT, 'public/models/weapons');
@@ -203,7 +204,7 @@ export function barrelCheck(P, bb) {
    exatamente o hardcode (V0=62, sem recuoZ, sem trava nearX, sem VM_OFF) que fez este
    auditor medir um enquadramento que não existe mais na tela desde o look CS 1.6. */
 function loadV0() {
-  const src = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+  const src = codigoDoJogo();
   const m = /const\s+VM_FOV_DEFAULT\s*=\s*([\d.]+)\s*;/.exec(src);
   if (!m) throw new Error('VM_FOV_DEFAULT não encontrado em game.js');
   return +m[1];
@@ -212,7 +213,7 @@ function loadV0() {
 // então entra na projeção de tela e no rig do braço — nunca só num dos dois.
 // O y é o valor NA REFERÊNCIA 16:9 — ver offYFor() abaixo (espelho de `vmOffY` do game.js).
 function loadVmOff() {
-  const src = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+  const src = codigoDoJogo();
   const m = /const\s+VM_OFF\s*=[\s\S]*?:\s*\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/.exec(src);
   if (!m) throw new Error('VM_OFF não encontrado em game.js');
   return [+m[1], +m[2], +m[3]];
@@ -234,7 +235,7 @@ export const H = Math.tan(V0 / 2) * (16 / 9);          // meia-tangente HORIZONT
    não existia na tela. Com a leitura, um `* 1.3` no vmOffY do game.js aparece AQUI (e a
    AUD1 fica vermelha, porque em 16:9 o grip deixa de bater com VM_OFF[1] + gy). */
 function loadOffYFn() {
-  const src = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+  const src = codigoDoJogo();
   const m = /const\s+vmOffY\s*=\s*\(\s*aspect\s*\)\s*=>\s*([^;]+);/.exec(src);
   if (!m) throw new Error('vmOffY não encontrado em game.js — o offset vertical mudou de forma e este auditor está medindo outra tela');
   // eslint-disable-next-line no-new-func
@@ -270,7 +271,7 @@ const CLS = F.classOf;
    (é a única forma de o espelho seguir uma reclassificação de arma — por exemplo a md97
    saindo de 'shotgun' — em vez de fossilizar a tabela antiga). */
 function loadAdsPose() {
-  const src = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+  const src = codigoDoJogo();
   const i = src.indexOf('this._adsPose = {');
   if (i < 0) throw new Error('_adsPose não encontrado em game.js — a pose de mira mudou de forma e este auditor está medindo outro ADS');
   const j = src.indexOf('\n    };', i);
@@ -278,7 +279,7 @@ function loadAdsPose() {
   return new Function('return ' + src.slice(i + 'this._adsPose = '.length, j + 6))();
 }
 function loadStaticClass() {
-  const src = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+  const src = codigoDoJogo();
   const i = src.indexOf('const STATIC_CLASS = {};');
   const fim = src.indexOf("STATIC_CLASS['knife']");
   if (i < 0 || fim < 0) throw new Error('STATIC_CLASS não encontrado em game.js');

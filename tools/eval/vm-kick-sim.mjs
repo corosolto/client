@@ -35,9 +35,10 @@ import path from 'path';
 import { RecoilAxis } from '../../public/js/springs.js';
 import { REC_DEG } from '../../public/js/recoil.js';
 import { WEAPONS } from '../../public/js/data/weapons.js';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const G = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+const G = codigoDoJogo();
 
 const die = (m) => { throw new Error('vm-kick-sim: ' + m); };
 const grab = (re, what) => { const m = re.exec(G); if (!m) die(`nao achei ${what} em game.js`); return m; };
