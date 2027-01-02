@@ -7,6 +7,7 @@
  * url-tardia | grava-antes | anon-antes | treta-sem-handoff | conta-automacao | sem-tipo-no-funil
  * (cada um tem de ficar VERMELHO; `--fonte=arquivo` mede outra versão de host-medicao.js). */
 import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import vm from 'node:vm';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
@@ -23,7 +24,7 @@ if (mut === 'sem-listener') troca("addEventListener('cs-privacy-change', _funnel
 const semGateLand = () => troca('if (_landFuneled || !analyticsAllowed()) return;', 'if (_landFuneled) return;');
 if (mut === 'envia-antes') { semGateLand(); troca('function _funnel(step, gameType = null) {\n  if (!analyticsAllowed()) return;', 'function _funnel(step, gameType = null) {'); }
 // 083: automação fora do funil, e passo de partida leva o tipo.
-if (mut === 'conta-automacao') troca('if (jogo.testMode || _automacao()) return;', 'if (jogo.testMode) return;');
+if (mut === 'conta-automacao') troca("function _funnel(step, gameType = null) {\n  if (!analyticsAllowed()) return;\n  if (jogo.testMode || _automacao()) return;", "function _funnel(step, gameType = null) {\n  if (!analyticsAllowed()) return;\n  if (jogo.testMode) return;");
 if (mut === 'sem-tipo-no-funil') troca("_funnel('match_start', _tipoDaPartida());", "_funnel('match_start');");
 if (mut === 'acq-antes') { semGateLand(); troca('async function _sendAcquisition() {\n  if (!analyticsAllowed()) return;', 'async function _sendAcquisition() {'); }
 if (mut === 'land-consumido') semGateLand();
@@ -33,16 +34,35 @@ if (mut === 'anon-antes') troca('const _landingOrigem = (() => {', 'getAnonId();
 if (mut === 'grava-antes') troca('const _landingOrigem = (() => {', "try { localStorage.setItem('cs_landing', location.search); } catch {}\nconst _landingOrigem = (() => {");
 if (mut === 'treta-sem-handoff') troca("u.get('ref') || u.get('treta')", "u.get('ref')");
 
+const guardasDeEscolha = {
+  'pick-automacao': ['function _pick(kind, key)', 'if (_automacao()) return;', ''],
+  'lote-automacao': ['function _picks(lote)', 'if (_automacao()) return;', ''],
+  'aquisicao-automacao': ['async function _sendAcquisition()', 'if (_automacao()) return;', ''],
+  'pick-teste': ['function _pick(kind, key)', 'if (jogo.testMode) return;', ''],
+  'lote-teste': ['function _picks(lote)', 'if (jogo.testMode) return;', ''],
+  'pick-consentimento': ['function _pick(kind, key)', 'if (!analyticsAllowed()) return;', ''],
+  'lote-consentimento': ['function _picks(lote)', 'if (!analyticsAllowed()) return;', ''],
+  'pick-sem-partida': ['function _pick(kind, key)', 'try {', 'if (!telemetryGameContext.gameType) return;\n  try {'],
+  'lote-sem-partida': ['function _picks(lote)', 'try {', 'if (!telemetryGameContext.gameType) return;\n  try {'],
+};
+if (mut in guardasDeEscolha) {
+  const [inicio, de, para] = guardasDeEscolha[mut];
+  const a = main.indexOf(inicio), b = main.indexOf('\n}', a) + 2;
+  if (a < 0 || b <= a) throw new Error(`mutante ${mut}: função ausente`);
+  const trecho = main.slice(a, b);
+  troca(trecho, trecho.replace(de, para));
+}
+
 const regiao = (ini, fim) => {
   const a = main.indexOf(ini), b = main.indexOf(fim, a);
   if (a < 0 || b < 0) { console.error(`consent funnel: marcador sumiu de host-medicao.js (${ini.slice(0, 30)}…) — a régua não sabe medir`); process.exit(1); }
   return main.slice(a, b);
 };
-const codigo = regiao('function _clientSessionContext()', '// PERF (018)') + regiao('/* Aquisição e \'land\'', '\nexport const medicao');
+const codigo = regiao('function _pick(kind, key)', '/* ---------------- presença') + regiao('function _clientSessionContext()', '// PERF (018)') + regiao('/* Aquisição e \'land\'', '\nexport const medicao');
 
 const ENTRADA = { pathname: '/', search: '?utm_source=teste&utm_medium=post&utm_campaign=lancamento-out&utm_content=criativo-video&ref=AMIGO1' };
 
-function mundo({ consentido = false, testMode = false, entrada = ENTRADA } = {}) {
+function mundo({ consentido = false, testMode = false, webdriver = false, entrada = ENTRADA } = {}) {
   const enviados = [], gravados = [], ouvintes = {};
   let ok = consentido;
   const store = new Map();
@@ -54,6 +74,7 @@ function mundo({ consentido = false, testMode = false, entrada = ENTRADA } = {})
     analyticsAllowed: () => ok,
     getAnonId: () => { if (!ok) gravados.push('cs_anon'); return '00000000-0000-4000-8000-000000000001'; },
     getSessionId: () => { if (!ok) gravados.push('cs_session'); return 'sessao-1'; },
+    clientUuid: randomUUID,
     apiUrl: (p) => `https://api.mock${p}`,
     sendJsonKeepalive: (rota, corpo) => enviados.push({ rota, corpo }),
     fetch: async (url, opts) => { enviados.push({ rota: url.replace('https://api.mock', ''), corpo: JSON.parse(opts.body) }); return { ok: true, json: async () => ({ ok: true, stored: true }) }; },
@@ -62,7 +83,7 @@ function mundo({ consentido = false, testMode = false, entrada = ENTRADA } = {})
     // Fila de marcos de boot/lobby (083): mora acima da região medida, aqui entra como mundo.
     _marcos: new Set(), _marcosEnviados: new Set(), _funilPronto: false,
     URL, URLSearchParams, Object, JSON,
-    navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile', platform: 'Linux armv8l', maxTouchPoints: 5 },
+    navigator: { webdriver, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile', platform: 'Linux armv8l', maxTouchPoints: 5 },
     TOUCH: true, screen: { width: 390, height: 844 }, innerWidth: 844, innerHeight: 390, devicePixelRatio: 3,
     renderer: { getPixelRatio: () => 0.7 }, VERSION: 'test', versaoComOrigem: (v) => v,
     sinaisDeBuild: () => ({}), telemetryGameContext: {}, window: {},
@@ -163,9 +184,39 @@ const cobra = (ok, msg) => { if (!ok) falhas.push(msg); };
   cobra(!/_funnel\('land', |_funnel\('menu', /.test(main), 'CF7 land/menu não podem carregar tipo de partida');
 }
 
+// CF8: escolhas e aquisição seguem a exclusão do funil; pré-partida consentida continua observável.
+for (const caso of [
+  { nome: 'webdriver', consentido: true, webdriver: true },
+  { nome: 'testMode', consentido: true, testMode: true },
+  { nome: 'sem consentimento' },
+]) {
+  const m = mundo(caso);
+  vm.runInContext("_pick('musica', 'fixture'); _picks([{kind:'mapa', key:'fixture'}]);", m.ctx);
+  await passo();
+  for (const rota of ['/api/pick', '/api/acquisition', '/api/funnel']) {
+    cobra(conta(m, rota) === 0, `CF8 ${caso.nome}: ${rota} enviou ${conta(m, rota)} evento(s)`);
+  }
+  cobra(m.gravados.length === 0, `CF8 ${caso.nome}: gravou estado de aquisição`);
+}
+{
+  const m = mundo({ consentido: true });
+  vm.runInContext("_pick('musica', 'fixture'); _picks(['mapa','modo','faccao','personagem','arma'].map(kind => ({kind,key:'fixture'})));", m.ctx);
+  await passo();
+  const picks = m.enviados.filter(e => e.rota === '/api/pick').map(e => e.corpo);
+  cobra(picks.length === 2, `CF8 pré-partida: ${picks.length} envios, esperado escolha única e lote`);
+  cobra(picks.every(p => p.anonId && p.sessionId === 'sessao-1' && p.matchEventId === null), 'CF8 pré-partida perdeu identidade ou exige partida');
+  const ids = picks.flatMap(p => p.picks ? p.picks.map(x => x.eventId) : [p.eventId]);
+  cobra(ids.length === 6 && ids.every(Boolean) && new Set(ids).size === ids.length, 'CF8 escolha única/lote perdeu IDs individuais');
+  cobra(conta(m, '/api/acquisition') === 1 && conta(m, '/api/funnel', 'land') === 1, 'CF8 jogador consentido perdeu aquisição/land');
+  m.consente(false);
+  const antes = conta(m, '/api/pick');
+  vm.runInContext("_pick('musica', 'fixture'); _picks([{kind:'mapa',key:'fixture'}]);", m.ctx);
+  cobra(conta(m, '/api/pick') === antes, 'CF8 retirada de consentimento não interrompe escolhas');
+}
+
 if (falhas.length) {
   console.error(`consent funnel${mut ? ` [mutante ${mut}]` : ''}: ${falhas.length} FALHA(S)`);
   for (const f of falhas) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log('consent funnel: CF1–CF7 verde (nada antes do consentimento; land/menu no consentimento tardio; automação fora e tipo de partida no funil)');
+console.log('consent funnel: CF1–CF8 verde (consentimento tardio; automação/teste fora de aquisição/escolhas; escolhas pré-partida preservadas)');
