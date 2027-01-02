@@ -19,7 +19,7 @@
 import { readFileSync } from 'node:fs'; import { registerHooks } from 'node:module';
 import { retrato } from './lib/porte-retrato.mjs';
 
-const CAM = 'js/camera3p.js', JOGO = 'js/game.js', CORPO = 'js/corpo-3p.js';
+const CAM = 'js/camera3p.js', JOGO = 'js/game.js', CORPO = 'js/corpo-3p.js', MAO = 'js/arma-na-mao.js';
 const MUTANTES = {
   'corpo-perto': ['TC1', CAM, 'QUADRIL = { atras: 2.75,', 'QUADRIL = { atras: 1.7,'],
   'corpo-no-meio': ['TC1', CAM, 'lado: 0.74, alto: -0.15', 'lado: 0.28, alto: -0.15'],
@@ -35,7 +35,7 @@ const MUTANTES = {
   'volta-seca': ['TC5', CAM, 'Math.min(VOLTA_MAX * dt, (livre - eixo.ate) * chega(VOLTA, dt))', 'livre - eixo.ate'],
   'olho-na-camera': ['TC6', JOGO, "return this.camView === 'first' ? this.camera.getWorldPosition(out) : out.copy(this._eyeWorld);", 'return this.camera.getWorldPosition(out);'],
   'mexe-no-fov': ['TC6', CAM, 'cam.zoom = z; cam.updateProjectionMatrix();', 'cam.fov /= z; cam.updateProjectionMatrix();'],
-  'vao-de-hoje': ['TC7', JOGO, ' * (this.camera3p?.base ?? 1) * innerHeight', ' * innerHeight'],
+  'vao-de-hoje': ['TC7', MAO, ' * (this.camera3p?.base ?? 1) * innerHeight', ' * innerHeight'],
   'capsula-na-lente': ['TC7', 'js/efeitos.js', 'this.camera3p?.capsula(this, c.m.position);', ''],
   'ligada-sempre': ['TC8', CAM, "get('camera3p') === '0'", "get('camera3p') === '9'"],
   'nasce-desligada': ['TC8', CAM, "get('camera3p') === '0'", "get('camera3p') !== '2'"],

@@ -102,6 +102,7 @@
       "pagina": true,
       "modulos": [
         "anim-speed-ref.js",
+        "arma-na-mao.js",
         "armadura-visual.js",
         "camera3p.js",
         "audio.js",
@@ -513,7 +514,6 @@
       "página: Image",
       "página: document",
       "página: location",
-      "página: window",
       "view: authoredvm.js",
       "view: brasoes.js",
       "view: characters.js",
@@ -524,9 +524,6 @@
       "view: springs.js",
       "view: textures.js",
       "view: vmattach.js",
-      "view: vmlab.js",
-      "view: vmlaunch.js",
-      "view: vmvisibility.js",
       "view: weapons.js"
     ],
     "glove-skin-stage.js": [
