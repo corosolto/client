@@ -10,7 +10,7 @@
    Monta num repositório temporário a árvore que o `sparse-checkout` de cada job produz, roda nela os comandos que o
    workflow roda e anota tudo o que eles procuram (lib/rastro-de-leitura.mjs e lib/rastro-py/).
 
-   CL4 · nenhum comando procura arquivo do git que ficou fora do disco, e todos terminam bem.
+   CL4 · nenhum comando procura arquivo do git que ficou fora do disco, nem o shell o cita, e todos terminam bem.
    CL5 · os seis jobs têm `sparse-checkout`, e a régua encontrou o que eles rodam.
    CL6 · a seleção de jobs falha, em vez de pular job, quando um arquivo do jogo fica fora do disco.
 
@@ -33,6 +33,8 @@ const MUTANTES = {
   'filtro-sem-lista-de-reguas': ['.github/workflows/cf-preview.yml', '            /tools/eval/ci-navegador.json\n', '', 'cf-preview.yml'],
   'npm-sem-arvore': ['.github/workflows/ui-regression.yml', '          set -o pipefail\n', '          set -o pipefail\n          npm run syntax\n', 'classify'],
   'sem-lista': ['.github/workflows/pr-gates.yml', '          sparse-checkout: |\n            /tools/eval/ratchet-check.mjs\n            /tools/eval/KNOWN-RED.json\n          sparse-checkout-cone-mode: false\n', '', 'ratchet'],
+  'le-fora-no-shell': ['.github/workflows/pr-gates.yml', '          node tools/eval/ratchet-check.mjs ', '          grep -q name package.json || true\n          node tools/eval/ratchet-check.mjs ', 'ratchet'],
+  'script-sem-medida': ['.github/workflows/smoke-web.yml', '          node scripts/ci/gatilho.mjs smoke ', '          bash scripts/fetch-decals.sh\n          node scripts/ci/gatilho.mjs smoke ', 'smoke-web.yml'],
   'ausente-calado': ['tools/eval/mutantes-do-diff.mjs', '(fora ??= foraDoDisco()).has(', '(fora ??= new Set()).has(', 'CL6'],
 };
 provaMutantes(import.meta.url, {
@@ -43,6 +45,8 @@ provaMutantes(import.meta.url, {
   'filtro-sem-lista-de-reguas': /✗ CL4 cf-preview\.yml · decide: .* procura tools\/eval\/ci-navegador\.json/,
   'npm-sem-arvore': /✗ CL4 ui-regression\.yml · classify: `npm run syntax/,
   'sem-lista': /✗ CL5 pr-gates\.yml · ratchet: /,
+  'le-fora-no-shell': /✗ CL4 pr-gates\.yml · ratchet: o shell cita package\.json/,
+  'script-sem-medida': /✗ CL4 smoke-web\.yml · decide: o shell roda scripts\/fetch-decals\.sh/,
   'ausente-calado': /✗ CL6 /,
 });
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -102,7 +106,11 @@ function roda(comando, { pasta }) {
 
 const passosDo = (fonte, job) => new RegExp(`^  ${job}:\\n((?:(?! {2}[\\w-]+:\\s*$).*\\n)*)`, 'm').exec(`${fonte}\n`)?.[1].split(/^(?= {6}- )/m).slice(1) ?? [];
 /* Comentário fora, linha continuada numa só. O que vem depois de `|`, `>`, `<`, `;` ou `&` não é do comando. */
-const comandosDe = (passo) => [...passo.replace(/^\s*#.*$/gm, '').replace(/\\\n\s*/g, ' ').matchAll(/(?:^|[;&|({]|\$\(|\bif|\bthen|\bdo|run:)[ \t]*((?:node|python3?|npm|npx)[ \t]+[^\n|;&<>)]+)/gm)].map((m) => m[1].trim());
+const semComentario = (passo) => passo.replace(/^\s*#.*$/gm, '').replace(/\\\n\s*/g, ' ');
+const comandosDe = (passo) => [...semComentario(passo).matchAll(/(?:^|[;&|({]|\$\(|\bif|\bthen|\bdo|run:)[ \t]*((?:node|python3?|npm|npx)[ \t]+[^\n|;&<>)]+)/gm)].map((m) => m[1].trim());
+/* O rastro só vê node e python: no resto do passo, arquivo do git citado tem de estar no disco, e `.sh` não é medido. */
+const citadosNoShell = (passo) => comandosDe(passo).reduce((texto, comando) => texto.replace(comando, () => ' '), semComentario(passo))
+  .split(/[\s"'`=()<>;|&]+/).map((t) => t.replace(/^(?:\.|\$\{?GITHUB_WORKSPACE\}?)\//, ''));
 
 let falhas = 0, medidos = 0;
 const reprova = (texto) => { falhas += 1; console.log(`✗ ${texto}`); };
@@ -126,6 +134,10 @@ for (const [arquivo, job] of JOBS.filter(([a, j]) => mede(a, j))) {
     }
     return erros;
   });
+  for (const a of antes.filter((p) => p !== checkout).flatMap(citadosNoShell)) {
+    if (fora.has(a)) ruins.push(`o shell cita ${a}, que está no git e fora do checkout`);
+    else if (a.endsWith('.sh') && TODOS.includes(a)) ruins.push(`o shell roda ${a}, e a régua não sabe o que ele lê`);
+  }
   for (const erro of [...new Set(ruins)]) reprova(`CL4 ${nome}: ${erro}. Ponha o que falta no sparse-checkout do job`);
   if (!ruins.length) console.log(`✓ CL4 ${nome}: ${comandos.length} comando(s), ${lidos} caminhos procurados, ${TODOS.length - lugar.fora.length} de ${TODOS.length} arquivos no disco`);
 }
