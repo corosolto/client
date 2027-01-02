@@ -115,6 +115,15 @@ if (process.argv.includes('--mutantes')) {
     'regra monta o nome do import': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = (x) => import('./' + x);\n`)],
     'regra importa HUD com endereço de nova tentativa': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = () => import(\`./hud-partida.js?retry=\${Date.now()}\`);\n`)],
     'dívida paga continua na lista': ['CM3', com('compra-partida.js', (f) => f.replace(/document/g, 'folha'))],
+    // os 8 furos de página pagos em 01/02 (i18n, javaporcos_direcao, shot_surfaces, pack-origin): se um voltar, é CM2
+    'i18n volta a ler o document': ['CM2', com('i18n.js', (f) => `${f}\nexport const p = () => document.title;\n`)],
+    'i18n volta a ler o localStorage': ['CM2', com('i18n.js', (f) => `${f}\nexport const p = () => localStorage.getItem('cs_lang');\n`)],
+    'i18n volta a ler a location': ['CM2', com('i18n.js', (f) => `${f}\nexport const p = () => location.search;\n`)],
+    'i18n volta a ler o navigator': ['CM2', com('i18n.js', (f) => `${f}\nexport const p = () => navigator.language;\n`)],
+    'i18n volta a ler o window': ['CM2', com('i18n.js', (f) => `${f}\nexport const p = () => window.__GEO_LANG__;\n`)],
+    'javaporcos_direcao volta a ler a location': ['CM2', com('javaporcos_direcao.js', (f) => `export const D = new URLSearchParams(globalThis.location?.search || '');\n${f}`)],
+    'shot_surfaces volta a ler a location': ['CM2', com('shot_surfaces.js', (f) => `const I = new URLSearchParams(globalThis.location?.search || '').get('occindex');\n${f}`)],
+    'pack-origin volta a ler a location': ['CM2', com('data/pack-origin.js', (f) => `${f}\nexport const p = (loc = globalThis.location) => loc?.search;\n`)],
   };
   for (const [nome, [clausula, arvore]] of Object.entries(MUTANTES)) {
     const novas = mede(arvore, tabela).falhas.filter((f) => !falhas.includes(f));
