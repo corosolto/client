@@ -141,17 +141,11 @@ const CONTRATOS = {
   analytics: contrato(/name: 'game_start', data: \{ team, character: charId, map: (?:currentMap|mapaLancamento), mode: ([^\n}]+) \}/, 'analytics', 'modoEfetivoAtual()'),
 };
 
-/* ---- registro de mapas: isola MAPS para não confundir outros registros do mesmo arquivo ---- */
-const MAPS_REGISTRY = bloco(MAPSRC, 'export const MAPS =');
-const MAP_IDS = [...MAPS_REGISTRY.matchAll(/^\s{2}(\w+):\s*\{/gm)].map((m) => m[1]);
-const MAPS = Object.fromEntries(MAP_IDS.map((id) => {
-  const corpo = bloco(MAPS_REGISTRY, `  ${id}:`);
-  return [id, {
-    name: id,
-    ctfMode: /ctfMode:\s*true/.test(corpo),
-    objectiveMode: corpo.match(/objectiveMode:\s*['"]([^'"]+)['"]/)?.[1],
-  }];
-}));
+/* ---- mapas: id e modo saem do catálogo gerado do jogo ---- */
+const MAPS = Object.fromEntries(JSON.parse(readFileSync(path.join(ROOT, 'public/jogo/catalogo.json'), 'utf8')).mapas.map(({ id, modo }) => [id, {
+  name: id, ctfMode: modo === 'ctf', objectiveMode: ['ctf', 'rounds'].includes(modo) ? undefined : modo,
+}]));
+const MAP_IDS = Object.keys(MAPS);
 const DEFAULT_MAP = (MAPSRC.match(/export const DEFAULT_MAP = '(\w+)'/) || [])[1] || MAP_IDS[0];
 
 /* ---- sandbox: o menu de verdade, com tudo que não é modo virando no-op ---- */

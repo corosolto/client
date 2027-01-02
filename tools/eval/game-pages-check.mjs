@@ -131,18 +131,15 @@ contract(SSR_BASE ? 'AEO entregue no Workers' : 'AEO entregue na Vercel', () => 
   assert.deepEqual(deployed.entries.map(e => e.url), index.entries.map(e => e.url));
 });
 // A vitrine deve cobrir exatamente os mapas selecionáveis, com o modo inicial real.
-const registry = readFileSync(new URL('public/js/maps.js', root), 'utf8');
-const paused = new Set([...registry.match(/MAPAS_PARADOS = new Set\(\[([\s\S]*?)\]\)/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]));
-const playable = [...registry.match(/export const MAPS = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s+(\w+):\s*\{([^\n]+)/gm)].filter(m => !paused.has(m[1]));
+const playable = JSON.parse(readFileSync(new URL('public/jogo/catalogo.json', root), 'utf8')).mapas.filter(m => !m.parado);
 const editorial = readFileSync(new URL('src/data/jogo.ts', root), 'utf8').split('export const MAPAS: Mapa[] = [')[1].split('export const GRUPOS')[0];
 const defaults = new Map([...editorial.matchAll(/["']?id["']?:\s*["']([^"']+)["'][^{}]*["']?ctf["']?:\s*(true|false)/g)].map(m => [m[1], m[2] === 'true']));
 const cards = nodes(pages.mapas).find(n => n['@type'] === 'ItemList').itemListElement;
 contract('catálogo: todos os mapas selecionáveis', () => {
   assert.equal(cards.length, playable.length);
-  for (const [, id, definition] of playable) {
+  for (const { id, nome: name, modo } of playable) {
     assert.match(pages.mapas, new RegExp(`id="${id}"`));
-    assert.equal(defaults.get(id), /ctfMode:\s*true/.test(definition), `${id}: modo inicial diverge do runtime`);
-    const name = definition.match(/name:\s*'([^']+)'/)[1];
+    assert.equal(defaults.get(id), modo === 'ctf', `${id}: modo inicial diverge do runtime`);
     assert.ok(cards.some(card => card.name === name || card.item?.name === name), `${id} ausente do ItemList`);
   }
 });
