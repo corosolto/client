@@ -19,6 +19,7 @@
 | `public/js/granadas.js` | 308 | 18 |
 | `public/js/movimento.js` | 514 | 32 |
 | `public/js/escolhas-da-partida.js` | 134 | 11 |
+| `public/js/arma-na-mao.js` | 691 | 37 |
 | `public/js/corpo-3p.js` | 410 | 13 |
 | `public/js/itens-no-chao.js` | 146 | 11 |
 | `public/js/telas-da-partida.js` | 176 | 13 |
@@ -62,7 +63,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 
 | Frente | Faixas em `game.js` | Arquivos exclusivos |
 |---|---|---|
-| **ARMAS / VIEWMODEL** | `250–253` `353–447` `477–498` `1250–1537` `2696–2731` `2966–3074` `3146–3292` `3308–3323` `3370–3397` `3687–3729` `4146–4155` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` `public/js/efeitos.js` |
+| **ARMAS / VIEWMODEL** | `244–247` `347–433` `1192–1479` `2665–2765` `2827–2959` `2972–2987` `3034–3061` `3729–3739` | `public/js/arma-na-mao.js` `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` `public/js/efeitos.js` |
 | **BOTS / JOGABILIDADE** | `3471–3594` `4166–4540` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` `public/js/movimento.js` |
 | **MAPAS / MUNDO** | `1193–1249` `2073–2358` `3910–4063` `4556–4647` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2586–2600` `4143–4148` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` `public/js/telas-da-partida.js` `public/js/quadro-da-partida.js` |
@@ -83,7 +84,6 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 |---:|---|---:|
 | 79 | `QS` | 4 |
 | 85 | `ANNOUNCER_LAB` | 4 |
-| 89 | `VMLAB` | 3 |
 | 95 | `VM_QA_ADS` | 4 |
 | 100 | `FLASH_DEBUG_N` | 3 |
 | 103 | `NADE_ESTOQUE` | 8 |
@@ -115,10 +115,7 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 348 | `BALL_CLASS` | 5 |
 | 353 | `STATIC_CLASS` | 75 |
 | 429 | `VM_KNOB` | 19 |
-| 448 | `vmAdsRot` | 4 |
 | 453 | `vmFovForAspect` | 24 |
-| 477 | `VM_OFF` | 22 |
-| 499 | `vmOffY` | 35 |
 | 534 | `VMP` | 6 |
 | 540 | `BOT_SKILLS` | 11 |
 | 552 | `diffKey` | 5 |
@@ -187,26 +184,14 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 2587 | `_applyQuality()` | 15 |
 | 2602 | `onResize()` | 14 |
 | 2616 | `_switchTeam()` | 80 |
-| 2696 | `_applyVmVisibility()` | 36 |
-| 2732 | `_ensureVmPrecisionQa()` | 79 |
-| 2811 | `_syncVmPresentation()` | 22 |
-| 2833 | `_utilidadeNaMao()` | 7 |
-| 2840 | `_vmFov()` | 7 |
-| 2847 | `_vmlabEnsure()` | 14 |
-| 2861 | `_vmlabFrame()` | 28 |
 | 2889 | `_tuneGet()` | 15 |
 | 2904 | `_tune()` | 24 |
-| 2928 | `_qaCicloArma()` | 8 |
 | 2936 | `_cycleWeapon()` | 8 |
-| 2944 | `_inspectWeapon()` | 8 |
-| 2952 | `_cancelInspect()` | 4 |
-| 2956 | `_inspectMix()` | 10 |
 | 2966 | `_switchWeapon()` | 42 |
 | 3008 | `_deploySfx()` | 7 |
 | 3015 | `_scope()` | 18 |
 | 3033 | `_zoomFov()` | 6 |
 | 3039 | `_escalaMira()` | 6 |
-| 3045 | `_olhoNaArma()` | 1 |
 | 3046 | `_reloading()` | 1 |
 | 3047 | `_startReload()` | 28 |
 | 3075 | `_cancelReload()` | 14 |
@@ -248,10 +233,7 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 3647 | `_acertoPrevisto()` | 5 |
 | 3652 | `_hitmarker()` | 13 |
 | 3665 | `_feed()` | 12 |
-| 3677 | `_vmTetoTela()` | 10 |
-| 3687 | `_muzzleWorld()` | 43 |
 | 3730 | `_bocaLigada()` | 14 |
-| 3744 | `_origemTracerJogador()` | 25 |
 | 3769 | `_aimOrigin()` | 5 |
 | 3774 | `_updateDoors()` | 13 |
 | 3787 | `_makeCtfFlagTex()` | 23 |
@@ -313,12 +295,30 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 4152 | `_bloodPoolAt()` | 1 |
 | 4153 | `_landingFx()` | 1 |
 | 4154 | `_ejectCasing()` | 2 |
+| 2696 | `_applyVmVisibility()` | 36 |
+| 3740 | `_enquadraArma()` | 1 |
+| 3741 | `_vestirMaos()` | 1 |
+| 3742 | `_armaNoSpawn()` | 1 |
+| 3743 | `_armaTrocada()` | 1 |
+| 3744 | `_sacaArma()` | 1 |
+| 3745 | `_largaArma()` | 1 |
+| 3746 | `_recargaNaMao()` | 1 |
+| 3747 | `_recargaNaMaoParou()` | 1 |
+| 3748 | `_tiroNaMao()` | 1 |
+| 3749 | `_coiceNaMao()` | 1 |
+| 3750 | `_claraoDoTiro()` | 1 |
+| 3751 | `_facadaNaMao()` | 1 |
+| 2944 | `_inspectWeapon()` | 8 |
+| 2952 | `_cancelInspect()` | 4 |
+| 3744 | `_origemTracerJogador()` | 25 |
+| 3755 | `_miraNaTela()` | 1 |
+| 3756 | `_armaNoQuadro()` | 1 |
+| 3757 | `_armaDescartada()` | 2 |
 | 4156 | `setCamView()` | 1 |
 | 4157 | `_toggleCamView()` | 1 |
 | 4158 | `_swapShoulder()` | 1 |
 | 4159 | `_ensurePlayerTP()` | 1 |
 | 4160 | `_updatePlayerTP()` | 1 |
-| 4161 | `_updateCrosshairParallax()` | 1 |
 | 4162 | `_tpDeath()` | 1 |
 | 4163 | `_tpRevive()` | 1 |
 | 4164 | `_sincronizarArmaduraVisual()` | 2 |
@@ -541,6 +541,48 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 
 </details>
 
+<details><summary><strong>Índice completo de <code>arma-na-mao.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 89 | `VMLAB` | 3 |
+| 448 | `vmAdsRot` | 4 |
+| 28 | `VM_TETO_PX` | 17 |
+| 477 | `VM_OFF` | 22 |
+| 69 | `ArmaNaMao` | 5 |
+| 74 | `_applyVmVisibility()` | 36 |
+| 2732 | `_ensureVmPrecisionQa()` | 79 |
+| 2811 | `_syncVmPresentation()` | 22 |
+| 2833 | `_utilidadeNaMao()` | 7 |
+| 2840 | `_vmFov()` | 7 |
+| 224 | `_enquadraArma()` | 8 |
+| 232 | `_vestirMaos()` | 6 |
+| 238 | `_armaNoSpawn()` | 13 |
+| 251 | `_armaTrocada()` | 4 |
+| 255 | `_sacaArma()` | 6 |
+| 261 | `_largaArma()` | 6 |
+| 267 | `_recargaNaMao()` | 4 |
+| 271 | `_recargaNaMaoParou()` | 5 |
+| 276 | `_tiroNaMao()` | 1 |
+| 277 | `_coiceNaMao()` | 13 |
+| 290 | `_claraoDoTiro()` | 8 |
+| 298 | `_facadaNaMao()` | 7 |
+| 2928 | `_qaCicloArma()` | 8 |
+| 312 | `_inspectWeapon()` | 8 |
+| 320 | `_cancelInspect()` | 4 |
+| 2956 | `_inspectMix()` | 10 |
+| 3045 | `_olhoNaArma()` | 1 |
+| 3677 | `_vmTetoTela()` | 10 |
+| 3687 | `_muzzleWorld()` | 43 |
+| 396 | `_origemTracerJogador()` | 23 |
+| 419 | `_miraNaTela()` | 35 |
+| 454 | `_armaNoQuadro()` | 186 |
+| 2847 | `_vmlabEnsure()` | 14 |
+| 2861 | `_vmlabFrame()` | 28 |
+| 682 | `_armaDescartada()` | 9 |
+
+</details>
+
 <details><summary><strong>Índice completo de <code>corpo-3p.js</code> (todos os símbolos)</strong></summary>
 
 | Linha | Símbolo | Linhas |
@@ -553,7 +595,7 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 58 | `_ensurePlayerTP()` | 85 |
 | 143 | `_updatePlayerTP()` | 29 |
 | 172 | `_updatePlayerTPCamera()` | 110 |
-| 282 | `_updateCrosshairParallax()` | 47 |
+| 4161 | `_updateCrosshairParallax()` | 1 |
 | 329 | `_tpDeath()` | 55 |
 | 384 | `_tpRevive()` | 19 |
 | 403 | `_sincronizarArmaduraVisual()` | 7 |

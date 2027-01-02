@@ -29,6 +29,7 @@ import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAPS } from './harness.mjs';
+import { MAPAS_PARADOS } from '../../public/js/maps.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -90,13 +91,10 @@ const MAP_IDS = Object.keys(MAPS);
 const DEFAULT_MAP = MAPSRC.match(/export const DEFAULT_MAP = '([^']+)'/)?.[1];
 /* A fila da sugestão anda entre os JOGÁVEIS, não entre todos: mapa parado para
    retrabalho (MAPAS_PARADOS) continua no registro — é dele que ~50 réguas vivem — mas
-   não pode ser oferecido a quem nunca escolheu. Ler a lista do fonte, e não repetir os
+   não pode ser oferecido a quem nunca escolheu. Ler a lista do módulo, e não repetir os
    ids aqui, é o que impede a régua de envelhecer sozinha quando um mapa voltar. */
-const paradosSrc = /export const MAPAS_PARADOS = new Set\(\[[\s\S]*?\]\);/.exec(MAPSRC)?.[0];
-if (!paradosSrc) failures.push('ROT0 MAPAS_PARADOS não encontrado no maps.js');
-const PARADOS = paradosSrc
-  ? [...paradosSrc.matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((id) => MAPS[id])
-  : [];
+const PARADOS = [...MAPAS_PARADOS];
+if (!PARADOS.length) failures.push('ROT0 nenhum mapa parado no registro: ROT7 não mediria nada');
 const JOGAVEIS = MAP_IDS.filter((id) => !PARADOS.includes(id));
 // resolveMapId lê a tabela de nomes antigos (#200): sem ela no escopo, ROT4 acusaria o
 // próprio arnês em vez do jogo. Ausência é vermelha, não objeto vazio.

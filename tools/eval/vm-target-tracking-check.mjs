@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { chromium } from 'playwright';
 import { WEAPONS } from '../../public/js/data/weapons.js';
+import { moduloCom } from './lib/codigo-do-jogo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const measure = process.argv.includes('--measure');
@@ -18,7 +19,16 @@ const perf = process.argv.includes('--perf');
 const dynamic = process.argv.includes('--dynamic');
 const dynamicOnly = process.argv.includes('--dynamic-only');
 const mutant = process.argv.find((s) => s.startsWith('--mutante='))?.slice(10);
-if (mutant && !['zoom-antigo', 'paralaxe-antiga', 'cruz-fixa'].includes(mutant)) throw new Error(`mutante desconhecido: ${mutant}`);
+const MUTANTES = {
+  'zoom-antigo': [['return Z[w] || 66;', 'return Z[w] || 56;']],
+  'paralaxe-antiga': [
+    ["const aimQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(shotAim.pitch, shotAim.yaw, 0, 'YXZ'));", 'const aimQ = this.camera.quaternion;'],
+    ['    cam.lookAt(aimPoint);', '    cam.rotation.set(p.pitch, p.yaw, 0);'],
+    ['    this._updateCrosshairParallax();', "    this.el.crosshair.style.left = '50%'; this.el.crosshair.style.top = '50%';"],
+  ],
+  'cruz-fixa': [['gap = Math.max(2, Math.min(26, Math.tan(spread * 0.5) / Math.tan(this.camera.fov * Math.PI / 360) * (this.camera3p?.base ?? 1) * innerHeight / 2));', 'gap = 2;']],
+};
+if (mutant && !MUTANTES[mutant]) throw new Error(`mutante desconhecido: ${mutant}`);
 const small = process.argv.includes('--small');
 const stationary = process.argv.includes('--stationary');
 const depth = Number(process.argv.find((s) => s.startsWith('--depth='))?.slice(8) || 8);
@@ -55,42 +65,23 @@ const visibleTarget = async (png) => {
   }
   return visible;
 };
+let naoRodou = false;
 try {
   server = await subirServe(port, { url: base, cwd: root });
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
   const page = await browser.newPage({ viewport: small ? { width: 900, height: 600 } : { width: 1500, height: 1000 } });
-  let mutationApplied = false;
-  if (mutant) await page.route('**/js/game.js*', async (route) => {
+  const trocas = MUTANTES[mutant] || [], servidos = new Set();
+  for (const modulo of new Set(trocas.map(([de]) => moduloCom(de)))) await page.route(`**/js/${modulo}*`, async (route) => {
     const response = await route.fetch();
     let source = await response.text();
-    const old = 'return Z[w] || 66;';
-    if (mutant === 'zoom-antigo') {
-      if (!source.includes(old)) throw new Error('mutante não encontrou o zoom de produção');
-      mutationApplied = true;
-      source = source.replace(old, 'return Z[w] || 56;');
-    }
-    if (mutant === 'paralaxe-antiga') {
-      const shot = "const aimQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(shotAim.pitch, shotAim.yaw, 0, 'YXZ'));";
-      const camera = 'cam.lookAt(aimPoint.copy(this._eyeWorld).addScaledVector(fwd, 12));';
-      const reticle = 'this._updateCrosshairParallax();';
-      if (!source.includes(shot) || !source.includes(camera) || !source.includes(reticle)) throw new Error('mutante não encontrou convergência');
-      mutationApplied = true;
-      source = source.replace(shot, 'const aimQ = this.camera.quaternion;')
-        .replace(camera, 'cam.rotation.set(p.pitch, p.yaw, 0);')
-        .replace(reticle, "this.el.crosshair.style.left = '50%'; this.el.crosshair.style.top = '50%';");
-    }
-    if (mutant === 'cruz-fixa') {
-      const gap = 'gap = Math.max(2, Math.min(26, Math.tan(spread * 0.5) / Math.tan(this.camera.fov * Math.PI / 360) * innerHeight / 2));';
-      if (!source.includes(gap)) throw new Error('mutante não encontrou a cruz de ADS');
-      mutationApplied = true;
-      source = source.replace(gap, 'gap = 2;');
-    }
+    for (const [de, para] of trocas) if (moduloCom(de) === modulo) source = source.replace(de, () => para);
+    servidos.add(modulo);
     await route.fulfill({ response, body: source });
   });
   page.on('pageerror', (error) => console.log(`pageerror: ${error.message.slice(0, 160)}`));
   await page.goto(`${base}/?debug=1&auto=${encodeURIComponent(auto)}&map=${small ? 'piscina_treta' : 'amazonia'}&vmqa=precision&bloom=0`, { waitUntil: 'load', timeout: 180000 });
-  if (mutant && !mutationApplied) throw new Error('mutante não interceptou o módulo do jogo');
   await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 90000 });
+  if (servidos.size !== new Set(trocas.map(([de]) => moduloCom(de))).size) throw new Error('mutante não interceptou o módulo do jogo');
   if (review && await page.locator('#aviso-software button').count()) await page.locator('#aviso-software button').click({ force: true });
   if (small) await page.evaluate(() => { const g = window.__game; g.settings.quality = 'low'; g._applyQuality(); });
   await page.evaluate(() => window.__game._ensureVmPrecisionQa());
@@ -266,9 +257,10 @@ try {
   }
 } catch (error) {
   check('execução', false, error.stack || String(error));
+  naoRodou = true;
 } finally {
   await browser?.close();
   server?.kill();
 }
 console.log(`vm-target-tracking: ${failures.length} falha(s)`);
-process.exitCode = measure ? 0 : mutant ? Number(failures.length === 0) : Number(failures.length > 0);
+process.exitCode = naoRodou ? 2 : measure ? 0 : mutant ? Number(failures.length === 0) : Number(failures.length > 0);

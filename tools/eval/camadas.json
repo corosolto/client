@@ -102,6 +102,7 @@
       "pagina": true,
       "modulos": [
         "anim-speed-ref.js",
+        "arma-na-mao.js",
         "armadura-visual.js",
         "camera3p.js",
         "audio.js",
@@ -506,15 +507,11 @@
       "página: document",
       "view: characters.js"
     ],
-    "data/pack-origin.js": [
-      "página: location"
-    ],
     "game.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
       "página: Image",
       "página: document",
       "página: location",
-      "página: window",
       "view: authoredvm.js",
       "view: brasoes.js",
       "view: characters.js",
@@ -525,31 +522,15 @@
       "view: springs.js",
       "view: textures.js",
       "view: vmattach.js",
-      "view: vmlab.js",
-      "view: vmlaunch.js",
-      "view: vmvisibility.js",
       "view: weapons.js"
     ],
     "glove-skin-stage.js": [
       "view: vmhands.js"
     ],
-    "i18n.js": [
-      "página: document",
-      "página: localStorage",
-      "página: location",
-      "página: navigator",
-      "página: window"
-    ],
-    "javaporcos_direcao.js": [
-      "página: location"
-    ],
     "netgame.js": [
       "view: characters.js",
       "view: eyewear.js",
       "view: glbchars.js"
-    ],
-    "shot_surfaces.js": [
-      "página: location"
     ],
     "site-bg.js": [
       "maps: map_brasilia.js",

@@ -33,7 +33,7 @@ if (MUT) {
 }
 // Mede numa cópia: só os arquivos versionados que os geradores leem, com o conteúdo da árvore.
 const TMP = mkdtempSync(join(tmpdir(), 'contagens-pr-'));
-const LEVA = /^(package\.json|LICENSE|CHANGELOG\.md|README\.md|AGENTS\.md|CONTRIBUTING\.md|mint-assets\.json|skills-lock\.json|public\/js\/.*|public\/vendor\/three\.module\.js|public\/llms\.txt|src\/.*|tools\/[^/]+\.mjs|tools\/eval\/[^/]+\.(mjs|py|md)|tools\/eval\/lib\/codigo-do-jogo\.mjs|docs\/(docs|i18n|issues)\/.*|docs\/package\.json|docs\/docusaurus\.config\.js|\.github\/workflows\/.*|\.claude\/skills\/[^/]+\/SKILL\.md)$/;
+const LEVA = /^(package\.json|LICENSE|CHANGELOG\.md|README\.md|AGENTS\.md|CONTRIBUTING\.md|mint-assets\.json|skills-lock\.json|public\/js\/.*|public\/vendor\/three\.module\.js|public\/llms\.txt|public\/jogo\/catalogo\.json|src\/.*|tools\/[^/]+\.mjs|tools\/eval\/[^/]+\.(mjs|py|md)|tools\/eval\/lib\/codigo-do-jogo\.mjs|docs\/(docs|i18n|issues)\/.*|docs\/package\.json|docs\/docusaurus\.config\.js|\.github\/workflows\/.*|\.claude\/skills\/[^/]+\/SKILL\.md)$/;
 const restaurar = () => rmSync(TMP, { recursive: true, force: true });
 for (const sinal of ['SIGINT', 'SIGTERM']) process.on(sinal, () => { restaurar(); process.exit(1); });
 const T = (p) => join(TMP, p);

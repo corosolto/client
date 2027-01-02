@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { VM_FRAME } from '../../public/js/data/vmconfig.js';
 import { VM_FRAME as LEGACY_VM_FRAME } from '../../public/js/vmattach.js';
 import { rotXYZ } from './vm-mint-audit.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const game = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+const game = codigoDoJogo();
 const auditFile = path.join(ROOT, 'tools/eval/vm_mint_audit.json');
 const audit = JSON.parse(fs.readFileSync(auditFile, 'utf8'));
 const v0 = Number(/const\s+VM_FOV_DEFAULT\s*=\s*([\d.]+)\s*;/.exec(game)?.[1]);

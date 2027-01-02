@@ -37,6 +37,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { MAPS as REGISTRO } from '../../public/js/maps.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -141,17 +142,9 @@ const CONTRATOS = {
   analytics: contrato(/name: 'game_start', data: \{ team, character: charId, map: (?:currentMap|mapaLancamento), mode: ([^\n}]+) \}/, 'analytics', 'modoEfetivoAtual()'),
 };
 
-/* ---- registro de mapas: isola MAPS para não confundir outros registros do mesmo arquivo ---- */
-const MAPS_REGISTRY = bloco(MAPSRC, 'export const MAPS =');
-const MAP_IDS = [...MAPS_REGISTRY.matchAll(/^\s{2}(\w+):\s*\{/gm)].map((m) => m[1]);
-const MAPS = Object.fromEntries(MAP_IDS.map((id) => {
-  const corpo = bloco(MAPS_REGISTRY, `  ${id}:`);
-  return [id, {
-    name: id,
-    ctfMode: /ctfMode:\s*true/.test(corpo),
-    objectiveMode: corpo.match(/objectiveMode:\s*['"]([^'"]+)['"]/)?.[1],
-  }];
-}));
+/* ---- mapas: nome e modo saem do registro do jogo ---- */
+const MAPS = Object.fromEntries(Object.entries(REGISTRO).map(([id, { name, ctfMode, objectiveMode }]) => [id, { name, ctfMode: !!ctfMode, objectiveMode }]));
+const MAP_IDS = Object.keys(MAPS);
 const DEFAULT_MAP = (MAPSRC.match(/export const DEFAULT_MAP = '(\w+)'/) || [])[1] || MAP_IDS[0];
 
 /* ---- sandbox: o menu de verdade, com tudo que não é modo virando no-op ---- */

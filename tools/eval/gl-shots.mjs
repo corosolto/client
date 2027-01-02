@@ -79,10 +79,8 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
    novo em `maps.js` entra na bateria sozinho. `AUTO` é só a escolha de time/personagem,
    com um padrão para quem não estiver na tabela — esquecer de preencher `AUTO` custa um
    personagem diferente na foto, não um mapa invisível. */
-const REG = readFileSync('public/js/maps.js', 'utf8');
-const BLOCO = REG.slice(REG.indexOf('export const MAPS'), REG.indexOf('\n};', REG.indexOf('export const MAPS')));
-const IDS = [...BLOCO.matchAll(/^\s{2}([a-z][a-z0-9_]*)\s*:\s*\{/gm)].map((m) => m[1]);
-if (IDS.length < 2) throw new Error('gl-shots: registro de mapas não parseado de public/js/maps.js — falhar alto é melhor que capturar meio jogo em silêncio');
+const IDS = JSON.parse(readFileSync('public/jogo/catalogo.json', 'utf8')).mapas.map((m) => m.id);
+if (IDS.length < 2) throw new Error('gl-shots: catálogo de mapas vazio em public/jogo/catalogo.json — falhar alto é melhor que capturar meio jogo em silêncio');
 const AUTO = { praca_poderes: 'P,mst', piscina_treta: 'P,mst', loja_h: 'B,bozo', ferro_velho: 'B,bozo' };
 const MAPS = IDS.map((id) => [id, AUTO[id] || 'B,sertanejo']);
 

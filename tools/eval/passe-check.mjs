@@ -237,7 +237,9 @@ globalThis.fetch = async (url, init = {}) => {
   } finally { emVoo--; }
 };
 
-storage.set('cs_lang', 'pt');   // i18n.js lê o idioma no import: os textos medidos são os PT
+storage.set('cs_lang', 'pt');   // a página monta o i18n com a storage (ADR 0009): os textos medidos são os PT
+{ const { montarIdioma } = await import(pathToFileURL('public/js/i18n.js').href);
+  montarIdioma({ consulta: () => location.search, armazenamento: () => localStorage, idiomaDoNavegador: () => 'pt-BR', geo: () => null }); }
 const passeFonte = ler('public/js/passe.js');
 const passeUrl = dataUrl(passeFonte);
 const P = await import(passeUrl);

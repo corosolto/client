@@ -68,10 +68,8 @@ mkdirSync(OUT, { recursive: true });
    ficou em 5 enquanto o jogo foi para 10, e os 5 mapas novos entraram sem nunca
    passar por uma captura — mapa que não é fotografado não é criticado, e o que
    não é criticado regride calado. Mesmo caminho, mesma razão. */
-const REG = readFileSync('public/js/maps.js', 'utf8');
-const BLOCO = REG.slice(REG.indexOf('export const MAPS'), REG.indexOf('\n};', REG.indexOf('export const MAPS')));
-const IDS = [...BLOCO.matchAll(/^\s{2}([a-z][a-z0-9_]*)\s*:\s*\{/gm)].map((m) => m[1]);
-if (IDS.length < 2) throw new Error('gl-poses: registro de mapas não parseou — falhar alto é melhor que capturar meio jogo em silêncio');
+const IDS = JSON.parse(readFileSync('public/jogo/catalogo.json', 'utf8')).mapas.map((m) => m.id);
+if (IDS.length < 2) throw new Error('gl-poses: catálogo de mapas vazio — falhar alto é melhor que capturar meio jogo em silêncio');
 const ONLY = arg('maps', null)?.split(',');
 const MAPS = IDS.filter((id) => !ONLY || ONLY.includes(id));
 

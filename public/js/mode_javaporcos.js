@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { regrasDaInvasao, avaliarFimDaInvasao, repartirTerritorio, vencedorPorLimite } from './javaporcos_partida.js';
 import { assetUrl } from './data/asseturl.js';
 import { MODELOS_JAVAPORCOS, varianteJavaporco } from './data/javaporcos_modelos.js';
-import { DIRECAO_FLUIDA, direcaoDaHorda, curvarRumo } from './javaporcos_direcao.js';
+import { direcaoDaHorda, curvarRumo } from './javaporcos_direcao.js';
 
 /* Teto de vivos MEDIDO em tools/eval/javaporcos-perf.mjs (64 vivos = 0,22 ms/quadro).
    Subir daqui sem medir de novo é chutar o orçamento de quadro. */
@@ -1182,7 +1182,7 @@ class InvasaoJavaporcos {
     const reta = Math.hypot(dx, dz);
     const emDash = tempo < (bot._boarDashAte || 0);
     let no = -1, campo = null;
-    const fluido = DIRECAO_FLUIDA && this.state.mutante !== 'grade-rigida';
+    const fluido = this.regras.direcaoFluida && this.state.mutante !== 'grade-rigida';
     if (!emDash && reta > 6 && !fluido) {
       no = this.noDoBicho(bot, tempo);
       campo = no >= 0 ? this.campoDe(alvo) : null;

@@ -63,10 +63,10 @@ if (MUT === 'sem-jogar') paginas[mapas[0].id] = paginas[mapas[0].id].replace(`hr
     if (!html.includes(`href="/?map=${m.id}"`)) erros.push(`${m.id}: sem botão para jogar nesta arena`);
     for (const outro of mapas) if (outro.id !== m.id && !html.includes(`href="/mapas/${outro.id}"`)) erros.push(`${m.id}: sem link para ${outro.id}`);
   }
-  // O botão só abre a arena se ela estiver no menu: arena parada (public/js/maps.js) ignoraria o ?map=.
-  const parados = /MAPAS_PARADOS = new Set\(\[([^\]]*)\]/.exec(readFileSync('public/js/maps.js', 'utf8'))?.[1];
-  if (parados === undefined) erros.push('MAPAS_PARADOS não encontrado em public/js/maps.js: a régua não sabe se o botão abre a arena');
-  else for (const m of mapas) if (new RegExp(`['"]${m.id}['"]`).test(parados)) erros.push(`${m.id}: arena parada, o ?map= não abre`);
+  // O botão só abre a arena se ela estiver no menu: arena parada (public/jogo/catalogo.json) ignoraria o ?map=.
+  const parados = JSON.parse(readFileSync('public/jogo/catalogo.json', 'utf8')).mapas.filter((m) => m.parado).map((m) => m.id);
+  if (!parados.length) erros.push('nenhuma arena parada em public/jogo/catalogo.json: a régua não sabe se o botão abre a arena');
+  for (const m of mapas) if (parados.includes(m.id)) erros.push(`${m.id}: arena parada, o ?map= não abre`);
   item('MP2', erros, 'jogar e navegar entre arenas');
 }
 
