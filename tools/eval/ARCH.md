@@ -23,6 +23,7 @@
 | `public/js/itens-no-chao.js` | 146 | 11 |
 | `public/js/telas-da-partida.js` | 176 | 13 |
 | `public/js/pagina-da-partida.js` | 443 | 30 |
+| `public/js/quadro-da-partida.js` | 34 | 2 |
 | `public/js/partida-na-tela.js` | 20 | 2 |
 | `public/js/main.js` | 2674 | 206 |
 | `public/js/glbchars.js` | 2536 | 192 |
@@ -64,7 +65,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **ARMAS / VIEWMODEL** | `250–253` `353–447` `477–498` `1250–1537` `2696–2731` `2966–3074` `3146–3292` `3308–3323` `3370–3397` `3687–3729` `4146–4155` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` `public/js/efeitos.js` |
 | **BOTS / JOGABILIDADE** | `3471–3594` `4166–4540` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` `public/js/movimento.js` |
 | **MAPAS / MUNDO** | `1193–1249` `2073–2358` `3910–4063` `4556–4647` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
-| **GRÁFICOS / FX** | `2587–2601` `4143–4148` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` `public/js/telas-da-partida.js` |
+| **GRÁFICOS / FX** | `2586–2600` `4143–4148` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` `public/js/telas-da-partida.js` `public/js/quadro-da-partida.js` |
 | **UI / HUD / MENU** | `2541–2561` `2577–2586` `2602–2615` `3602–3602` `3652–3676` `4114–4125` `5034–5056` `5070–5075` `5091–5109` | `public/js/main.js` `public/js/hud-partida.js` `public/js/pagina-da-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
 | **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` `public/js/corpo-3p.js` `public/js/itens-no-chao.js` |
@@ -287,6 +288,7 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 4126 | `_teamMarkTex()` | 1 |
 | 4127 | `_ensureDolly()` | 1 |
 | 4128 | `_tickDolly()` | 1 |
+| 4128 | `_apresentarQuadro()` | 1 |
 | 4129 | `_dollyDescartado()` | 2 |
 | 4131 | `_banner()` | 1 |
 | 4132 | `_deathFeedback()` | 1 |
@@ -624,6 +626,14 @@ Cobertura: **1998 de 5275 linhas (38%)** do `game.js` têm dono declarado. O res
 | 376 | `_ensureDolly()` | 41 |
 | 417 | `_tickDolly()` | 22 |
 | 439 | `_dollyDescartado()` | 4 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>quadro-da-partida.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 5 | `_apresentarQuadro()` | 29 |
 
 </details>
 

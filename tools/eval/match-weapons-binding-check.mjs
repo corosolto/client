@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { initTextures, renderer, sfx, PCHAR } from './harness.mjs';
+import { comMapa, initTextures, renderer, sfx, PCHAR } from './harness.mjs';
 
 if (process.argv.includes('--self-test')) {
   for (const flag of ['', '--mutante=sem-lista']) {
@@ -29,6 +29,7 @@ if (process.argv.includes('--mutante=sem-lista')) {
   console.log('Mutação aplicada: sem-lista');
 }
 
+Game = comMapa(Game);
 console.info = () => {};
 const weapons = ['uzi', 'm4', 'ak', 'deagle', 'shotgun', 'mp5', 'scar', 'pistol'];
 for (const mode of [{}, { ctf: true }, { arena: true }, { legacy: true }]) {

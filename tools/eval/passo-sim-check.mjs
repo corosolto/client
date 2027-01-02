@@ -14,7 +14,8 @@
    Esta régua cobra a fronteira: o que é DESENHO fica depois do gate; o que é ESTADO fica antes.
 
    Uso: node tools/eval/passo-sim-check.mjs
-        node tools/eval/passo-sim-check.mjs --base=<ref-anterior-à-extração>
+        node tools/eval/passo-sim-check.mjs --base=origin/staging
+        node tools/eval/passo-sim-check.mjs --mutar=inverte-hud-radar
         node tools/eval/passo-sim-check.mjs --mutar=antes-do-portao   # devolve o estado anterior
         node tools/eval/passo-sim-check.mjs --mutar=sem-render-teto
         node tools/eval/passo-sim-check.mjs --mutar=sem-relogio-objetivo
@@ -23,6 +24,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game, initTextures, montaHud, renderer, sfx, PCHAR, seedRandom } from './harness.mjs';
 import { avancarQuadro } from '../../public/js/loop-partida.js';
+import { Game as Regra } from '../../public/js/game.js';
+import { copiaDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const MUTAR = (process.argv.slice(2).find((a) => a.startsWith('--mutar=')) || '').split('=')[1] || '';
 
@@ -149,7 +152,8 @@ zera();
 const tempo0 = game.time, frames0 = game._rafFrames || 0;
 const main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
 const ramoDoNavegador = (fonte) => fonte.match(/^  if \(game && !game\.preparando && !csOpen[^\n]*[\s\S]*?(?= else if \(!game\))/m)?.[0];
-let adaptador = main.match(/^function atualizarPartida\([^\n]*\) \{[\s\S]*?^\}/m)?.[0];
+const adaptadorDe = (fonte) => fonte.match(/^function atualizarPartida\([^\n]*\) \{[\s\S]*?^\}/m)?.[0];
+let adaptador = adaptadorDe(main);
 const ramo = ramoDoNavegador(main);
 if (!adaptador || !ramo) throw new Error('Ramo de partida do navegador não encontrado');
 if (MUTAR === 'sem-relogio-objetivo') {
@@ -181,21 +185,92 @@ game.setPaused(true);
 avancarNoNavegador(0.8);
 cobra(deltasObjetivo.length === 4, 'PASSO11 · quadro em pausa não avança o objetivo');
 
+function ordemDoQuadro(Classe, pos, render = true) {
+  const ordem = [];
+  const marca = (nome) => () => { ordem.push(nome); };
+  const g = Object.create(Classe.prototype);
+  const nada = () => {};
+  const comTempo = (nome) => (dt, alvo) => {
+    assert.equal(dt, DT, nome + ' recebe o passo físico');
+    if (nome === 'mapa') assert.equal(alvo, 4 * DT);
+    if (nome === 'ambiente' || nome === 'som') assert.equal(alvo, g.player.pos);
+    ordem.push(nome);
+  };
+  const som = {};
+  Object.assign(g, {
+    time: 3 * DT, state: 'countdown', stateUntil: 1, bots: [], espectando: () => false,
+    _updatePlayer: nada, _updatePickups: nada, _updateFx: nada, _updateDoors: nada, _updateGrenades: marca('granadas'),
+    camera: { position: { x: 0, z: 0 } }, player: { pos: {} }, scene: {}, vmScene: {}, vmCamera: {},
+    _mapId: 'teste', sfx: pos ? { pack: { mapSoundscapes: { teste: som } } } : {},
+    world: {
+      root: { userData: { get __cortes() { ordem.push('cortes'); return []; } } },
+      ambience: { update: comTempo('ambiente') }, sound: pos ? {} : som, update: comTempo('mapa'),
+    },
+    _updateHud: marca('HUD'), _updateRadar: marca('radar'), _sincronizarArmaduraVisual: marca('armadura'),
+    el: { lockHint: { classList: { toggle: marca('ponteiro') } }, crosshair: { style: { set display(v) { ordem.push('mira=' + v); } } } },
+    testMode: true, _zoomFov: nada, _lente: { aberta: 1, desenha: marca('lente') },
+    renderer: {
+      __postPatched: pos, clearDepth: marca('profundidade'),
+      set autoClear(v) { ordem.push('autoClear=' + v); },
+      render(cena, camera) {
+        assert.equal(camera, cena === g.scene ? g.camera : g.vmCamera);
+        ordem.push(cena === g.scene ? 'mundo' : cena === g.vmScene ? 'arma' : '?');
+      },
+    },
+    _flashCapturar: true, _tickCegueiraJogador: marca('flash'), _capturarRetida: marca('captura'),
+    _tickDolly: comTempo('Dolly'),
+  });
+  let audio;
+  Object.defineProperty(g, 'soundscape', {
+    get: () => audio,
+    set(v) {
+      assert.equal(v.state.config, som);
+      ordem.push('criarSom');
+      audio = v;
+      audio.update = comTempo('som');
+    },
+  });
+  Object.defineProperty(g, '_rafFrames', { set(v) { ordem.push('quadro=' + v); } });
+  g.update(DT, render, esperadoObjetivo.at(-1));
+  return ordem;
+}
+
+let Tela = Game;
+if (MUTAR === 'inverte-hud-radar') {
+  const importar = copiaDoJogo([['this._updateHud();\n    this._updateRadar();', 'this._updateRadar();\n    this._updateHud();']]);
+  ({ Game: Tela } = await importar('partida-na-tela.js'));
+}
+const ordens = [false, true].map((pos) => ordemDoQuadro(Tela, pos));
+for (const [i, ordem] of ordens.entries()) {
+  const esperado = ['granadas', 'cortes', 'HUD', 'radar', 'armadura', 'ponteiro', 'quadro=1', 'lente', 'mira=none', 'mundo',
+    ...(i ? [] : ['autoClear=false', 'profundidade', 'arma', 'autoClear=true']),
+    'flash', 'captura', 'Dolly', 'ambiente', 'criarSom', 'som', 'mapa'];
+  cobra(ordem.join() === esperado.join(), `PASSO12 · ${i ? 'com' : 'sem'} pós: ${ordem.join(' → ')}`);
+}
+cobra(ordemDoQuadro(Tela, false, false).join() === 'granadas', 'PASSO13 · passo sem render não apresenta o quadro');
+cobra(ordemDoQuadro(Regra, false).join() === 'granadas', 'PASSO14 · Game puro não apresenta o quadro');
+
 const base = process.argv.find((arg) => arg.startsWith('--base='))?.slice(7);
 if (base) {
   const { execFileSync } = await import('node:child_process');
-  const { copiaDoJogo } = await import('./lib/codigo-do-jogo.mjs');
   const { criarHorda, passoHorda } = await import('../../public/js/mode_javaporcos.js');
   const original = (file) => execFileSync('git', ['show', `${base}:public/js/${file}`], { encoding: 'utf8' });
   const mainOriginal = original('main.js');
   const ramoOriginal = ramoDoNavegador(mainOriginal);
-  const tetoOriginal = mainOriginal.match(/^const PASSO_TETO = \d+;/m)?.[0];
-  assert.ok(ramoOriginal && tetoOriginal, 'ramo anterior à extração');
-  const quadroOriginal = new Function('game', 'dtReal', 'avancarQuadro', 'csOpen', 'hdPartida', tetoOriginal + '\n' + ramoOriginal);
-  const gameAtual = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
-  const importarOriginal = copiaDoJogo([[gameAtual, original('game.js')]], ['loop-partida.js']);
+  const adaptadorOriginal = adaptadorDe(mainOriginal);
+  const inicio = adaptadorOriginal || mainOriginal.match(/^const PASSO_TETO = \d+;/m)?.[0];
+  assert.ok(ramoOriginal && inicio, 'ramo do navegador na base');
+  const quadroOriginal = new Function('game', 'dtReal', 'avancarQuadro', 'csOpen', 'hdPartida', inicio + '\n' + ramoOriginal);
+  const arquivos = ['game.js', 'partida-na-tela.js', 'mapquality.js', 'mapprops.js'];
+  if (original('partida-na-tela.js').includes('./quadro-da-partida.js')) arquivos.push('quadro-da-partida.js');
+  if (adaptadorOriginal) arquivos.push('loop-partida.js');
+  const importarOriginal = copiaDoJogo(arquivos.map((nome) => [
+    readFileSync(new URL('../../public/js/' + nome, import.meta.url), 'utf8'), original(nome),
+  ]), ['loop-partida.js', 'mapquality.js', 'mapprops.js']);
+  const loopOriginal = adaptadorOriginal ? (await importarOriginal('loop-partida.js')).avancarQuadro : null;
   const { Game: GameOriginal } = await importarOriginal('partida-na-tela.js');
-  const medir = (Classe, avancar) => {
+  assert.deepEqual(ordens, [false, true].map((pos) => ordemDoQuadro(GameOriginal, pos)), 'A/B preserva a ordem de apresentação');
+  const medir = (Classe, avancar, loop) => {
     const partida = novaPartida(Classe);
     try {
       partida.state = 'live';
@@ -212,13 +287,13 @@ if (base) {
       };
       return casos.map(([dtReal]) => {
         const tempo = partida.time, relogio = state.clock, frames = partida._rafFrames || 0;
-        avancar(partida, dtReal, quadro, false, { segura: false });
+        avancar(partida, dtReal, loop, false, { segura: false });
         return { dtReal, fisica: partida.time - tempo, objetivo: state.clock - relogio,
           renders: (partida._rafFrames || 0) - frames, passos: passos.splice(0) };
       });
     } finally { partida.dispose(); }
   };
-  const antes = medir(GameOriginal, quadroOriginal), depois = medir(Game, quadroDoNavegador);
+  const antes = medir(GameOriginal, quadroOriginal, loopOriginal), depois = medir(Game, quadroDoNavegador, quadro);
   assert.deepEqual(depois, antes, 'A/B preserva os deltas de física e objetivo e o número de renders');
   for (const { dtReal, fisica, objetivo, renders, passos } of depois) {
     console.log(`A/B ${dtReal}s · física ${fisica.toFixed(7)}s · objetivo ${objetivo.toFixed(7)}s · ${renders} render · deltas [${passos.map(({ dtObjetivo }) => Number(dtObjetivo.toFixed(7))).join(', ')}]s`);

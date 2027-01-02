@@ -1,7 +1,7 @@
 /* Treta Pop · 06 fim de partida, 22 mobile. Carregado por tp/ligar.js só com ?ui=v3.
    Só mostra o que o cliente mede; régua em tools/eval/ui-v3-resultado.mjs. */
 import { tr } from '../i18n.js';
-import { compartilhar, linkCompartilhavel } from '../compartilhar.js';
+import { host } from '../host.js';
 import { timesComTerritorio } from '../objective-result.js';
 
 const $ = (id) => document.getElementById(id);
@@ -250,11 +250,12 @@ export function ligar() {
     setTimeout(() => { $('hub-map-change')?.click(); }, 150);
   });
   const partilha = q('.tp-res__partilha');
-  partilha.addEventListener('click', async () => {
+  host.social.compartilharResultado(partilha, () => {
     const mapa = window.__game?._mapId || new URLSearchParams(location.search).get('map') || '';
     const texto = tr(fim.classList.contains('draw') ? 'Empate no CORO SOLTO. Bora jogar?' : fim.classList.contains('win') ? 'Ganhei uma treta no CORO SOLTO. Bora jogar?' : 'Perdi uma treta no CORO SOLTO. Bora jogar?');
-    const url = linkCompartilhavel(mapa ? `/?map=${encodeURIComponent(mapa)}` : '/', 'fim-de-partida');
-    const aviso = AVISO[await compartilhar({ titulo: 'CORO SOLTO', texto, url })];
+    return { titulo: 'CORO SOLTO', texto, caminho: mapa ? `/?map=${encodeURIComponent(mapa)}` : '/' };
+  }, (resultado) => {
+    const aviso = AVISO[resultado];
     if (!aviso) return;
     rotulos(tr(aviso), tr(aviso));
     setTimeout(() => rotulos(tr('Compartilhar card'), tr('Compartilhar')), 1600);
@@ -270,10 +271,18 @@ export function ligar() {
     q('.tp-res__proximo').hidden = proximo.classList.contains('hidden');
   }).observe(proximo, { attributes: true, childList: true, characterData: true, subtree: true });
 
+  /* ESPAÇO é pular: não vale como clique no botão que ganhou foco sozinho. Sem isto, quem pulava no fim
+     da partida online saía da sala. No keyup também, que é onde o Firefox clica. */
+  const pulo = (e) => {
+    const alvo = document.activeElement;
+    if (e.key === ' ' && raiz.contains(alvo) && 'autoFoco' in alvo.dataset) e.preventDefault();
+  };
+  addEventListener('keyup', pulo, true);
   /* qualquer tecla durante a contagem só pula para o fim; o ENTER seguinte é que joga */
   addEventListener('keydown', (e) => {
     if (raiz.hidden || fim.classList.contains('hidden')) return;
     if ('anim' in raiz.dataset) { e.preventDefault(); e.stopImmediatePropagation(); encerrar(); return; }
+    pulo(e);
     if (e.key === 'Enter' && !raiz.contains(document.activeElement) && !jogar.hidden) { e.preventDefault(); jogar.click(); }
   }, true);
 }

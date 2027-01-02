@@ -104,6 +104,9 @@ if (process.argv.includes('--mutantes')) {
   const com = (nome, muda) => new Map(fontes).set(nome, muda(fontes.get(nome) ?? ''));
   const MUTANTES = {
     'módulo sem camada': ['CM1', com('novo_de_prova.js', () => 'export const a = 1;\n')],
+    ...Object.fromEntries(['maps.js', 'graffiti_pass.js', 'lajes_raycast_index.js'].map((arquivo) => [
+      `Game importa ${arquivo}`, ['CM2', com('game.js', (f) => `import './${arquivo}';\n${f}`)],
+    ])),
     'regra importa HUD': ['CM2', com('ballistics.js', (f) => `import './tp/hud.js';\n${f}`)],
     'regra importa HUD só quando roda': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = () => import('./tp/hud.js');\n`)],
     'regra reexporta visual': ['CM2', com('ballistics.js', (f) => `${f}\nexport { characters } from './characters.js';\n`)],
@@ -129,6 +132,24 @@ if (process.argv.includes('--mutantes')) {
     const novas = mede(arvore, tabela).falhas.filter((f) => !falhas.includes(f));
     if (novas.some((f) => f.startsWith(clausula))) console.log(`  mutante "${nome}": ${clausula} acendeu`);
     else falhas.push(`mutante "${nome}" não acendeu ${clausula}: régua cega`);
+  }
+  const IMPORTS_ONLINE_PAGOS = [
+    ['audio.js', './apibase.js'],
+    ['javaporcos_intro.js', './media-rotation.js'],
+    ['lobby-online.js', './apibase.js'],
+    ['lobby-online.js', './client-id.js'],
+    ['lobby-online.js', './host-api.js'],
+    ['main.js', './media-rotation.js'],
+    ['nos.js', './compartilhar.js'],
+    ['tp/resultado.js', '../compartilhar.js'],
+  ];
+  for (const [nome, alvo] of IMPORTS_ONLINE_PAGOS) {
+    const mutante = com(nome, (fonte) => `import '${alvo}';\n${fonte}`);
+    const esperado = `CM2 ${nome} (`;
+    const furo = `"online: ${path.posix.basename(alvo)}"`;
+    const novas = mede(mutante, tabela).falhas.filter((f) => !falhas.includes(f));
+    if (novas.some((f) => f.startsWith(esperado) && f.includes(furo))) console.log(`  mutante "${nome} importa ${alvo}": CM2 acendeu`);
+    else falhas.push(`mutante "${nome} importa ${alvo}" não acendeu CM2: régua cega`);
   }
 }
 for (const falha of falhas) console.log(`  \x1b[31m✗\x1b[0m ${falha}`);

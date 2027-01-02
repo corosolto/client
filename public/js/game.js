@@ -4,10 +4,8 @@ import { timesComTerritorio } from './objective-result.js';
 import * as THREE from 'three';
 import {alturaOlhos} from './player_height.js';
 import { ajustarAnisotropia } from './textures.js';
-import { MAPS, resolveMapId } from './maps.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
 import { criarOperacaoFlavio } from './mode_operacao_flavio.js';
-import { atualizaCortes } from './mapprops.js';
 import { buildCharacter, poseCharacter, byId, CHARACTERS, charWeapon, podeNoLado } from './characters.js';
 import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver } from './glbchars.js';
 import { weaponModel, weaponCFG, hasWeapon, preloadWeapons, ONE_HANDED, WEAPON_IDS, PISTOLS, gripPoints } from './weapons.js';
@@ -32,8 +30,6 @@ import { factionColor, factionInk } from './factions.js';
 import { ESPELHO } from './paleta.js';
 import { PlayerRecorder } from './botbrain/recorder.js';   // BOTBRAIN: grava (estado→ação) do jogador (só quando recordTraining)
 import { BotBrain } from './botbrain/brain.js';            // BOTBRAIN: inferência (rede treinada rodando no bot)
-import { createSoundscape } from './soundscape.js';        // vida 1: áudio ambiente por mapa (world.sound)
-import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não roda a passada de grafite (ver o cabeçalho de grafitar)
 import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe, limparTexturas } from './authoredvm.js';
 import { VM_RUNTIME } from './vmlaunch.js';
 import { viewmodelVisibility } from './vmvisibility.js';
@@ -56,7 +52,7 @@ import { comGranadas } from './granadas.js';
 import { avancarPartida } from './loop-partida.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
-import { indexLajesRaycast } from './lajes_raycast_index.js';
+import { indexStaticRaycast } from './static_raycast_index.js';
 export { cenarioDaUrl } from './cenarios.js';
 import {
   ROUNDS_MAX, sanitizeRounds, roundsDoCenario, BOT_WEAPON_POOL, sorteioDoElenco,
@@ -67,7 +63,7 @@ export {
 } from './escolhas-da-partida.js';
 const { pickMatchRoster, elencoDaEscolta, _doLado, _sorteavel } = sorteioDoElenco({ CHARACTERS, byId, podeNoLado });
 export { pickMatchRoster, elencoDaEscolta };
-usarIndiceEstatico(indexLajesRaycast);
+usarIndiceEstatico(indexStaticRaycast);
 export { saidaPenetracao, resolverRaio };
 // Reexporta pra não quebrar quem já consumia a tabela daqui: server/room.js (servidor
 // autoritativo) e tools/eval/botdiag.mjs. Consumidor novo importa de data/weapons.js.
@@ -597,8 +593,9 @@ export class Game extends comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
 }), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, GLTFLoader }) {
-  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, nomeDoMapa, monta, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
     super();
+    if (!mundoPronto && typeof monta !== 'function') throw new TypeError('Game requer mundoPronto ou monta(scene, texturas)');
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
     this._ctfOpt = ctf;
@@ -646,10 +643,9 @@ export class Game extends comGranadas(comMovimento(comBots({
     this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 400);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
-    this._mapId = resolveMapId(mapId);
-    grafiteNoDedicado(dedicated);   // antes do build: a passada roda dentro dele
-    // `mundoPronto` é o que o `build` deste mapa devolveu numa partida anterior: o servidor não paga o build de novo.
-    this.world = mundoPronto || MAPS[this._mapId].build(this.scene, textures);
+    this._mapId = mapId;
+    this._nomeDoMapa = nomeDoMapa;
+    this.world = mundoPronto || monta(this.scene, textures);
     if (mundoPronto) this.scene.add(mundoPronto.root);
     this.sfx.setGameMode?.(this.world.mode);
     this._buildEnv();   // IBL: env map de gradiente dusk -> materiais PBR (Standard) ganham ambiente/reflexo
@@ -4127,6 +4123,7 @@ export class Game extends comGranadas(comMovimento(comBots({
   _teamMarkTex() { return null; }
   _ensureDolly() { return null; }
   _tickDolly() {}
+  _apresentarQuadro() {}
   _dollyDescartado() {}
   // Telas de morte, clarão e aviso: telas-da-partida.js, para quem vê a partida.
   _banner() {}
@@ -5034,7 +5031,7 @@ export class Game extends comGranadas(comMovimento(comBots({
 
   _updateRadar() {
     this.hud.radar.desenha({
-      tempo: this.time, nomeDoMapa: MAPS[this._mapId].name, colisores: this.world?.colliders,
+      tempo: this.time, nomeDoMapa: this._nomeDoMapa, colisores: this.world?.colliders,
       jogador: this.player, fov: this.camera.fov, corpos: this.combatants,
       bandeiras: this.ctf ? this.ctfPts : null, corDoTime: (time) => this._teamColor(time),
     });
@@ -5115,37 +5112,7 @@ export class Game extends comGranadas(comMovimento(comBots({
 
     // Só o último passo do quadro desenha (#295).
     if (!render) return;
-    // vegetação longe some (mapprops `cortes`): é desenho, então mora depois do portão
-    atualizaCortes(this.world.root, this.camera.position.x, this.camera.position.z);
-    // HUD e radar são DESENHO, não estado: ficam DEPOIS do portão. Antes rodavam em todo passo —
-    // 57 operações de Canvas2D por quadro exibido a 5 FPS (régua tools/eval/passo-sim-check.mjs).
-    this._updateHud();
-    this._updateRadar();
-    this._sincronizarArmaduraVisual();
-    // hint de pointer lock: visível só quando o jogo está ativo mas sem lock
-    if (this.el.lockHint)
-      this.el.lockHint.classList.toggle('hidden',
-        this.testMode || this.mobile || this.paused || this._ponteiroPreso() || this.espectando() ||
-        (this.state !== 'live' && this.state !== 'countdown'));
-    this._rafFrames = (this._rafFrames || 0) + 1;   // fps REAL de render (lido pelo overlay de rede)
-    this._lente?.desenha(this.renderer, this.scene, this.camera, this.vmCamera, this._zoomFov(this.player.weapon));
-    if (this._lente?.aberta > 0.88) this.el.crosshair.style.display = 'none';
-    this.renderer.render(this.scene, this.camera);
-    // VM overlay SEM pós (quality low / ?bloom=0): o composer não existe, então desenha
-    // a vmScene por cima do mundo aqui (com pós, o RenderPass do bloom.js já faz isso).
-    if (!this.renderer.__postPatched && this.vmScene) {
-      const r = this.renderer;
-      r.autoClear = false; r.clearDepth();
-      r.render(this.vmScene, this.vmCamera);
-      r.autoClear = true;
-    }
-    if (this._flashCapturar) { this._tickCegueiraJogador(); this._capturarRetida(); }
-    this._tickDolly(dt);
-    this.world.ambience?.update(dt, this.player.pos);
-    const mapSound = this.sfx.pack?.mapSoundscapes?.[this._mapId] || this.world.sound;
-    if (!this.soundscape && mapSound) this.soundscape = createSoundscape(this.sfx, mapSound);
-    this.soundscape?.update(dt, this.player.pos);
-    this.world.update?.(dt, this.time);
+    this._apresentarQuadro(dt);
   }
 
   /* ================= teardown ================= */
