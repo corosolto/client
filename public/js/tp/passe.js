@@ -3,7 +3,7 @@
    GET /api/passe devolve (passe.js); os pedidos que saem daqui são resgates, um nível por POST
    (RESGATAR TUDO é a mesma fila, em sequência). Régua: tools/eval/passe-browser.mjs. */
 import { tr, frase, LANG } from '../i18n.js';
-import { CHARACTERS } from '../characters.js';
+import { CHARACTERS } from '../data/elenco.js';
 import { TRETA_COIN_ART, TRETA_PASSE_WEAPON_SKINS } from '../treta-catalog.js';
 import { abrirLoginPrompt } from '../login-prompt.js';
 import { passeEstado, passeFalhou, carregarPasse, resgatarNivel, resgatarTodos, resgatandoTodos, progressoNivel, registrarEventoPasse, PASSE_EVENTO } from '../passe.js';

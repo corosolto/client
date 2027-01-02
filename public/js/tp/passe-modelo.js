@@ -3,7 +3,7 @@
    do lobby e a tela de carregamento usam), skin de arma pelo WeaponSkinStage da loja. Quem abre
    chama dispose() ao fechar: renderer, contexto WebGL e recursos próprios do boneco. */
 import * as THREE from 'three';
-import { CHARACTERS } from '../characters.js';
+import { CHARACTERS } from '../data/elenco.js';
 import { preloadCharacterAssets, buildCharacterModel, hasModel } from '../glbchars.js';
 import { criaRenderer } from '../glcontext.js';
 

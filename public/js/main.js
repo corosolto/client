@@ -14,7 +14,7 @@ const nivelDoPersonagem = (def) => host.passe.nivel(def);
 import {tretaPack} from './data/pack-definitions.js';
 import {characterRelease} from './data/content-releases.js';
 import { initTextures, ajustarAnisotropia } from './textures.js';
-import { CHARACTERS, byId, charWeapon, ladosDe, podeNoLado } from './characters.js';
+import { CHARACTERS, byId, charWeapon, ladosDe, podeNoLado } from './data/elenco.js';
 import { preloadEyewearAssets } from './eyewear.js';
 import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, GLB_CHARS, carregaTroca } from './glbchars.js';
 import { preloadFPArms } from './fparms.js';

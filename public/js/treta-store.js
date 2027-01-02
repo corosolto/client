@@ -3,7 +3,7 @@ import {initTretaRewards,updateTretaRewards} from './treta-rewards.js';
 import {TRETA_SKINS,TRETA_WEAPON_SKINS,TRETA_PASSE_WEAPON_SKINS,TRETA_GLOVES,TRETA_PACKS,TRETA_COINS,TRETA_DEFAULT_REWARDS,TRETA_COIN_ART,TRETA_EYEWEAR} from './treta-catalog.js';
 import {TRETA_ACCESSORY_PROPOSALS} from './treta-proposals.js';
 import {loadAccount,socialApi} from './account-entry.js';
-import {byId} from './characters.js';
+import {byId} from './data/elenco.js';
 import {estadoDaUrl,urlDoEstado,ABAS_LOJA} from './rotas.js';
 import {ligarCompartilhar,linkCompartilhavel,origemCompartilhamento} from './compartilhar.js';
 import {eyewearFitCount,eyewearProfile,loadEyewearFitData} from './eyewear.js';

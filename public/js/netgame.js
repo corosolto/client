@@ -1,7 +1,8 @@
 /* NETCODE DO CLIENTE. O game.js só chama ganchos `this._mp?.xxx()` e nunca importa este
    arquivo; quem injeta é o main.js. Desenho e decisões: docs/MULTIPLAYER.md. */
 import * as THREE from 'three';
-import { poseCharacter, byId } from './characters.js';
+import { poseCharacter } from './characters.js';
+import { byId } from './data/elenco.js';
 import { WEAPONS, supDeCod, anguloDeDisparo } from './game.js';
 import { frase } from './i18n.js';
 import { preloadEyewearAssets } from './eyewear.js';

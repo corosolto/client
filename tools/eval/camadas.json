@@ -504,8 +504,7 @@
       "net: chat.js"
     ],
     "compra-partida.js": [
-      "página: document",
-      "view: characters.js"
+      "página: document"
     ],
     "data/pack-origin.js": [
       "página: location"
@@ -565,12 +564,8 @@
       "view: textures.js"
     ],
     "tp/passe-modelo.js": [
-      "view: characters.js",
       "view: glbchars.js",
       "view: glcontext.js"
-    ],
-    "tp/passe.js": [
-      "view: characters.js"
     ],
     "tp/perfil.js": [
       "maps: maps.js"
@@ -579,7 +574,6 @@
       "net: nos.js"
     ],
     "treta-store.js": [
-      "view: characters.js",
       "view: eyewear.js"
     ],
     "weapon-skin-stage.js": [

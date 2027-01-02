@@ -1,7 +1,7 @@
 // TRETA$ da partida dentro do Game: carteira, recompensas, menu de compra (B) e HUD.
 // Regras em economia-partida.js; nada aqui lê ou escreve a carteira do menu.
 import { WEAPONS } from './data/weapons.js';
-import { charWeapon } from './characters.js';
+import { charWeapon } from './data/elenco.js';
 import { GRUPOS_COMPRA, itensDoGrupo, itemDaCompra } from './compra-catalogo.js';
 import {
   ECONOMIA, novaCarteira, creditar, recompensaKill, recompensaRodada, proximaSequencia,
