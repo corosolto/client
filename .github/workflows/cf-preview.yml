@@ -26,8 +26,14 @@ jobs:
       rodar: ${{ steps.filtro.outputs.rodar }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        # Leve: história sem blob e só o filtro no disco (CL1 e CL4).
         with:
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/ci/gatilho.mjs
+            /tools/eval/ci-navegador.json
+          sparse-checkout-cone-mode: false
           persist-credentials: false
       # O filtro mora em scripts/ci/gatilho.mjs (SITE).
       # Falha FECHADO: erro de diff ou do gatilho = preview roda; só `rodar=false` pula.

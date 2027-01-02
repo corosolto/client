@@ -43,8 +43,6 @@ jobs:
     # 15 e não 5: o checkout com histórico (filter blob:none) deste repo passou de 5 min
     # em runner lento e o job morria em "operation was canceled" antes de medir (PR #1130).
     timeout-minutes: 15
-    env:
-      GIT_HTTP_LOW_SPEED_LIMIT: '1000'
     outputs:
       rodar: ${{ steps.filtro.outputs.rodar }}
       pronto: ${{ steps.rascunho.outputs.pronto }}
@@ -63,12 +61,21 @@ jobs:
           else
             echo "pronto=true" >> "$GITHUB_OUTPUT"
           fi
-      # Leve: só árvore e commits; os blobs vêm sob demanda (o package.json, se mudou).
+      # Leve: história sem blob e, no disco, tudo menos imagem, modelo e vídeo (CL1 e CL4).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 10
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout: |
+            /*
+            !*.png
+            !*.glb
+            !*.webp
+            !*.webm
+            !*.jpg
+            !*.mp4
+          sparse-checkout-cone-mode: false
       # PR para a main e etiqueta `ci-completo` rodam tudo, diga o filtro de caminho o que disser. Etiqueta ilegível também.
       - name: Este PR tem que rodar tudo?
         id: completo

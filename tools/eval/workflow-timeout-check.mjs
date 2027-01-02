@@ -24,7 +24,7 @@
    actions/checkout repete; com 1.000 B/s, 17 checkouts ficaram presos assim mesmo (27 a 29/12/2026). O pacote tem 1,1 GB.
 
    WT6: com `filter: blob:none` e a árvore inteira, os arquivos descem no `git checkout`, que ninguém repete. Ali o job fica
-   em 1.000 B/s: 34 de 3.017 checkouts bons desses passaram de 64 s, e o corte de 1 MB/s derrubou um `dco` (#1944).
+   em 1.000 B/s, ou traz só o que lê com `sparse-checkout`: 34 de 3.017 checkouts bons desses passaram de 64 s, e o corte de 1 MB/s derrubou um `dco` (#1944).
 
    Mutantes: corte-sem-repeticao (WT6), job-frouxo, passo-frouxo, lentidao-aceita e corte-tardio (WT5), checkout-sem-teto e checkout-folgado (WT4), sem-timeout (apaga um), timeout-absurdo (põe 300) e isencao-estourada
    (passa um job isento do teto medido dele).
@@ -111,7 +111,7 @@ for (const arquivo of readdirSync(DIR).filter((f) => f.endsWith('.yml')).sort())
   if (mutante === 'corte-tardio' && arquivo === 'ci.yml') fonte = fonte.replace("LOW_SPEED_TIME: '60'", "LOW_SPEED_TIME: '120'");
   if (mutante === 'job-frouxo' && arquivo === 'ci.yml') fonte = fonte.replace(/^( {2}soundscape:\n)/m, "$1    env:\n      GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n");
   if (mutante === 'passo-frouxo' && arquivo === 'ci.yml') fonte = fonte.replace(/^( {2}soundscape:\n[\s\S]*?uses: actions\/checkout@.*\n)/m, "$1        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n");
-  if (mutante === 'corte-sem-repeticao' && arquivo === 'ci.yml') fonte = fonte.replace(/^ {6}GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n/m, '');
+  if (mutante === 'corte-sem-repeticao' && arquivo === 'ci.yml') fonte = fonte.replace(/^ {10}sparse-checkout: scripts\/ci\n/m, '');
   if (/^ {2}GIT_HTTP_LOW_SPEED_LIMIT:/m.test(fonte) || COM_TETO_NO_CHECKOUT.includes(arquivo)) falhas.push(...velocidade(arquivo, fonte));
   if (COM_TETO_NO_CHECKOUT.includes(arquivo)) {
     const passos = fonte.split(/^(?= {6}- )/m).filter((passo) => /uses: actions\/checkout@/.test(passo));
