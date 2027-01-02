@@ -53,6 +53,7 @@ import {
 } from './bot-regras.js';
 import { comBots } from './bots.js';
 import { comGranadas } from './granadas.js';
+import { avancarPartida } from './loop-partida.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexLajesRaycast } from './lajes_raycast_index.js';
@@ -5108,70 +5109,11 @@ export class Game extends comGranadas(comMovimento(comBots({
 
   /* ================= main update ================= */
   update(dt, render = true, dtObjetivo = dt) {
-    /* Descartado continua em `game` durante o preload do próximo ("jogar de novo"), e o rAF
-       segue chamando: sem esta saída o puffFx já nulo derrubava o loop (#1407/#1408). */
+    // O rAF ainda chama a partida descartada durante o preload da revanche (#1407/#1408).
     if (this.paused || this._disposed) return;
-    /* O `dt` chega e vai embora inteiro: o hit-stop do headshot saiu com a replay cam,
-       porque escalar o relógio vazava para física, tiro e rede (BUG-142). */
-    this.time += dt;
-    // Snapshot ANTES de mover: aplicar depois renderizaria o frame com o mundo de ontem.
-    if (this.online) this._mp?.applySnapshot();
-    /* Máquina de rodada local só roda OFFLINE: duas girando são dois árbitros, e o cliente
-       mostraria um placar que ninguém mais vê. */
-    if (this.online) { /* servidor manda */ }
-    else if (this.state === 'countdown' && this.time >= this.stateUntil) {
-      this.state = 'live';
-      this._banner(frase('valendo'), 'A treta está liberada');
-    } else if (this.state === 'live') {
-      /* game.js:5843 — DOIS RITMOS, UM ESTADO 'live'.
-         ABATE  : o round é uma janela de tempo (99 s) que o alvo de abates pode encurtar.
-         CAPTURA: o round NÃO tem janela de tempo. Ele fecha por ALVO DE BANDEIRAS
-                  (_checkPace levanta `_roundOverPedido`) ou por dominação (_ctfWin). O
-                  que corre aqui é o relógio da PARTIDA — e ele não zera entre rodadas.
-         Antes desta rodada eram os dois com o MESMO `timeLeft` de 99 s, e foi isso que o
-         dono viu e reclamou ("captura estava com cronometragem — isso não acontece em
-         CTF"). Antes DISSO, o CAPTURA não fechava partida nenhuma. As duas coisas estão
-         cobradas agora pela UI4, cada uma com a sua mutação. */
-      if (this.objective) {
-        this.objective.update(dt, dtObjetivo);
-        if (this.world.mode === 'escort' && this.state === 'live') {
-          this.timeLeft -= dt;
-          if (this.timeLeft <= 0) this._endRound(this.objective.state?.winner || 'E');
-        }
-      } else if (this.ctf) {
-        this._updateCTF(dt);
-        this.ctfMatchLeft -= dt;
-        /* `_updateCTF` pode fechar o round neste quadro; a guarda evita crédito duplo. */
-        if (this.state === 'live' && (this._roundOverPedido || this.ctfMatchLeft <= 0)) {
-          this._roundOverPedido = false;
-          this._endRound();
-        }
-      } else {
-        this.timeLeft -= dt;
-        if (this.timeLeft <= 0) this._endRound();
-      }
-    } else if (this.state === 'roundEnd' && this.time >= this.stateUntil) {
-      if (this._fimDaPartida()) this._endMatch();
-      else this._startRound();
-    }
-    if (!this.dedicated) this._updatePlayer(dt);   // servidor dedicado: não há jogador local
-    // espectador: sem _updatePlayer o viewmodel ficaria parado na pose de construção (BUG-110)
-    else if (this.vm && this.vm.root) this.vm.root.visible = false;
-    if (this._recorder && this._recordEnabled) {
-      this._recorder.tick(dt);
-      // envio PERIÓDICO (~300 frames ≈ 30s de jogo vivo): coleta contínua sem depender de
-      // terminar a partida — jogar já grava dado. O fim da partida (_endMatch) manda o resto.
-      if (this._recorder.count >= 300) this._flushTraining();
-    }
-    for (const b of this.bots) this._updateBot(b, dt);
-    this.objective?.updatePresentation(dt);
-    if (this.espectando()) this._mp.cameraEspectador();   // segue o corpo interpolado a cada quadro, não a cada snapshot (BUG-117)
-    this._updatePickups();
-    this._updateFx(dt);
-    this._updateDoors(dt);
-    this._updateGrenades(dt);
-    /* #295: o main.js fatia frames longos em vários update() — só o ÚLTIMO
-       passo desenha; render no meio multiplicaria custo de GPU em FPS baixo. */
+    avancarPartida(this, dt, dtObjetivo);
+
+    // Só o último passo do quadro desenha (#295).
     if (!render) return;
     // vegetação longe some (mapprops `cortes`): é desenho, então mora depois do portão
     atualizaCortes(this.world.root, this.camera.position.x, this.camera.position.z);
