@@ -3,7 +3,7 @@
    ----------------------------------------------------------------------------
    POR QUE EXISTE
    As armas que a partida não sorteou chegam "em ocioso": main.js (resto do arsenal,
-   drop do chão) e game.js (malha do viewmodel que faltou) usam requestIdleCallback.
+   drop do chão) e montagem-da-arma.js (malha do viewmodel que faltou) usam requestIdleCallback.
    Sem `timeout`, o rIC só dispara quando o navegador acha folga entre frames. Em
    máquina lenta, com todo frame renderizando no limite, essa folga não vem nunca:
    o resto das armas não carrega e o pickup vira a caixa procedural (ARM5).
@@ -47,7 +47,7 @@ function recorta(src, ancora) {
 
 const pontos = [
   ['main.js (resto do arsenal)', recorta(ler('public/js/main.js'), 'Resto das armas em ocioso')],
-  ['game.js (malha do viewmodel)', recorta(ler('public/js/game.js'), 'EM OCIOSO, nunca no construtor')],
+  ['montagem-da-arma.js (malha do viewmodel)', recorta(ler('public/js/montagem-da-arma.js'), 'EM OCIOSO, nunca no construtor')],
 ];
 if (MUT) console.log(`\n  [MUTANTE: ${MUT}] a régua TEM que reprovar`);
 

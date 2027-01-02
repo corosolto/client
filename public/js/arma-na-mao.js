@@ -1,9 +1,10 @@
 /* A arma em 1ª pessoa de quem joga: o que aparece, a pose de cada quadro, a boca do cano e a cruz. */
 import * as THREE from 'three';
 import { WEAPONS } from './data/weapons.js';
-import { GUNFEEL, STATIC_CLASS, aberturaCone, vmFovForAspect } from './game.js';
+import { GUNFEEL, STATIC_CLASS, aberturaCone } from './game.js';
 import { AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe } from './authoredvm.js';
 import { poseToWeapon } from './fparms.js';
+import { vmFovForAspect } from './montagem-da-arma.js';
 import { REC_DEG } from './recoil.js';
 import { VM_RUNTIME } from './vmlaunch.js';
 import { vmlabPose, VMLAB_SCOPED, VMLAB_NO_ALIGN } from './vmlab.js';
@@ -686,5 +687,9 @@ export class ArmaNaMao {
     this._vmPrecisionQa = null;
     this.vm?.authored?.dispose();
     this.vm?.melee?.dispose();
+    if (this._envRT) { this._envRT.dispose(); this._envRT = null; this._vmEnv = null; this.scene.environment = null; if (this.vmScene) this.vmScene.environment = null; }   // libera o env map (IBL)
   }
+  _granadaNaMao(kind) { this.vm.authored?.holdUtility(kind); }
+  _guardaGranada() { this.vm.authored?.releaseUtility(); }
+  _arremessoNaMao(kind, duracao, solta) { return Boolean(this.vm.authored?.throwUtility(kind, duracao, solta)); }
 }

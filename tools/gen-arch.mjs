@@ -38,8 +38,8 @@ const END = '<!-- END:GERADO -->';
    Ao mover/renomear um método, atualize aqui — o script avisa se um símbolo sumir. */
 const FRENTES = {
   'ARMAS / VIEWMODEL': {
-    arquivos: ['public/js/arma-na-mao.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js', 'public/js/fparms.js', 'public/js/handik.js', 'public/js/recoil.js', 'public/js/vmlab.js', 'public/js/efeitos.js'],
-    simbolos: ['_buildViewModels', '_vmFrame', '_applyVmVisibility',
+    arquivos: ['public/js/arma-na-mao.js', 'public/js/montagem-da-arma.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js', 'public/js/fparms.js', 'public/js/handik.js', 'public/js/recoil.js', 'public/js/vmlab.js', 'public/js/efeitos.js'],
+    simbolos: ['_montaArma', '_buildEnv', '_buildViewModels', '_vmFrame', '_applyVmVisibility',
       '_switchWeapon', '_startReload', '_scope', '_zoomFov', '_tryShoot', '_fireHitscan', '_meleeHit',
       '_muzzleWorld', '_flash', '_tracer', '_ejectCasing', '_shotRecoil', '_installRecoil'],
     consts: ['STATIC_CLASS', 'VM_FOV_DEFAULT', 'VM_OFF', 'VM_KNOB', 'GUNFEEL'],   // WEAPONS extraído p/ data/weapons.js (#305); REC_DEG movido p/ recoil.js (indexado por arquivo)
@@ -52,7 +52,7 @@ const FRENTES = {
   'MAPAS / MUNDO': {
     arquivos: ['public/js/maps.js', 'public/js/mapprops.js', 'public/js/map_brasilia.js',
       'public/js/map_havan.js', 'public/js/map_piscina.js', 'public/js/map_piscinao_ramos.js', 'public/js/map_ferrovelho.js'],
-    simbolos: ['_buildEnv', '_resetPositions', '_initCTF', '_updateCTF', '_updatePickups'],
+    simbolos: ['_resetPositions', '_initCTF', '_updateCTF', '_updatePickups'],
     consts: [],
   },
   'GRÁFICOS / FX': {

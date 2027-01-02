@@ -38,7 +38,7 @@ const FILES = {
   config: path.join(JS, 'data/vmconfig.js'),
   launch: path.join(JS, 'vmlaunch.js'),
   authored: path.join(JS, 'authoredvm.js'),
-  game: path.join(JS, 'game.js'),
+  montagem: path.join(JS, 'montagem-da-arma.js'),
 };
 const read = (key) => fs.readFileSync(FILES[key], 'utf8');
 // sha256 da AK golden aprovada pelo dono (rig A, coro/ak-hires.glb) — o mesmo prefixo de GOLDEN_VER.ak.
@@ -85,12 +85,12 @@ function allReady(source, { launch = true, except = '' } = {}) {
   return out;
 }
 
-async function gameProbe(gameSource, search) {
+async function gameProbe(fonte, search) {
   const script = path.join(HERE, 'vm-launch-check.mjs');
   let file = '';
-  if (gameSource) {
+  if (fonte) {
     file = path.join(os.tmpdir(), `vm-launch-game-${process.pid}-${serial++}.mjs`);
-    const url = moduleUrl('game', { game: gameSource });
+    const url = moduleUrl('montagem', { montagem: fonte });
     fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
   }
   const env = { ...process.env, SIM_QS: search, VM_LAUNCH_GAME_SRC: file ? pathToFileURL(file).href : '' };
@@ -242,9 +242,9 @@ async function audit(sources, { jogo = true, catalogo = true, manifesto = true, 
       msg: `a 'pistol' não serve o X18 no lançamento (chave ${pistol.chave || '—'}, revisão ${pistolRev.chave || '—'}, ?vmgolden=pistol ${goldenPistol.chave || '—'}, sha ${pistolSha.slice(0, 10) || 'ausente'}; esperado fab#pistol, golden gold#pistol + ${PISTOL_GOLDEN_SHA} e ads.golden medido no CoroWeapon)` });
 
   if (jogo) {
-    const semChave = await gameProbe(sources.game !== read('game') ? sources.game : '', '');
-    const revisao = await gameProbe(sources.game !== read('game') ? sources.game : '', '?vmauthored=1');
-    const desligado = await gameProbe(sources.game !== read('game') ? sources.game : '', '?vmauthored=0');
+    const semChave = await gameProbe(sources.montagem !== read('montagem') ? sources.montagem : '', '');
+    const revisao = await gameProbe(sources.montagem !== read('montagem') ? sources.montagem : '', '?vmauthored=1');
+    const desligado = await gameProbe(sources.montagem !== read('montagem') ? sources.montagem : '', '?vmauthored=0');
     const esperadoPadrao = launch.VM_RUNTIME.active;
     check('VL5', !semChave.erro && !revisao.erro && !desligado.erro
       && semChave.authored === esperadoPadrao && semChave.melee === esperadoPadrao
@@ -258,8 +258,11 @@ async function audit(sources, { jogo = true, catalogo = true, manifesto = true, 
 
 if (process.argv.includes('--jogo')) {
   const h = await import('./harness.mjs');
-  let Game = h.Game;
-  if (process.env.VM_LAUNCH_GAME_SRC) Game = h.comMapa((await import(process.env.VM_LAUNCH_GAME_SRC)).Game);
+  const { Game } = h;
+  if (process.env.VM_LAUNCH_GAME_SRC) {
+    const { constructor, ...momentos } = Object.getOwnPropertyDescriptors((await import(process.env.VM_LAUNCH_GAME_SRC)).MontagemDaArma.prototype);
+    Object.defineProperties(Game.prototype, momentos);
+  }
   h.seedRandom(1);
   const def = h.CHARACTERS.find((c) => c.id === h.PCHAR);
   const g = new Game({ renderer: h.renderer, textures: h.initTextures(), sfx: h.sfx,
@@ -270,7 +273,7 @@ if (process.argv.includes('--jogo')) {
   process.exit(0);
 }
 
-const base = { config: read('config'), launch: read('launch'), authored: read('authored'), game: read('game') };
+const base = { config: read('config'), launch: read('launch'), authored: read('authored'), montagem: read('montagem') };
 const result = await audit(base);
 const imprime = (r) => {
   for (const c of r.checks) {
@@ -294,7 +297,7 @@ if (process.argv.includes('--mutantes')) {
     ['ativacao-parcial', ['VL3', 'VL4'], mut('launch', 'ids.length > 0 && notReady.length === 0', 'ids.length > 0')],
     ['seletor-ignora-chave', ['VL4'], mut('authored', 'export const AUTHORED_VM_ENABLED = VM_RUNTIME.active && !WEAPON_SKIN_REVIEW;',
       "export const AUTHORED_VM_ENABLED = _QS?.get('vmauthored') !== '0' && !WEAPON_SKIN_REVIEW;")],
-    ['faca-fora-da-chave', ['VL5'], mut('game', 'this.vm.melee = !AUTHORED_VM_ENABLED ? null : new KnifeMeleeViewModel({',
+    ['faca-fora-da-chave', ['VL5'], mut('montagem', 'this.vm.melee = !AUTHORED_VM_ENABLED ? null : new KnifeMeleeViewModel({',
       'this.vm.melee = new KnifeMeleeViewModel({')],
     ['granada-fora-da-chave', ['VL1'], mut('launch', "[...WEAPON_IDS, 'grenade']", '[...WEAPON_IDS]')],
     ['chave-sem-asset', ['VL6'], { ...base, config: allReady(base.config, { launch: true }) }, { catalogo: false, manifesto: false }],
