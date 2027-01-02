@@ -41,6 +41,20 @@
       "arquivo": "public/js/game.js",
       "de": "rw.scale.multiplyScalar(VM_FRAME.vmScale * (weaponCFG(id).vm ?? 1));",
       "para": "rw.scale.multiplyScalar(VM_FRAME.vmScale); /* MUTAÇÃO aud1-escala-por-arma */"
+    },
+    {
+      "id": "aud1-arma-sem-peca",
+      "o_que": "ArmaNaMao fora da lista de peças da partida — o código da arma continua no repositório e ninguém o monta. A etapa armaMontada do AUD1 tem de cair.",
+      "arquivo": "public/js/partida-na-tela.js",
+      "de": "const PECAS = [ArmaNaMao, ",
+      "para": "const PECAS = ["
+    },
+    {
+      "id": "aud1-quadro-sem-arma",
+      "o_que": "o quadro não pede mais a pose da arma — o auditor mediria coice, ADS e rig que não chegam à tela. A etapa quadroPedeArma do AUD1 tem de cair.",
+      "arquivo": "public/js/game.js",
+      "de": "    this._armaNoQuadro(dt, { sp, moving, realScope, lente, landImpact });",
+      "para": "    /* MUTAÇÃO aud1-quadro-sem-arma */"
     }
   ]
 }
