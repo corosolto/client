@@ -81,7 +81,7 @@
      texel-ausente .......... SUP2   (prova o vermelho de "não sei medir")
      corpo-dentro ........... JOG1   (injeta corpo dentro de sólido no JSON lido)
      mapcheck-velho ......... JOG2   (prova a cláusula de frescor do JSON)
-     registro-fora-de-forma . COB1   (reindenta o registro: o parse encolhe calado)
+     catalogo-velho ......... COB1   (tira um mapa do catálogo: a bateria encolhe calada)
      bateria-fixa ........... COB2   (tira do gl-shots a leitura do registro)
    ============================================================================ */
 import fs from 'node:fs';
@@ -100,7 +100,7 @@ const SO_MAPA = arg('mapa');
 const JSON_OUT = arg('json-out');
 const MUT = arg('mutante');
 const MUTANTES = ['grade-perfeita', 'teto-baixo', 'tudo-chapado', 'texel-ausente',
-  'corpo-dentro', 'mapcheck-velho', 'registro-fora-de-forma', 'bateria-fixa'];
+  'corpo-dentro', 'mapcheck-velho', 'catalogo-velho', 'bateria-fixa'];
 if (MUT && !MUTANTES.includes(MUT)) {
   console.error(`mutante desconhecido: ${MUT}\nconhecidos: ${MUTANTES.join(' | ')}`);
   process.exit(2);
@@ -500,7 +500,7 @@ function jogabilidade() {
    5. COBERTURA DE CAPTURA — a cláusula-meta. Foi a AUSÊNCIA dela que deixou 5
    mapas invisíveis por semanas.
    ------------------------------------------------------------------------- */
-const REGISTRO = path.join(ROOT, 'public/js/maps.js');
+const CATALOGO = path.join(ROOT, 'public/jogo/catalogo.json');
 /* As baterias auditadas. `derivada: true` = ela LÊ o registro; para essas o portão
    confere que a leitura devolve tudo. Bateria com lista à mão responde por COB2. */
 const BATERIAS = ['gl-shots.mjs', 'g2ui-map-previews.mjs', 'map-evidence-views.mjs'];
@@ -509,27 +509,16 @@ function cobertura(idsReais) {
   const falhas = [];
   const detalhe = {};
 
-  /* --- COB1: o parse do gl-shots devolve TODO id que existe? ---
-     Ele fatia o texto e casa `^\s{2}id: {`. Um `npm run format` que reindente o
-     registro faz esse regex encolher CALADO: o `throw` de lá só dispara com menos
-     de 2 ids. Aqui a régua compara o parse com a VERDADE do módulo. */
-  let src;
-  try { src = fs.readFileSync(REGISTRO, 'utf8'); }
-  catch (e) { return { falhas: [`COB1: não consegui ler public/js/maps.js: ${e.message}`], detalhe }; }
-  if (MUT === 'registro-fora-de-forma') {
-    const antes = src;
-    src = src.replace(/^ {2}(?=[a-z][a-z0-9_]*\s*:\s*\{)/gm, '    ');
-    if (src === antes) { console.error('MUTANTE NAO APLICOU: registro-fora-de-forma não reindentou maps.js'); process.exit(78); }
-  }
-  const bloco = src.slice(src.indexOf('export const MAPS'), src.indexOf('\n};', src.indexOf('export const MAPS')));
-  const parseados = [...bloco.matchAll(/^\s{2}([a-z][a-z0-9_]*)\s*:\s*\{/gm)].map((m) => m[1]);
-  detalhe.parseGlShots = parseados;
-  const perdidos = idsReais.filter((id) => !parseados.includes(id));
+  /* --- COB1: o catálogo que as baterias leem tem TODO id que existe? --- */
+  let lidos;
+  try { lidos = JSON.parse(fs.readFileSync(CATALOGO, 'utf8')).mapas.map((m) => m.id); }
+  catch (e) { return { falhas: [`COB1: não consegui ler public/jogo/catalogo.json: ${e.message}`], detalhe }; }
+  if (MUT === 'catalogo-velho') lidos.pop();
+  detalhe.noCatalogo = lidos;
+  const perdidos = idsReais.filter((id) => !lidos.includes(id));
   if (perdidos.length) {
-    falhas.push(`COB1: o parse de registro do gl-shots.mjs devolve ${parseados.length} de ${idsReais.length} ` +
-      `ids — não vê ${perdidos.join(', ')}. A bateria geral capturaria MEIO JOGO em silêncio ` +
-      '(o `throw` de lá só dispara abaixo de 2 ids). Conserto: `gl-shots.mjs:80`, o regex `^\\s{2}` ' +
-      'depende da indentação de 2 espaços do registro.');
+    falhas.push(`COB1: o catálogo tem ${lidos.length} de ${idsReais.length} ids — falta ${perdidos.join(', ')}. ` +
+      'A bateria geral capturaria MEIO JOGO em silêncio. Conserto: `npm run gen:catalogo`.');
   }
 
   /* --- COB2: bateria com lista à mão não pode omitir id do registro --- */
@@ -539,10 +528,10 @@ function cobertura(idsReais) {
     let s = fs.readFileSync(f, 'utf8');
     if (MUT === 'bateria-fixa' && nome === 'gl-shots.mjs') {
       const antes = s;
-      s = s.replace(/public\/js\/maps\.js/g, 'public/js/<registro-removido-pelo-mutante>');
+      s = s.replace(/public\/jogo\/catalogo\.json/g, 'public/jogo/<catalogo-removido-pelo-mutante>');
       if (s === antes) { console.error('MUTANTE NAO APLICOU: bateria-fixa não achou a leitura do registro no gl-shots.mjs'); process.exit(78); }
     }
-    const derivada = /public\/js\/maps\.js/.test(s) || /from '\.\/harness\.mjs'/.test(s) && /\bMAPS\b/.test(s);
+    const derivada = /public\/jogo\/catalogo\.json/.test(s) || /from '\.\/harness\.mjs'/.test(s) && /\bMAPS\b/.test(s);
     const citados = idsReais.filter((id) => new RegExp(`['"\`]?\\b${id}\\b`).test(s));
     detalhe[nome] = { derivada, citados: citados.length };
     if (derivada) continue;
@@ -550,7 +539,7 @@ function cobertura(idsReais) {
     if (faltam.length) {
       falhas.push(`COB2 ${nome}: lista de mapas à mão, sem ler o registro, e faltam ${faltam.length} de ` +
         `${idsReais.length} ids (${faltam.join(', ')}). É a MESMA falha que deixou os 5 mapas novos sem ` +
-        'nenhuma captura até 12/08. Conserto: ler `public/js/maps.js` como o gl-shots.mjs faz.');
+        'nenhuma captura até 12/08. Conserto: ler `public/jogo/catalogo.json` como o gl-shots.mjs faz.');
     }
   }
   return { falhas, detalhe };
@@ -693,7 +682,7 @@ console.log(`  pisos: ORT1 ≥ ${ANG_DISTINTOS_MIN} ângulos E ≥ ${pct(FRAC_GI
   `ALT1 h90 ≥ ${ALT_P90_MIN} m`);
 console.log(`  tetos: SUP1 ≤ ${pct(TETOS.MATS_CHAPADOS_MAX)} de materiais sem map · SUP2 ≤ ${pct(TETOS.AREA_CHAPADA_MAX)} de área sem textura ` +
   '(ambos lidos de corrego-superficie-check.mjs)');
-console.log(`  cobertura: ${IDS_REAIS.length} ids no registro · gl-shots parseia ${cob.detalhe.parseGlShots?.length ?? '?'}`);
+console.log(`  cobertura: ${IDS_REAIS.length} ids no registro · no catálogo ${cob.detalhe.noCatalogo?.length ?? '?'}`);
 
 if (declarados.length) {
   console.log(`\n  DÍVIDA DECLARADA (${declarados.length}) — avisa, não reprova:`);

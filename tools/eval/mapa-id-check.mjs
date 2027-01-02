@@ -140,14 +140,14 @@ function* arquivos(dir) {
 }
 
 const maps = readFileSync('public/js/maps.js', 'utf8');
-const idsNovos = [...maps.matchAll(/^\s{2}([a-z_][a-z0-9_]*):\s*\{ name:/gm)].map((m) => m[1]);
+const idsNovos = JSON.parse(readFileSync('public/jogo/catalogo.json', 'utf8')).mapas.map((m) => m.id);
 const aliasBloco = /export const ALIAS_MAPA = \{([\s\S]*?)\n\};/.exec(maps);
 let alias = {};
 if (aliasBloco) for (const m of aliasBloco[1].matchAll(/([a-z_][a-z0-9_]*):\s*'([a-z_][a-z0-9_]*)'/g)) alias[m[1]] = m[2];
 if (MUTAR === 'sem-alias') delete alias.fy_quebrada;
 
 console.log(`RÉGUA DE ID DE MAPA${MUTAR ? `  [MUTAÇÃO: ${MUTAR}]` : ''}`);
-console.log(`registro declara ${idsNovos.length} mapas: ${idsNovos.join(', ')}\n`);
+console.log(`catálogo declara ${idsNovos.length} mapas: ${idsNovos.join(', ')}\n`);
 
 /* ── M1 ─────────────────────────────────────────────────────────────────────────── */
 const achados = [];
