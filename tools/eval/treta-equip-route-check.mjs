@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {TRETA_SKINS} from '../../public/js/treta-catalog.js';
 import * as ROTAS from '../../public/js/rotas.js';
 const main=fs.readFileSync('public/js/main.js','utf8');
-const characters=fs.readFileSync('public/js/characters.js','utf8');
+const characters=fs.readFileSync('public/js/data/elenco.js','utf8');
 const required=(source,re,label)=>{const match=source.match(re);assert(match,`${label}: fonte real não reconhecida`);return match[0];};
 const roster=required(characters,/export const CHARACTERS = \[.*?\n\];/s,'roster').replace('export ','');
 const sides=required(characters,/export const ladosDe = .*?;\nexport const podeNoLado = .*?;/s,'lados').replaceAll('export ','');

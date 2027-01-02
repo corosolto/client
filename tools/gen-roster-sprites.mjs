@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import sharp from 'sharp';
 import { chromium } from 'playwright';
 
-const source = readFileSync('public/js/characters.js', 'utf8');
+const source = readFileSync('public/js/data/elenco.js', 'utf8');
 const characters = vm.runInNewContext(source.match(/export const CHARACTERS = (\[[\s\S]*?\n\]);/)[1]);
 const roster = characters.filter(c => c.team === 'P' || c.team === 'M');
 const ids = process.argv.slice(2);

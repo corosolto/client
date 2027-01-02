@@ -157,7 +157,7 @@ let astro = paginaDoJogo();
 /* A rota /api/map-plays saiu deste repositório (ver docs/APIS.md). O que ela faz por dentro
    agora é cobrado no backend; aqui fica o que é do CLIENTE: que a tela chame a rota e aguente
    a resposta não chegar. */
-const characters = readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8');
+const characters = readFileSync(join(ROOT, 'public/js/data/elenco.js'), 'utf8');
 let videoGenerator = readFileSync(join(ROOT, 'tools/eval/char-native-vids.mjs'), 'utf8');
 let game = readFileSync(join(ROOT, 'public/js/pagina-da-partida.js'), 'utf8') + readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
 const escolhas = readFileSync(join(ROOT, 'public/js/escolhas-da-partida.js'), 'utf8');

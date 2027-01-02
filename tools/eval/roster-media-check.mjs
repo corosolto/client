@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import sharp from 'sharp';
 
-const source = readFileSync('public/js/characters.js', 'utf8');
+const source = readFileSync('public/js/data/elenco.js', 'utf8');
 const roster = vm.runInNewContext(source.match(/export const CHARACTERS = (\[[\s\S]*?\n\]);/)[1]).filter(c => c.team === 'P' || c.team === 'M');
 const manifest = JSON.parse(readFileSync('public/img/walls.json', 'utf8'));
 const mutant = process.argv.find(a => a.startsWith('--mutante='))?.split('=')[1];

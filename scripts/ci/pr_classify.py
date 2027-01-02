@@ -7,6 +7,7 @@ from release_policy import is_bugfix, is_hotfix, label_names
 SENSITIVE_GAMEPLAY = (
     "public/js/game.js",
     "public/js/characters.js",
+    "public/js/data/elenco.js",
     "public/style.css",
 )
 SENSITIVE_PREFIXES = (

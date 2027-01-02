@@ -29,6 +29,7 @@
 | `public/js/main.js` | 2674 | 206 |
 | `public/js/glbchars.js` | 2536 | 192 |
 | `public/js/characters.js` | 1300 | 43 |
+| `public/js/data/elenco.js` | 364 | 6 |
 | `public/js/vmattach.js` | 353 | 3 |
 | `public/js/springs.js` | 282 | 31 |
 | `public/js/weapons.js` | 363 | 22 |
@@ -69,7 +70,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **GRÁFICOS / FX** | `2586–2600` `4143–4148` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` `public/js/telas-da-partida.js` `public/js/quadro-da-partida.js` |
 | **UI / HUD / MENU** | `2541–2561` `2577–2586` `2602–2615` `3602–3602` `3652–3676` `4114–4125` `5034–5056` `5070–5075` `5091–5109` | `public/js/main.js` `public/js/hud-partida.js` `public/js/pagina-da-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
-| **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` `public/js/corpo-3p.js` `public/js/itens-no-chao.js` |
+| **PERSONAGENS** | — | `public/js/characters.js` `public/js/data/elenco.js` `public/js/glbchars.js` `public/js/corpo-3p.js` `public/js/itens-no-chao.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |
 
 **🔴 Zonas vermelhas (append-only, qualquer frente pode precisar):** `update()` 5110–5209 · `_dom()` 4114–4114 · `constructor()` 599–1192

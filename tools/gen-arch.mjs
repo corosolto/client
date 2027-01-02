@@ -68,7 +68,7 @@ const FRENTES = {
   },
   'ÁUDIO': { arquivos: ['public/js/audio.js'], simbolos: [], consts: [] },
   'PERSONAGENS': {
-    arquivos: ['public/js/characters.js', 'public/js/glbchars.js', 'public/js/corpo-3p.js', 'public/js/itens-no-chao.js'],
+    arquivos: ['public/js/characters.js', 'public/js/data/elenco.js', 'public/js/glbchars.js', 'public/js/corpo-3p.js', 'public/js/itens-no-chao.js'],
     simbolos: [], consts: ['CHARACTERS', 'CHAR_WEAPON', 'GLB_CHARS'],
   },
   'SITE / BACKEND': { arquivos: ['src/', 'supabase/'], simbolos: [], consts: [] },
@@ -114,7 +114,7 @@ function indexar(rel) {
 
 const DO_GAME = MODULOS.map((modulo) => `public/js/${modulo}`);
 const ALVOS = [...DO_GAME, 'public/js/main.js', 'public/js/glbchars.js',
-  'public/js/characters.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js'];
+  'public/js/characters.js', 'public/js/data/elenco.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js'];
 const idx = ALVOS.map(indexar).filter(Boolean);
 const game = idx.find((x) => x.rel === 'public/js/game.js');
 if (!game) { console.error('ERRO: public/js/game.js não encontrado a partir de', ROOT); process.exit(2); }

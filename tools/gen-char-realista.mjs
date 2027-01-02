@@ -61,7 +61,7 @@ const TMP = '/tmp/gen-char-realista/refs';
    Leio por regex em vez de importar: characters.js é módulo de browser e arrastá-lo
    para o node traria three e o resto junto. */
 function elenco() {
-  const src = readFileSync('public/js/characters.js', 'utf8');
+  const src = readFileSync('public/js/data/elenco.js', 'utf8');
   const ids = new Set();
   for (const m of src.matchAll(/\bid:\s*'([a-z0-9_]+)'/g)) ids.add(m[1]);
   return ids;

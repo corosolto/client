@@ -50,7 +50,7 @@ try {
   // O rótulo de grupo no jogo é o nome do registro em caixa alta (mesma tipografia dos outros grupos).
   check('FA2', names[probe.id] === probe.name.toLocaleUpperCase('pt-BR'), 'seletor mantém nomes hardcoded fora do registro');
 } catch (e) { check('FA2', false, `nomes do seletor não executáveis: ${e.message}`); }
-const charsSource = read('public/js/characters.js');
+const charsSource = read('public/js/data/elenco.js');
 const block = charsSource.match(/export const CHARACTERS = (\[[\s\S]*?\n\]);/)?.[1];
 assert(block, 'array real CHARACTERS não encontrado');
 const chars = vm.runInNewContext(block);

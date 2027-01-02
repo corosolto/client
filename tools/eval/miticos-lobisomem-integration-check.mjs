@@ -10,7 +10,7 @@ import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 const mutant = (process.argv.find(a => a.startsWith('--mutate=')) || '').split('=')[1];
 if (mutant && !['sem-lobisomem', 'roster', 'links', 'gloves', 'resultados', 'clipes', 'curltwist', 'loading'].includes(mutant)) throw new Error(`Mutante desconhecido: ${mutant}`);
 const read = (file) => readFileSync(file, 'utf8');
-let characters = read('public/js/characters.js');
+let characters = read('public/js/data/elenco.js');
 if (mutant === 'sem-lobisomem') characters = characters.replace("{ id: 'lobisomem'", "{ id: 'mutado'" );
 
 const failures = [];

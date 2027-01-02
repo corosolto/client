@@ -3,6 +3,7 @@
 public/js/game.js @rubenmarcus
 public/js/map*.js @rubenmarcus
 public/js/characters.js @rubenmarcus
+public/js/data/elenco.js @rubenmarcus
 public/style.css @rubenmarcus
 src/pages/api/ @rubenmarcus
 supabase/ @rubenmarcus
