@@ -65,6 +65,7 @@ const visibleTarget = async (png) => {
   }
   return visible;
 };
+let naoRodou = false;
 try {
   server = await subirServe(port, { url: base, cwd: root });
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
@@ -79,8 +80,8 @@ try {
   });
   page.on('pageerror', (error) => console.log(`pageerror: ${error.message.slice(0, 160)}`));
   await page.goto(`${base}/?debug=1&auto=${encodeURIComponent(auto)}&map=${small ? 'piscina_treta' : 'amazonia'}&vmqa=precision&bloom=0`, { waitUntil: 'load', timeout: 180000 });
-  if (servidos.size !== new Set(trocas.map(([de]) => moduloCom(de))).size) throw new Error('mutante não interceptou o módulo do jogo');
   await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 90000 });
+  if (servidos.size !== new Set(trocas.map(([de]) => moduloCom(de))).size) throw new Error('mutante não interceptou o módulo do jogo');
   if (review && await page.locator('#aviso-software button').count()) await page.locator('#aviso-software button').click({ force: true });
   if (small) await page.evaluate(() => { const g = window.__game; g.settings.quality = 'low'; g._applyQuality(); });
   await page.evaluate(() => window.__game._ensureVmPrecisionQa());
@@ -256,9 +257,10 @@ try {
   }
 } catch (error) {
   check('execução', false, error.stack || String(error));
+  naoRodou = true;
 } finally {
   await browser?.close();
   server?.kill();
 }
 console.log(`vm-target-tracking: ${failures.length} falha(s)`);
-process.exitCode = measure ? 0 : mutant ? Number(failures.length === 0) : Number(failures.length > 0);
+process.exitCode = naoRodou ? 2 : measure ? 0 : mutant ? Number(failures.length === 0) : Number(failures.length > 0);
