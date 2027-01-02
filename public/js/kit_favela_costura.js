@@ -7,7 +7,7 @@ import { PARS_VAO, VAOS } from './kit_favela_aberturas.js';
 import { PARS_PISO, PISO } from './kit_favela_piso.js';
 import { PARS_OBJETO, OBJETO } from './kit_favela_objeto.js';
 
-export const MATERIA = Object.freeze({ reboco: 0, bloco: 1, concreto: 2, liso: 3, janela: 4, porta: 5, telha: 6, asfalto: 7, cimento: 8, degrau: 9, faixa: 10, quadra: 11, lata: 12, vidro: 13, madeira: 14, mural: 15, roda: 17 });
+export const MATERIA = Object.freeze({ reboco: 0, bloco: 1, concreto: 2, liso: 3, janela: 4, porta: 5, telha: 6, asfalto: 7, cimento: 8, degrau: 9, faixa: 10, quadra: 11, lata: 12, vidro: 13, madeira: 14, mural: 15, pilha: 16, roda: 17 });
 const CHEIO = 0.345;   // clareza do concreto que o kit desenha com tom 1
 
 /* A trinca do kit é uma textura de 4,1 m que se repete e faz voltas. A parede da costura usa a placa sorteada do piso, com a sorte da casa. */
@@ -24,13 +24,14 @@ export function costuraDoKit({ planta, gasto = 1, chuva = 1, trinca = 1, grade =
   const trecho = /* glsl */`${FACE}
 { float kfMateria = floor(vKfC.w + 0.5); diffuseColor.rgb = vColor; kfTom = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / ${f(CHEIO)};
   /* Laje e forro de uma face só: a mancha larga do kit, feita para parede, viraria camuflagem. */
-  if (kfDeitada && kfMateria < 6.5) kf.larga = mix(vec4(0.5), kf.larga, vKfW.y < 0.0 ? 0.25 : 0.5);
+  if (kfDeitada && kfMateria < 6.5) kf.larga = mix(vec4(0.5, 0.4, 0.5, 0.5), kf.larga, 0.25);
   if (kfMateria > 16.5) ${OBJETO.roda}
   else if (kfMateria > 11.5) {
     if (kfMateria < 12.5) ${OBJETO.lata}
     else if (kfMateria < 13.5) ${OBJETO.vidro}
     else if (kfMateria < 14.5) ${OBJETO.madeira}
-    else { ${OBJETO.mural} ${TEMPO} }
+    else if (kfMateria < 15.5) { ${OBJETO.mural} ${TEMPO} }
+    else ${OBJETO.pilha}
   } else if (kfMateria > 6.5) {
     if (kfMateria < 7.5) ${PISO.asfalto}
     else if (kfMateria < 8.5) ${PISO.cimento}

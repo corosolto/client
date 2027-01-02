@@ -43,8 +43,8 @@ vec3 kfQuadra(const in KfFace f, vec3 tinta) {
 
 /* Rachadura e areia por cima do trecho da rua, no lugar da trinca do kit: placa grande por toda parte e malha fina onde o piso cedeu. */
 const RACHA = `vec2 qr = vKfP.xz; vec4 torce = texture2D(kfRuido, qr / 1.9), onde = texture2D(kfRuido, qr / 17.0 + 0.6); float pr = fwidth(qr.x) + fwidth(qr.y), areia = texture2D(kfRuido, qr / 0.41).g;
-  vec2 qt = qr + 0.42 * (torce.ra - 0.5); float racha = kfFenda(kfPlaca(qt / 2.3) * 1.15, 0.007 + 0.008 * areia, pr) * smoothstep(0.38, 0.50, onde.a) * smoothstep(0.24, 0.40, torce.r);
-  if (pr < 0.06) racha = max(racha, 0.8 * kfFenda(kfPlaca(qt / 0.47 + 7.3) * 0.235, 0.004, pr) * smoothstep(0.56, 0.66, onde.r));
+  vec2 qt = qr + 0.16 * (torce.ra - 0.5) + 0.05 * (areia - 0.5); float racha = kfFenda(kfPlaca(qt / 3.1) * 1.55, 0.004 + 0.007 * areia, pr) * smoothstep(0.44, 0.60, onde.a) * smoothstep(0.24, 0.40, torce.r);
+  if (pr < 0.06) racha = max(racha, 0.7 * kfFenda(kfPlaca(qt / 0.62 + 7.3) * 0.31, 0.003, pr) * smoothstep(0.60, 0.72, onde.r));
   diffuseColor.rgb *= (1.0 - 0.62 * racha) * mix(0.86, 1.12, texture2D(kfRuido, qr.yx / 2.9).r) * (1.0 + 0.34 * (areia - 0.5)); kfAltura += 0.0014 * areia - 0.005 * racha;`;
 export const PISO = {
   asfalto: `{ kfTinta = vec3(0.92, 0.92, 0.94); ${CHAO} ${RACHA} }`,

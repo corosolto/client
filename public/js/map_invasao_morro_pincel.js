@@ -20,7 +20,7 @@ export function pincel() {
     naFaixa(y) { self.faixa = FAIXAS.find(([ate]) => y < ate)[1]; return self; },
     ponto(x, y, z) { const [X, Z] = noTerreno(x, y); return [X, z, Z]; },
     /* Três ou quatro cantos em sentido anti-horário vistos de fora. `f`: a face inteira de que este pedaço faz parte.
-       `u` metros de cada canto ao longo dela, `w` largura, `base` e `topo` alturas, `v` e `d` o mesmo que `u` e `w` na outra direção de um piso, `pe` piso na frente, `m` matéria, `sorte` de 0 a 1. */
+       `u` metros de cada canto ao longo dela, `w` largura, `base` e `topo` alturas, `v` e `d` o mesmo que `u` e `w` na outra direção de um piso, `pe` piso na frente, `m` matéria, `sorte` de 0 a 1, `n` normal por canto, para o que é redondo. */
     quad(tipo, p, cor, f = {}) {
       const k = `${self.faixa}-${tipo}`; if (!baldes.has(k)) baldes.set(k, { nome: k, tipo, pos: [], nor: [], cor: [], face: [], fio: [], idx: [] });
       const o = baldes.get(k), n = p.length, q = p[3] || p[2], v0 = o.pos.length / 3;
@@ -29,7 +29,7 @@ export function pincel() {
       const c0 = Math.min(...corre), w = f.w ?? Math.max(...corre) - c0, base = f.base ?? Math.min(...sobe), topo = f.topo ?? Math.max(...sobe), hy = f.v ? f.d / 2 : deitada ? (topo - base) / 2 : Math.min(MEIA_MAX, (topo - base) / 2), m = f.m ?? cor.m ?? MATERIA.liso, s = f.sorte ?? self.sorte;
       if (!DECLARADAS.has(m)) throw new Error(`matéria ${m} fora de MATERIA (face ${tipo})`);
       for (let i = 0; i < n; i++) {
-        o.pos.push(...p[i]); o.nor.push(a.x, a.y, a.z); o.cor.push(cor[0], cor[1], cor[2]);
+        o.pos.push(...p[i]); o.nor.push(...(f.n ? f.n[i] : [a.x, a.y, a.z])); o.cor.push(cor[0], cor[1], cor[2]);
         o.face.push((f.u ? f.u[i] : corre[i] - c0) - w / 2, f.v ? f.v[i] - hy : hy - (topo - sobe[i]), w / 2, hy); o.fio.push(corre[i], Array.isArray(f.pe) ? f.pe[i] : f.pe ?? SEM_PE, s, m);
       }
       o.idx.push(v0, v0 + 1, v0 + 2); if (n === 4) o.idx.push(v0, v0 + 2, v0 + 3);
@@ -50,11 +50,12 @@ export function pincel() {
       if (base) self.tampo(tipo, p, z0, tom(cor, 0.7), true, { sorte });
     },
     caixa(tipo, x0, x1, y0, y1, z0, z1, cor, extra) { self.prisma(tipo, [x0, y0, x1, y0, x1, y1, x0, y1], z0, z1, cor, extra); },
-    cilindro(tipo, x, y, z, r, alto, cor, { r2 = r, lados = 12, topo = true, base = false } = {}) {
+    cilindro(tipo, x, y, z, r, alto, cor, { r2 = r, lados = 12, topo = true, base = false, redondo = false } = {}) {
       const [cx, cz] = noTerreno(x, y), v = (i, q, h) => { const t = i / lados * Math.PI * 2; return [cx + Math.cos(t) * q, h, cz - Math.sin(t) * q]; }, w = Math.PI * 2 * r, sorte = sorteDe(x, y);
+      const lisa = (i) => { const a = i / lados * Math.PI * 2, l = Math.hypot(alto, r - r2); return [Math.cos(a) * alto / l, (r - r2) / l, -Math.sin(a) * alto / l]; };
       for (let i = 0; i < lados; i++) {
         const u0 = w * i / lados, u1 = w * (i + 1) / lados;
-        self.quad(tipo, [v(i, r, z), v(i + 1, r, z), v(i + 1, r2, z + alto), v(i, r2, z + alto)], cor, { u: [u0, u1, u1, u0], w, sorte });
+        self.quad(tipo, [v(i, r, z), v(i + 1, r, z), v(i + 1, r2, z + alto), v(i, r2, z + alto)], cor, { u: [u0, u1, u1, u0], w, sorte, n: redondo ? [lisa(i), lisa(i + 1), lisa(i + 1), lisa(i)] : undefined });
         if (topo) self.quad(tipo, [[cx, z + alto, cz], v(i, r2, z + alto), v(i + 1, r2, z + alto)], cor, { sorte });
         if (base) self.quad(tipo, [[cx, z, cz], v(i + 1, r, z), v(i, r, z)], tom(cor, 0.7), { sorte });
       }
