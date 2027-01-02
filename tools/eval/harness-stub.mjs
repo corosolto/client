@@ -96,7 +96,8 @@ export function seedRandom(seed) {
 export async function initHarness() {
   plantGlobals();
   const { THREE } = await import('./three-node.mjs');
-  const { MAPS } = await import(`${JS}/maps.js`);
+  const { MAPS, MAP_IDS, carregaMapa } = await import(`${JS}/maps.js`);
+  await Promise.all(MAP_IDS.map((id) => carregaMapa(id)));
   const { initTextures } = await import(`${JS}/textures.js`);
   const { comMapa } = await import(`${JS}/partida-com-mapa.js`);
   const { Game: Regra } = await import(`${JS}/game.js`);
