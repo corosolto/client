@@ -8,6 +8,12 @@
    ensure/resume dentro do gesto — o ctx continua suspended para sempre). */
 import { readFileSync } from 'node:fs';
 import { importAudioProbe } from './audio-probe-module.mjs';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'sem-destrave': /^UNL4 FALHA/,
+  'gesto-vazio': /^UNL2 FALHA/,
+});
 
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 if (mutante && !['sem-destrave', 'gesto-vazio'].includes(mutante)) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }

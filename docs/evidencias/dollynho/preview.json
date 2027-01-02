@@ -1,0 +1,59 @@
+{
+  "base": "cb706184e78e4a9db09fe14be1a17c6077360f92",
+  "chrome": "158.0.8127.88",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "quality": "med",
+  "scope": "lobby",
+  "versions": {
+    "old": "cb706184e78e4a9db09fe14be1a17c6077360f92",
+    "new": "d5e8f27d5eff36136cdc0cee0789080df463f277"
+  },
+  "sources": {
+    "old": {
+      "glbchars.js": "9c51cfffb8cafad0bd1dbc44ae7936c6c47894322dcc03fc965ed468c25bb430",
+      "porte-maos.js": "222b76b7165d45ff7ab9ca5f9634e0cbf3388d53770af1be4f2d98b5e532e1b7"
+    },
+    "new": {
+      "glbchars.js": "4bb71e42fae2e36e4652ff167a60f2fe8491074b51820ca205bd0930a8a72b82",
+      "porte-maos.js": "ad58ffad022f92c33849e0d1865a78f62f19b861ce031566874cf37d75b83035"
+    }
+  },
+  "runs": [
+    {
+      "id": "home-old",
+      "start": "2027-01-02T06:20:59.584Z",
+      "model": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
+      "csSat": 1.32,
+      "pageErrors": [],
+      "report": "d82a2484751c911a6d8226c321801b60cb6c4af613ceadc4862f97155e8e110d",
+      "png": {
+        "lobby-padrao-A.png": "f7b482483fc8384ce9cddf4dda213bc335c5ac63e5e6b604cc6c34dae1270f3c",
+        "lobby-padrao-B.png": "2cc1c73a37c9c896c3e1710e6a3529097d2c6a662449f4c64f37d46cf24bc3ce",
+        "lobby-zoommax-A.png": "9ab1b87592db469c51ae6de9f1b4f89a486d7a92214cdb9ca22a3cf399a15f8b",
+        "lobby-zoommax-B.png": "9b4258685cf9997f75feee39406d7489146c6cf23bbb77ae8b38adc429807c9d",
+        "lobby-rosto-close-A.png": "b52d3fbee7dc88cf2b56060115bb3c6253b500158abb3f91f7020ba81d3777c6",
+        "lobby-rosto-close-B.png": "aefb5226aff27696ce5c43b041eea4676c055cc4a39bba52218f441437cf928d"
+      }
+    },
+    {
+      "id": "home-new",
+      "start": "2027-01-02T06:25:19.078Z",
+      "model": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
+      "csSat": 1.32,
+      "pageErrors": [],
+      "report": "2b2ea3a172ceca375e33ca39b2fd2511aee06522e6bac02d373af408bc27b1f6",
+      "png": {
+        "lobby-padrao-A.png": "5cafa02961fa139fefd397de84155673f8492ec7e9878adcf0aec1c9e7ba8e69",
+        "lobby-padrao-B.png": "6cf154c251d3e4ec6bed20935ac7ff17e93412e3077c8354a0a66afe349f9fe4",
+        "lobby-zoommax-A.png": "1feb623ae5fe33b91d31d0651f9d91c8b98331043face20459c61c5d24649c1a",
+        "lobby-zoommax-B.png": "ddbf791f5c0efedc1c5fb342c7c617a6d1a81deb15615c81165f1badc05c2c62",
+        "lobby-rosto-close-A.png": "dc1e17c3c75df986ae54874f8a65629d362004cc33571ee2a96a6e6eb07a418b",
+        "lobby-rosto-close-B.png": "ab1e46497b97719d5f759e97d0a59925b89f80d86939a21518c71523a897c822"
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import { adaptadorAlvo } from './scripts/adaptador.mjs';
+import { apiLocal } from './scripts/api-local.mjs';
 import { aeoCurado } from './scripts/aeo.mjs';
 import { moduleCacheManifest } from './scripts/module-cache.mjs';
 import { studioPackVitePlugin } from './scripts/studio-pack-serving.mjs';
@@ -106,6 +107,7 @@ export default defineConfig({
       __SOCIAL_CHARACTERS__: JSON.stringify(SOCIAL_CHARACTERS),
       __SOCIAL_LOGO__: JSON.stringify(SOCIAL_LOGO),
       __ADAPTADOR__: JSON.stringify('cloudflare'),
+      __API_DEV__: 'undefined',
     },
     // BUG-75 (achado do dono, 29/08): public/private-assets/viewmodels é symlink
     // para fora da raiz; sem fs.allow explícito um restart do dev server pode
@@ -126,6 +128,7 @@ export default defineConfig({
   // o porquê da curadoria (12 telas de laboratório que o robots.txt bloqueia)
   // está medido em scripts/aeo.mjs.
   integrations: [
+    apiLocal(),
     aeoCurado({
       site: SITE,
       title: 'CORO SOLTO: Treta Suprema',
