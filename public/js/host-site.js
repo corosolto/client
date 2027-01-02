@@ -5,6 +5,9 @@ import { ranking } from './host-ranking.js';
 import { conta, social } from './host-conta.js';
 import { loja, passe } from './host-loja.js';
 import { apiUrl, fetchComRetry } from './apibase.js';
+import { getAnonId, clientUuid } from './client-id.js';
+import { getSessionId, getToken } from './host-api.js';
+import { startVisibleRotation } from './media-rotation.js';
 
 /* Telas do menu Treta Pop: loja, perfil, resenha e as partes do lobby. Baixam só quando a interface sobe. */
 const TELAS = {
@@ -58,4 +61,8 @@ export const mapas = {
   },
 };
 
-usarHost({ nome: 'site', medicao, ranking, conta, social, loja, passe, mapas, telas });
+const api = { url: apiUrl, buscarComRetry: fetchComRetry };
+const identidade = { anonId: getAnonId, token: getToken, sessaoId: getSessionId, uuid: clientUuid };
+const midia = { girar: startVisibleRotation };
+
+usarHost({ nome: 'site', medicao, ranking, conta, social, loja, passe, mapas, telas, api, identidade, midia }, { estrito: true });

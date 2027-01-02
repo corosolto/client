@@ -121,6 +121,24 @@ if (process.argv.includes('--mutantes')) {
     if (novas.some((f) => f.startsWith(clausula))) console.log(`  mutante "${nome}": ${clausula} acendeu`);
     else falhas.push(`mutante "${nome}" não acendeu ${clausula}: régua cega`);
   }
+  const IMPORTS_ONLINE_PAGOS = [
+    ['audio.js', './apibase.js'],
+    ['javaporcos_intro.js', './media-rotation.js'],
+    ['lobby-online.js', './apibase.js'],
+    ['lobby-online.js', './client-id.js'],
+    ['lobby-online.js', './host-api.js'],
+    ['main.js', './media-rotation.js'],
+    ['nos.js', './compartilhar.js'],
+    ['tp/resultado.js', '../compartilhar.js'],
+  ];
+  for (const [nome, alvo] of IMPORTS_ONLINE_PAGOS) {
+    const mutante = com(nome, (fonte) => `import '${alvo}';\n${fonte}`);
+    const esperado = `CM2 ${nome} (`;
+    const furo = `"online: ${path.posix.basename(alvo)}"`;
+    const novas = mede(mutante, tabela).falhas.filter((f) => !falhas.includes(f));
+    if (novas.some((f) => f.startsWith(esperado) && f.includes(furo))) console.log(`  mutante "${nome} importa ${alvo}": CM2 acendeu`);
+    else falhas.push(`mutante "${nome} importa ${alvo}" não acendeu CM2: régua cega`);
+  }
 }
 for (const falha of falhas) console.log(`  \x1b[31m✗\x1b[0m ${falha}`);
 if (falhas.length) process.exit(1);

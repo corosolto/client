@@ -149,6 +149,15 @@ cobra('HC1', host.nome === 'teste' && host.medicao.marco() === 'meu' && host.med
 cobra('HC1', secoes.every(([qual]) => host.oferece(qual) === (qual === 'medicao')), 'host.oferece não diz exatamente o que a plataforma entregou');
 cobra('HC1', (() => { try { host.oferece('inventada'); return false; } catch { return true; } })(), 'host.oferece aceitou seção fora do contrato');
 
+{
+  const completo = Object.fromEntries(secoes);
+  const parcial = { ...completo, api: { url: () => 'https://api.exemplo.test' } };
+  let aviso = '';
+  try { usarHost({ nome: 'estrito', ...parcial }, { estrito: true }); } catch (e) { aviso = e.message; }
+  cobra('HC1', aviso.includes('api.buscarComRetry') && host.nome === 'teste' && !host.oferece('api'),
+    'modo estrito deve nomear a capacidade ausente e preservar o host anterior');
+}
+
 { // Chromium 89–92 abre o jogo sem Object.hasOwn (eval:boot B9, #718)
   const original = Object.getOwnPropertyDescriptor(Object, 'hasOwn');
   const erro = (f) => { try { f(); return ''; } catch (e) { return e.message; } };

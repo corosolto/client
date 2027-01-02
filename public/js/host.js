@@ -65,8 +65,23 @@ export const HOST_VAZIO = Object.freeze({
   /* Sem plataforma não há para onde mandar o link: o botão some. */
   social: secao({
     compartilharPartida(botao, partida) { some(botao); },
+    compartilharResultado(botao, dados, aoCompartilhar) { some(botao); },
     compartilharRanking(botao) { some(botao); },
     compartilharSala(botao, { convite, url } = {}) { some(botao); },
+    origemCompartilhamento() { return ''; },
+  }),
+  api: secao({
+    url(caminho) { return ''; },
+    buscarComRetry(url, opcoes, retry) { return null; },
+  }),
+  identidade: secao({
+    anonId() { return ''; },
+    token() { return null; },
+    sessaoId() { return ''; },
+    uuid() { return ''; },
+  }),
+  midia: secao({
+    girar(avancar, visivel) { return () => {}; },
   }),
   loja: secao({
     async iniciar({ semConvite, aoEquipar, aoMudar } = {}) {},
@@ -110,12 +125,22 @@ export const host = {
 };
 
 /* A plataforma preenche o que tem. O que foge do contrato é erro na abertura, não silêncio na partida. */
-export function usarHost({ nome, ...secoes }) {
+export function usarHost({ nome, ...secoes }, { estrito = false } = {}) {
   for (const [qual, metodos] of Object.entries(secoes)) {
     if (!conhece(qual)) throw new Error(`host: seção desconhecida "${qual}"`);
     for (const [metodo, fn] of Object.entries(metodos)) {
       if (!Object.prototype.hasOwnProperty.call(HOST_VAZIO[qual], metodo)) throw new Error(`host: ${qual}.${metodo} não está no contrato`);
       if (typeof fn !== 'function') throw new Error(`host: ${qual}.${metodo} não é função`);
+    }
+  }
+  if (estrito) {
+    for (const [qual, padroes] of Object.entries(HOST_VAZIO)) {
+      if (!conhece(qual)) continue;
+      for (const metodo of Object.keys(padroes)) {
+        if (!Object.prototype.propertyIsEnumerable.call(secoes[qual] ?? {}, metodo)) {
+          throw new Error(`host: ${qual}.${metodo} é obrigatório em modo estrito`);
+        }
+      }
     }
   }
   for (const [qual, metodos] of Object.entries(secoes)) {
