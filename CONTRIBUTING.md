@@ -70,6 +70,10 @@ npm run fetch-audio       # opcional — sem o pacote, o jogo usa sons sintetiza
 npm run dev               # http://localhost:4321 · o JOGO está na rota /
 ```
 
+The dev server never writes to the published API. By default it answers `/api/*` from a fake
+backend on loopback. Set `PUBLIC_API_BASE` to use another backend: outside loopback it only
+reads, without your session cookie, and refuses every write.
+
 Check the Node requirement in the [README quickstart](README.md#rodar-localmente)
 and run `node --version` and `npm --version` in the terminal you will use to install dependencies.
 
