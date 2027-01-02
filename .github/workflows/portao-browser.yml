@@ -65,7 +65,7 @@ jobs:
   # aparece como SKIPPED, que o check_automerge aceita. Falha FECHADO: push, dispatch,
   # erro de diff ou do gatilho = roda. Só `rodar=false` exato pula.
   # RASCUNHO: a saída `pronto` é `false` só em `pull_request` com draft exatamente
-  # `true`; todo job abaixo exige `pronto != 'false'` (saída ausente = roda).
+  # `true` no evento e agora; todo job abaixo exige `pronto != 'false'` (saída ausente = roda).
   decide:
     # Nome próprio: o cf-preview e o smoke-web também têm um job `decide`. Este é o
     # check que nasce na hora do `ready_for_review` e segura o PR até o portão novo.
@@ -86,9 +86,13 @@ jobs:
         env:
           EVENTO: ${{ github.event_name }}
           RASCUNHO: ${{ github.event.pull_request.draft }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ]; then
+          # O evento guarda o estado da hora do push: um `gh pr ready` segundos antes ainda chega como draft.
+          if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ] \
+            && [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)" = "true" ]; then
             echo "pronto=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=PR em rascunho::portão pulado; roda no gh pr ready (ready_for_review)"
           else

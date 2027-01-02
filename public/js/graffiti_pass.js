@@ -214,8 +214,7 @@ export function esconderSeFaltar(mesh, tex) {
    (obras_prefeitura: 3,3 s de raycast) DENTRO do passo do agendador, e toda sala
    do nó congelava junto a cada troca de mapa. Sem GLB no Node, a arte que ele
    pintava nem era a do navegador.
-   Quem decide é o `Game` (flag `dedicated`, a mesma que tira o jogador do elenco),
-   antes do `build` do mapa — e não um `typeof window`, que o harness do nó falsifica.
+   Quem monta o cenário informa se é dedicado antes do build. O arnês também tem window.
    ============================================================================ */
 let _semTinta = false;
 export function grafiteNoDedicado(dedicado) { _semTinta = !!dedicado; }

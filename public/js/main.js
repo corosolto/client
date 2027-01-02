@@ -58,7 +58,7 @@ import {
   stopHiddenPreview, clearCompactPreviews, portraitUrl, portraitFallbackUrl,
 } from './previa-personagem.js';
 import { ligaMapasDoMenu, apontaMapa, gotoMap, matchRounds, setMapMode, renderMapScreen, MAP_DESC, WPN_MODE_LABEL } from './mapas-menu.js';
-import { startVisibleRotation } from './media-rotation.js';
+const startVisibleRotation = (...args) => host.midia.girar(...args);
 import { ligaPapeisDeParede, applyHomeWall, applySetupWall, vesteEspera, HOME_WALL, HOME_WALL_3X2 } from './papeis-de-parede.js';
 import { catsDe } from './mapcat.js';
 import { carregarModuloComRetry } from './module-retry.js';

@@ -94,7 +94,9 @@ globalThis.Audio = class { play() {} pause() {} };
 const { THREE } = await import('./three-node.mjs');
 const { carregaMapa } = await import(`${JS}/maps.js`);
 const { initTextures } = await import(`${JS}/textures.js`);
-const { Game, WEAPONS } = await import(`${JS}/game.js`);
+const { comMapa } = await import(`${JS}/partida-com-mapa.js`);
+const { Game: Regra, WEAPONS } = await import(`${JS}/game.js`);
+const Game = comMapa(Regra);
 const { CHARACTERS } = await import(`${JS}/characters.js`);
 const PCHAR = (CHARACTERS.find(c => c.team === 'E') || CHARACTERS[0]).id;   // o scoreboard lê player.def.name
 

@@ -92,9 +92,12 @@ async function nodePin(mainSource) {
   const context = {
     URLSearchParams, location: { search: '' }, NOS: [original, changed], NO_RE: /^[a-z]{2}\d?$/,
     cenario: null, mpNoAtual: original, mpConectando: false, mpEntrada: 0, baixaPartida: async () => {}, mpEl: () => null, mpTicketIdentityUid: '', nickEl: { value: '' },
-    getAnonId: () => 'anon', getToken: () => '', getSessionId: () => 'session', apiUrl: value => value,
-    fetch: async (_url, options) => {
-      requests.push(JSON.parse(options.body));
+    host: {
+      api: { url: caminho => `https://api.fixture${caminho}` },
+      identidade: { anonId: () => 'anon', token: () => 'token', sessaoId: () => 'session' },
+    },
+    fetch: async (url, options) => {
+      requests.push({ url, ...JSON.parse(options.body) });
       context.mpNoAtual = changed;
       return { ok: true, json: async () => ({ ticket: `ticket-${requests.length}` }) };
     },
@@ -110,7 +113,8 @@ async function nodePin(mainSource) {
   context.app = context;
   await vm.runInNewContext(`${extract('obterMpTicket')}\n${extract('mpEntrar')}\nmpEntrar({ id: 'sala' });`, context);
   return socket?.url === original.url && socket.options.ticket === 'ticket-1' &&
-    requests.length === 2 && requests.every(r => r.node === 'br2' && r.action === 'connect') &&
+    requests.length === 2 && requests.every(r => r.node === 'br2' && r.action === 'connect' &&
+      r.url === 'https://api.fixture/api/mp-ticket' && r.anonId === 'anon' && r.sessionId === 'session' && r.token === 'token') &&
     context.mpSessao?.no === original && context.mpNoAtual === changed;
 }
 async function measure(NetClient, mainSource) {

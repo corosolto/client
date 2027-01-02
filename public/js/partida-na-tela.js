@@ -2,6 +2,7 @@
    O Game puro chama os mesmos momentos e não desenha nada. */
 import { Game as Regra, BLOOD, GUNFEEL, PUNCH } from './game.js';
 import { ArmaNaMao } from './arma-na-mao.js';
+import { comMapa } from './partida-com-mapa.js';
 import { Corpo3P } from './corpo-3p.js';
 import { ItensNoChao } from './itens-no-chao.js';
 import { TelasDaPartida } from './telas-da-partida.js';
@@ -11,7 +12,7 @@ import { comEfeitos } from './efeitos.js';
 
 const PECAS = [ArmaNaMao, Corpo3P, ItensNoChao, TelasDaPartida, PaginaDaPartida, QuadroDaPartida, comEfeitos(Object, { BLOOD, GUNFEEL, PUNCH })];
 
-export class Game extends Regra {}
+export class Game extends comMapa(Regra) {}
 for (const { prototype: peca } of PECAS) {
   for (const nome of Object.getOwnPropertyNames(peca)) {
     if (nome === 'constructor') continue;
