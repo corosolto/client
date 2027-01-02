@@ -2,6 +2,7 @@
 export default {
   nome: 'Parque da Treta',
   descricao: 'Um parque de diversões em guerra de confete: carrossel no centro, roda-gigante, castelo colorido e três rotas de ataque.',
+  en: { descricao: 'An amusement park in a confetti war: carousel at the center, ferris wheel, colorful castle and three attack routes.' },
   bandeira: true,
   parado: true,
   categorias: ['ARENA', 'COMUNIDADE'], autor: 'Ubiracy Santos', data: '17/08/2026',

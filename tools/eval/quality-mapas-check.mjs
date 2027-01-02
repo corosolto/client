@@ -45,7 +45,8 @@ const fonte = new Map(arquivos.map((f) => [f, fs.readFileSync(path.join(JS, f), 
 
 if (MUTAR === 'literal') {
   // devolve o estado anterior num arquivo só: basta um para a régua morder
-  fonte.set('map_upa.js', fonte.get('map_upa.js').replace('aplicaSombraSol(sun);', 'sun.shadow.mapSize.set(2048, 2048);'));
+  const [arquivo, texto] = [...fonte].find(([, t]) => t.includes('aplicaSombraSol(sun);'));
+  fonte.set(arquivo, texto.replace('aplicaSombraSol(sun);', 'sun.shadow.mapSize.set(2048, 2048);'));
   console.log('\n  [MUTANTE: literal] — a régua TEM que reprovar');
 }
 if (MUTAR === 'carandiru-sombra-solta') {

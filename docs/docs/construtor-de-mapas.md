@@ -127,7 +127,7 @@ O que cada campo quer dizer está em [Criar mapa usando IA](./criar-mapa-com-ia.
 
 :::caution Registrar liga o quality gate completo
 Um mapa no menu é varrido por **todas** as réguas de mapa (`map-check` MAP1-MAP6/CTF1-CTF2,
-`botsim`, `spawn-settle`, `pickup-check`) e precisa espelhar em `src/data/jogo.ts` (`MAPAS`) +
+`botsim`, `spawn-settle`, `pickup-check`) e precisa do `site.js` na pasta dele +
 `npm run docs` + `npm run check:seo`. É a barreira certa: arena greybox mínima costuma reprovar
 na densidade de cobertura (MAP5) antes de reprovar em qualquer outra coisa. Comece pelo
 `eval:mapjson`/`eval:mapjsonboot`, que são o contrato do formato, e trate o menu como o último

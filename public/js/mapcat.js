@@ -1,6 +1,7 @@
 /* CATÁLOGO DOS MAPAS (categoria/autoria/data). Fonte única: a tela e o servidor de
    multiplayer leem daqui. Dados puros, importável do browser e do node. Ver docs/MULTIPLAYER.md. */
 /* Categoria é LISTA: um mapa pode ser ARENA e COMUNIDADE. OFICIAL é o autor da casa. */
+import { ensina } from './i18n.js';
 import { FICHAS } from './mapas/indice.js';
 
 const MAP_CATS = {
@@ -23,7 +24,6 @@ const MAP_CATS = {
   distrito_rural: ['CIDADES', 'AI'], vila_da_mata: ['CIDADES', 'AI'],
   operacao_flavio: ['CIDADES', 'AI'],
   penitenciaria: ['ARENA', 'COMUNIDADE'],
-  upa_24h: ['ARENA', 'COMUNIDADE'],
   obras_prefeitura: ['ARENA', 'COMUNIDADE'],
 };
 const MAP_AUTOR = {
@@ -38,7 +38,7 @@ const MAP_AUTOR = {
   velho_oeste: 'Ubiracy Santos', penitenciaria: 'Ubiracy Santos',
   invasao_javaporcos: 'Ruben Marcus', distrito_rural: 'Ruben Marcus', vila_da_mata: 'Ruben Marcus',
   operacao_flavio: 'Ruben Marcus',
-  upa_24h: 'Emerson Garrido', obras_prefeitura: 'Emerson Garrido',
+  obras_prefeitura: 'Emerson Garrido',
 };
 const MAP_DATA = {
   amazonia: '06/09/2026',
@@ -50,7 +50,7 @@ const MAP_DATA = {
   velho_oeste: '17/08/2026', penitenciaria: '17/08/2026',
   invasao_javaporcos: '28/10/2026', distrito_rural: '31/10/2026', vila_da_mata: '31/10/2026',
   operacao_flavio: '28/10/2026',
-  upa_24h: '13/08/2026', obras_prefeitura: '13/08/2026',
+  obras_prefeitura: '13/08/2026',
 };
 const CAT_DESC = {
   TODOS: 'O acervo inteiro, do mais jogado ao menos jogado.',
@@ -62,7 +62,10 @@ const CAT_DESC = {
   COMUNIDADE: 'Mapas feitos pela comunidade.',
   AI: 'Construídos pelos agentes de IA da casa.',
 };
-for (const [id, f] of Object.entries(FICHAS)) { MAP_CATS[id] = f.categorias; MAP_AUTOR[id] = f.autor; MAP_DATA[id] = f.data; }
+for (const [id, f] of Object.entries(FICHAS)) {
+  MAP_CATS[id] = f.categorias; MAP_AUTOR[id] = f.autor; MAP_DATA[id] = f.data;
+  ensina(f.nome, f.en?.nome); ensina(f.descricao, f.en?.descricao);
+}
 const AUTOR_CASA = 'Ruben Marcus';
 const catsDe = (id) => MAP_CATS[id] || ['ARENA'];
 const autorDe = (id) => MAP_AUTOR[id] || AUTOR_CASA;

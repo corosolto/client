@@ -256,24 +256,24 @@ O registro, gerado do `MAPS` de `public/js/maps.js`:
 
 {/* BEGIN:GERADO:mapas — não edite à mão, rode `npm run docs` */}
 
-| Id | Nome no menu | Abre em | Arquivo em `public/js/` | Linhas |
-|---|---|---|---|---:|
-| `amazonia` | Treta na Amazônia | **captura** | `—` | — |
-| `escadao` | Escadão (Morro) | **captura** | `—` | — |
-| `praca_poderes` | Praça dos Três Poderes | rodadas | `—` | — |
-| `piscina_treta` | Piscina da Treta | rodadas | `—` | — |
-| `loja_h` | Loja H (Estacionamento) | **captura** | `—` | — |
-| `ferro_velho` | Ferro Velho do Zé | **captura** | `—` | — |
-| `quebrada` | Quebrada (Rua do Baile) | **captura** | `—` | — |
-| `corrego` | Córrego (Favela de SP) | **captura** | `—` | — |
-| `lajes` | Lajes (Comunidade) | **captura** | `—` | — |
-| `posto_treta` | Posto da Treta | **captura** | `—` | — |
-| `upa_24h` | UPA 24h da Treta | **captura** | `—` | — |
-| `velho_oeste` | Sertão da Treta | **captura** | `—` | — |
-| `invasao_javaporcos` | Cidade Invadida | rodadas | `—` | — |
-| `operacao_flavio` | Operação Flávio | rodadas | `—` | — |
+| Id | Nome no menu | Abre em | Arquivo em `public/js/` |
+|---|---|---|---|
+| `amazonia` | Treta na Amazônia | **captura** | `map_amazonia.js` |
+| `escadao` | Escadão (Morro) | **captura** | `map_escadao.js` |
+| `praca_poderes` | Praça dos Três Poderes | rodadas | `map_brasilia.js` |
+| `piscina_treta` | Piscina da Treta | rodadas | `map_piscina.js` |
+| `loja_h` | Loja H (Estacionamento) | **captura** | `map_havan.js` |
+| `ferro_velho` | Ferro Velho do Zé | **captura** | `map_ferrovelho.js` |
+| `quebrada` | Quebrada (Rua do Baile) | **captura** | `map_quebrada.js` |
+| `corrego` | Córrego (Favela de SP) | **captura** | `map_corrego.js` |
+| `lajes` | Lajes (Comunidade) | **captura** | `map_lajes_authored.js` |
+| `posto_treta` | Posto da Treta | **captura** | `map_posto.js` |
+| `upa_24h` | UPA 24h da Treta | **captura** | `mapas/upa_24h/cena.js` |
+| `velho_oeste` | Sertão da Treta | **captura** | `map_velho_oeste.js` |
+| `invasao_javaporcos` | Cidade Invadida | rodadas | `map_invasao_javaporcos.js` |
+| `operacao_flavio` | Operação Flávio | rodadas | `map_operacao_flavio.js` |
 
-**14 mapas no menu** — 4 abrem em rodadas e 10 em captura. `ctfMode` **abre** o mapa em captura, não prende: o jogador troca no menu (é a `MOD1`). Há 29 arquivos `map_*.js` em `public/js/`; mapas em `MAPAS_PARADOS` ficam fora do menu.
+**14 mapas no menu** — 4 abrem em rodadas e 10 em captura. `ctfMode` **abre** o mapa em captura, não prende: o jogador troca no menu (é a `MOD1`). Mapas em `MAPAS_PARADOS` ficam fora do menu.
 
 > Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `objeto MAPS menos MAPAS_PARADOS de public/js/maps.js`
 

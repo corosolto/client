@@ -132,7 +132,7 @@ Paste the `.json` content in the marked spot, write the description and the auth
 
 :::caution Registering turns on the full quality gate
 A map in the menu is swept by **all** the map rulers (`map-check` MAP1-MAP6/CTF1-CTF2,
-`botsim`, `spawn-settle`, `pickup-check`) and needs to mirror `src/data/jogo.ts` (`MAPAS`)
+`botsim`, `spawn-settle`, `pickup-check`) and needs a `site.js` in its folder
 + `npm run docs` + `npm run check:seo`. That is the right barrier: a minimal greybox arena
 usually fails the cover density (MAP5) before failing anything else. Start with
 `eval:mapjson`/`eval:mapjsonboot`, which are the format's contract, and treat the menu as

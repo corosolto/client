@@ -182,7 +182,7 @@ enters the game in a T-pose.
 Create the folder `public/js/mapas/<id>/` with `ficha.js` (data) and `cena.js` (`monta(scene, T)`),
 then run `npm run conteudo`. No other game file changes. Colliders are AABBs declared alongside
 each mesh. The step-by-step guide is `docs/docs/criar-mapa-com-ia.md`. When the map leaves the
-workshop, mirror it in `src/data/jogo.ts` (`MAPAS`) so it appears on `/mapas`.
+workshop, add `site.js` to its folder so it appears on `/mapas` and `/maps`.
 
 **Without writing code:** the "map as data" format (`public/js/map_json.js`) loads
 an arena from a JSON descriptor — boxes, ramps, platforms, water, GLB props,
@@ -195,8 +195,9 @@ snippet. See the step-by-step guide in `docs/docs/construtor-de-mapas.md`. Layer
 > **This mirror has been forgotten before, in both directions.** `quebrada` was added
 > to the game registry but did not appear on `/mapas`, in `llms.txt`, or in the JSON-LD;
 > `praca_old` was removed from the registry but remained listed in all three. One extra and one
-> missing: the **total** stayed at 5, so no count caught it. Map added or
-> removed → update `src/data/jogo.ts` in the same PR and run `npm run check:seo`.
+> missing: the **total** stayed at 5, so no count caught it. A map in its own
+> folder is listed by `npm run conteudo`. Any other map added or removed → update `src/data/jogo.ts`
+> in the same PR and run `npm run check:seo`.
 
 ### Working on the site
 

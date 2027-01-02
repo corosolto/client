@@ -14,7 +14,7 @@
 //   MAPAS       <- public/js/maps.js, objeto MAPS
 //   PERSONAGENS <- scripts/site-catalog.mjs <- public/js/data/elenco.js
 //
-// Os mapas permanecem neste arquivo porque ainda não têm gerador equivalente.
+// Mapa com pasta própria traz o texto em public/js/mapas/<id>/site.js; os outros ainda ficam aqui.
 // Reconferido em 2026-08-05 - e a lista de MAPAS estava errada por DOIS motivos
 // que se anulavam na contagem e por isso ninguém tinha visto:
 //   · `praca_old` ("Praça (clássico)") SAIU do registro (`public/js/maps.js:11-20`,
@@ -125,9 +125,11 @@ export interface Mapa {
    *  contar "quantas abrem em rounds e quantas em CTF", e contar essa frase à mão
    *  foi exatamente o que fez /mapas e /como-jogar dizerem 3×2 quando é 2×3. */
   ctf: boolean;
+  /** Só em mapa com pasta própria; os outros ainda são traduzidos em maps.astro. */
+  en?: { nome: string; resumo: string; detalhe: string };
 }
 
-/** Arenas com apresentação editorial; o registro jogável vive em public/js/maps.js. */
+/** Arenas com apresentação editorial. Mapa com pasta própria não entra aqui: o texto dele é o site.js da pasta. */
 export const MAPAS: Mapa[] = [
   /* `mansao` e `campomorro` saíram da vitrine: estão PARADOS para retrabalho e
      fora do menu. O registro jogável vive em public/js/maps.js (MAPAS_PARADOS). */
@@ -145,14 +147,6 @@ export const MAPAS: Mapa[] = [
     detalhe: 'Arena interna, sem céu, com a piscina rebaixada partindo o mapa em dois níveis. ' +
       'Combate curto e vertical: quem controla a borda controla o round. ' +
       'É onde a escopeta e as SMGs finalmente ganham da AWP.',
-  },
-  {
-    id: 'upa_24h', nome: 'UPA 24h da Treta', modo: 'CTF · rounds opcional', ctf: true,
-    resumo: 'Pronto-socorro fechado, com seis setores clínicos ligados por corredores e doze passagens internas.',
-    detalhe: 'Recepção, triagem, consultórios, observação, emergência e farmácia dividem a arena. ' +
-      'Macas, biombos e balcões dão cobertura; as faixas no piso mostram o caminho de cada setor. ' +
-      'Três bandeiras disputam recepção, corredor e emergência. Abre em Capture the Flag, ' +
-      'com rounds também disponíveis no menu.',
   },
   {
     id: 'loja_h', nome: 'Loja H (Estacionamento)', modo: 'CTF · rounds opcional', ctf: true,
@@ -206,8 +200,10 @@ export const MAPAS: Mapa[] = [
       'O time B vence após 3 segundos na escada de embarque. O time E vence ao abater o alvo.',
   },
 ];
+for (const { ordem, ...mapa } of MAPAS_EM_PASTA) MAPAS.splice(ordem ?? MAPAS.length, 0, mapa);
 
 import { faction } from '../../public/js/factions.js';
+import { MAPAS_EM_PASTA } from './mapas-em-pasta.generated';
 export const TIMES = (['E', 'B'] as const).map((id) => ({
   id, nome: `Time ${id}`, cor: faction(id).color,
 }));

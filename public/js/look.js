@@ -111,7 +111,7 @@ export const LOOK = {
     grade: { exposicao: 2.60, piso: 0.0085, expAces: 2.80 },
   },
 };
-for (const [id, f] of Object.entries(FICHAS)) LOOK[id] = f.look;
+for (const [id, f] of Object.entries(FICHAS)) if (f.look) LOOK[id] = f.look;
 
 /* Outras horas do mesmo mapa. `abrigo`: quanto sobra, debaixo de teto, da claridade da manhã. */
 const HORAS = {

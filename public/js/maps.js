@@ -89,9 +89,6 @@ export const MAPS = {
   posto_treta: { name: 'Posto da Treta', ctfMode: true,
     props: ['bombas_combustivel', 'loja_conveniencia', 'kombi', 'saveiro', 'fusca', 'dumpster', 'quiosque', 'botijao_gas', 'jersey_barrier', 'concrete_roadblock', 'sandbags', 'pilha_pneus', 'tires', 'fileira_carros', 'opala', 'chevette', 'brasilia_vw', 'fiat_uno', 'uno_mille', 'moto_cg', 'cooler', 'caixa_som', 'guarda_sol', 'mesa_guardasol', 'shopping_cart', 'vw_9150', 'manequim', 'fav_house', 'fav_modular', 'fav_brasileira', 'fachada_comercio', 'bus', 'onibus_urbano', 'ixora', 'agave', 'samambaia'],
   },
-  upa_24h: { name: 'UPA 24h da Treta', ctfMode: true,
-    props: ['upa_maca', 'upa_monitor', 'upa_soro', 'upa_oxigenio', 'upa_biombo', 'upa_longarina', 'upa_cadeira_rodas', 'upa_armario', 'upa_balcao'],
-  },
   obras_prefeitura: { name: 'Obras da Prefeitura', ctfMode: true,
     props: ['andaime', 'container_escritorio', 'construction_rubble', 'guindaste', 'concrete_roadblock', 'jersey_barrier', 'sandbags', 'dumpster', 'botijao_gas', 'pilha_pneus', 'vw_9150', 'kombi', 'fav_house', 'fav_modular', 'fachada_comercio', 'opala', 'fiat_uno', 'chevette'],
   },
@@ -119,7 +116,13 @@ export const MAPS = {
 };
 
 /* Mapa em pasta própria (mapas/<id>/): a ficha é o registro. Ver docs/docs/criar-mapa-com-ia.md. */
-for (const [id, f] of Object.entries(FICHAS)) MAPS[id] = { name: f.nome, ctfMode: f.bandeira, props: f.props, ...(f.ambience && { ambience: f.ambience }) };
+const ordem = Object.keys(MAPS);
+for (const [id, f] of Object.entries(FICHAS)) {
+  MAPS[id] = { name: f.nome, ctfMode: f.bandeira, props: f.props, ...(f.ambience && { ambience: f.ambience }) };
+  ordem.splice(f.ordem ?? ordem.length, 0, id);
+}
+/* A ordem das chaves é a do menu e a do rodízio. */
+for (const id of ordem) { const mapa = MAPS[id]; delete MAPS[id]; MAPS[id] = mapa; }
 
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem
    depois de `carregaMapa`; quem chamar `build` sem carregar recebe TypeError alto
@@ -137,7 +140,6 @@ const MODULOS = {
   corrego: () => import('./map_corrego.js'),
   lajes: () => import('./map_lajes_authored.js'),
   posto_treta: () => import('./map_posto.js'),
-  upa_24h: () => import('./map_upa.js'),
   obras_prefeitura: () => import('./map_obras.js'),
   atacadao_treta: () => import('./map_atacadao.js'),
   velho_oeste: () => import('./map_velho_oeste.js'),
@@ -168,7 +170,6 @@ const EXPORTS = {
   corrego: { build: 'buildCorrego', props: 'CORREGO_PROPS', ambience: 'CORREGO_AMBIENCE' },
   lajes: { build: 'buildLajes', props: 'LAJES_PROPS', ambience: 'LAJES_AMBIENCE' },
   posto_treta: { build: 'buildPosto', props: 'POSTO_PROPS' },
-  upa_24h: { build: 'buildUpa', props: 'UPA_PROPS' },
   obras_prefeitura: { build: 'buildObras', props: 'OBRAS_PROPS' },
   atacadao_treta: { build: 'buildAtacadao', props: 'ATACADAO_PROPS' },
   velho_oeste: { build: 'buildVelhoOeste', props: 'VELHO_OESTE_PROPS', ambience: 'VELHO_OESTE_AMBIENCE' },

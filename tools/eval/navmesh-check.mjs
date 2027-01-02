@@ -58,7 +58,7 @@ const ARQUIVO_DO_MAPA = {
   ferro_velho: 'map_ferrovelho.js', escadao: 'map_escadao.js', praca_poderes: 'map_brasilia.js',
   amazonia: 'map_amazonia.js', lajes: 'map_lajes_authored.js', piscina_treta: 'map_piscina.js',
   loja_h: 'map_havan.js', atacadao_treta: 'map_atacadao.js', obras_prefeitura: 'map_obras.js',
-  parque_treta: 'mapas/parque_treta/cena.js', upa_24h: 'map_upa.js', posto_treta: 'map_posto.js',
+  parque_treta: 'mapas/parque_treta/cena.js', upa_24h: 'mapas/upa_24h/cena.js', posto_treta: 'map_posto.js',
   quebrada: 'map_quebrada.js', mansao: 'map_mansao.js', corrego: 'map_corrego.js',
   velho_oeste: 'map_velho_oeste.js', campomorro: 'map_campomorro.js',
   penitenciaria: 'map_penitenciaria.js',

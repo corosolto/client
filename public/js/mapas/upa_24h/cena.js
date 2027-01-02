@@ -1,15 +1,14 @@
 // UPA 24h da Treta: pronto-socorro 100% interno (paródia), salas em cruz no corredor central.
 // E na recepção (sul-oeste), B na emergência (norte-leste). Colisão só AABB. Contrato build(scene, T).
 import * as THREE from 'three';
-import { decalIds } from './map_decals.js';
-import { grafitar } from './graffiti_pass.js';
-import { createFavelaAmbience } from './ambientlife.js';
-import { AMB_LOOPS } from './soundscape.js';
-import { hasProp, placeProp } from './mapprops.js';
-import { TEXEL_ALVO, metrosPorUV, caixaUV } from './map_uv.js';
-import { withSurfaceAllocation } from './map_surface_finish.js';
+import { decalIds } from '../../map_decals.js';
+import { grafitar } from '../../graffiti_pass.js';
+import { createFavelaAmbience } from '../../ambientlife.js';
+import { AMB_LOOPS } from '../../soundscape.js';
+import { hasProp, placeProp } from '../../mapprops.js';
+import { TEXEL_ALVO, metrosPorUV, caixaUV } from '../../map_uv.js';
+import { withSurfaceAllocation } from '../../map_surface_finish.js';
 
-export const UPA_PROPS = ['upa_maca', 'upa_monitor', 'upa_soro', 'upa_oxigenio', 'upa_biombo', 'upa_longarina', 'upa_cadeira_rodas', 'upa_armario', 'upa_balcao'];
 
 const HALF_X = 30, HALF_Z = 36, CEIL = 4.2, WH = 4.2, WT = 0.3, DH = 2.4;   // pé-direito 4,2 m; porta 2,4 m
 
@@ -27,7 +26,7 @@ function signTex(bg, fg, title, sub, W = 512, H = 160) {
   return t;
 }
 
-export function buildUpa(scene, T) {
+export function monta(scene, T) {
   const colliders = [];
   const occluders = [];
   const pickups = [];

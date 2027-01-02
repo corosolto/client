@@ -125,6 +125,8 @@ public/js/mapas/<id>/
   ficha.js     só dado: nome, descrição, modo, categoria, autor, data, som do passo,
                objetos, bichos, céu e luz
   cena.js      monta(scene, T)
+  site.js      texto das páginas /mapas e /maps, em português e inglês; só quando o mapa
+               entra no menu
 ```
 
 O nome da pasta é o id do mapa. Copie a ficha de `mapas/parque_treta/` e troque os valores.
@@ -134,12 +136,14 @@ O nome da pasta é o id do mapa. Copie a ficha de `mapas/parque_treta/` e troque
 npm run conteudo
 ```
 
-O comando confere a ficha, diz o que falta e grava o índice (`mapas/indice.js` e
-`mapas/cenas.js`). Comite os dois junto com a pasta: o CI reprova índice velho.
+O comando confere a ficha, diz o que falta e grava o índice, o catálogo do jogo e a lista do
+site. Comite junto com a pasta tudo o que ele mudar: o CI reprova arquivo gerado velho.
 
 Mapa novo nasce na oficina, fora da lista pública (`parado: true`). Jogue em
-`/?oficina=1&map=<id>`. Entrar na lista é decisão de quem cuida do jogo, e é nessa hora que o
-mapa ganha a entrada em `src/data/jogo.ts` e o cartaz `public/img/map-previews/<id>.jpg`.
+`/?oficina=1&map=<id>`. Entrar na lista é decisão de quem cuida do jogo. Nessa hora,
+`parado` vira `false` e o mapa ganha o `site.js` (copie o de `mapas/upa_24h/`) e o cartaz
+`public/img/map-previews/<id>.jpg`. `ordem` escolhe a posição na lista; sem ela, o mapa vai
+para o fim.
 
 Os mapas antigos ainda estão em `public/js/maps.js` e vão mudando para pastas aos poucos.
 `npm run eval:conteudo-em-pasta` impede que um mapa novo entre por lá.

@@ -8,7 +8,7 @@
     "//eval:fora-do-ar": "Facção do passe: registro extensível, pack fixado por SHA, arte e preferência persistente; mutantes removem facção/avatar, restauram lista fixa e descartam seleção.",
     "eval:fora-do-ar": "node tools/eval/fora-do-ar-check.mjs && node tools/eval/fora-do-ar-check.mjs --mutante=remove-faccao && node tools/eval/fora-do-ar-check.mjs --mutante=lista-fixa && node tools/eval/fora-do-ar-check.mjs --mutante=sem-avatar && node tools/eval/fora-do-ar-check.mjs --mutante=perde-selecao && npm run eval:passe-debug && npm run eval:site-catalog && npm run eval:charvideoframe",
     "eval:passe-debug": "node tools/eval/passe-debug-check.mjs && node tools/eval/passe-debug-check.mjs --mutante=sem-debug",
-    "conteudo": "node tools/gen-conteudo.mjs",
+    "conteudo": "node tools/gen-conteudo.mjs && npm run -s gen:catalogo",
     "gen:catalogo": "node scripts/catalogo-jogo.mjs && node scripts/site-catalog.mjs && node scripts/profile-character-catalog.mjs",
     "pacote": "node scripts/pacote-jogo.mjs",
     "eval:pacote": "node tools/eval/pacote-jogo-check.mjs && node tools/eval/pacote-jogo-check.mjs --mutantes",

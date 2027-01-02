@@ -19,15 +19,18 @@ const CAMPOS = {
   nome: [true, texto, 'um texto'],
   descricao: [true, texto, 'um texto'],
   bandeira: [true, (v) => typeof v === 'boolean', 'true (abre em capture a bandeira) ou false (abre em rounds)'],
-  parado: [true, (v) => v === true, 'true: mapa em pasta ainda nasce na oficina'],
+  parado: [true, (v) => typeof v === 'boolean', 'true (só na oficina) ou false (no menu; pede site.js ao lado)'],
+  ordem: [false, (v) => Number.isInteger(v) && v >= 0, 'a posição na lista do jogo, a partir de 0; sem ela o mapa vai para o fim'],
+  en: [false, (v) => v && texto(v.descricao) && (v.nome === undefined || texto(v.nome)), '{ nome, descricao } em inglês; sem nome, vale o de cima'],
   categorias: [true, (v) => lista(v) && v.length > 0 && v.every((c) => CATEGORIAS.includes(c)), `uma lista com ${CATEGORIAS.join(', ')}`],
   autor: [true, texto, 'um texto'],
   data: [true, (v) => /^\d{2}\/\d{2}\/\d{4}$/.test(v), 'dd/mm/aaaa'],
   passo: [true, (v) => PASSOS.includes(v), PASSOS.join(', ')],
   props: [true, lista, 'uma lista de objetos de public/models/props'],
   ambience: [false, lista, 'uma lista de bichos'],
-  look: [true, (v) => v && typeof v === 'object' && v.sol && v.hemi && v.neblina && v.grade, 'sky, horizonte, zenite, sol, hemi, neblina e grade'],
+  look: [true, (v) => v === null || (typeof v === 'object' && v.sol && v.hemi && v.neblina && v.grade), 'sky, horizonte, zenite, sol, hemi, neblina e grade, ou null quando a cena monta a própria luz'],
   luz: [false, (v) => v && typeof v === 'object', 'os ajustes de luz-global.js'],
+  arte: [false, lista, 'os grafites e cartazes que só este mapa usa'],
 };
 
 export function errosDaFicha(id, ficha, raiz = RAIZ) {
@@ -36,16 +39,16 @@ export function errosDaFicha(id, ficha, raiz = RAIZ) {
     .map(([campo, [, , espera]]) => `${id}: \`${campo}\` ${campo in ficha ? 'não serve' : 'falta'}; espera ${espera}`);
   for (const campo of Object.keys(ficha)) if (!CAMPOS[campo]) erros.push(`${id}: \`${campo}\` não existe na ficha; os campos são ${Object.keys(CAMPOS).join(', ')}`);
   if (!/^[a-z][a-z0-9_]*$/.test(id)) erros.push(`${id}: o nome da pasta usa só minúsculas, números e _`);
-  if (!existsSync(path.join(raiz, 'public/js/mapas', id, 'cena.js'))) erros.push(`${id}: falta cena.js ao lado da ficha`);
+  for (const [arquivo, pede] of [['cena.js', true], ['site.js', ficha.parado === false]]) if (pede && !existsSync(path.join(raiz, 'public/js/mapas', id, arquivo))) erros.push(`${id}: falta ${arquivo} ao lado da ficha`);
   return erros;
 }
 
 export async function leFichas(raiz = RAIZ) {
   const pasta = path.join(raiz, 'public/js/mapas');
   const ids = readdirSync(pasta, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-  const fichas = {};
-  for (const id of ids) fichas[id] = (await import(pathToFileURL(path.join(pasta, id, 'ficha.js')).href)).default;
-  return fichas;
+  const fichas = [];
+  for (const id of ids) fichas.push([id, (await import(pathToFileURL(path.join(pasta, id, 'ficha.js')).href)).default]);
+  return Object.fromEntries(fichas.sort(([, a], [, b]) => (a?.ordem ?? Infinity) - (b?.ordem ?? Infinity) || 0));
 }
 
 export const textosDoIndice = (fichas) => ({

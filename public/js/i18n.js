@@ -480,14 +480,10 @@ const DICT = {
   // fichas dos mapas que faltavam (as antigas já estavam acima)
   'Galpão de atacado em guerra: gôndolas apertadas, caixas de cobertura e o estacionamento disputado carrinho por carrinho.':
     'A wholesale warehouse at war: tight aisles, crates for cover and a parking lot contested cart by cart.',
-  'Um parque de diversões em guerra de confete: carrossel no centro, roda-gigante, castelo colorido e três rotas de ataque.':
-    'An amusement park in a confetti war: carousel at the center, ferris wheel, colorful castle and three attack routes.',
   'Duelo na cidade empoeirada: saloon, banco, carroças e tumbleweeds cruzando três rotas entre casas de madeira.':
     'A duel in the dusty town: saloon, bank, wagons and tumbleweeds crossing three routes between wooden houses.',
   'Rebelião no pátio: celas abertas, concreto gasto, guaritas e barricadas policiais entre três rotas de confronto.':
     'Yard riot: open cells, worn concrete, watchtowers and police barricades across three routes.',
-  'Pronto-socorro lotado: salas de verdade, corredor em cruz e treta no fluorescente — 100% interno.':
-    'A packed emergency room: real wards, a cross-shaped corridor and a fight under fluorescent light — fully indoors.',
   'Canteiro de obra eterna: terreno ondulado, buracos de escavação, tapumes e a treta do desvio de verba.':
     'An eternal construction site: uneven ground, dig pits, hoardings and the fight over the missing budget.',
   // personagem / config / como jogar
@@ -950,6 +946,9 @@ const DICT = {
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 const DICT_NORM = {};
 for (const k of Object.keys(DICT)) DICT_NORM[norm(k)] = DICT[k];
+
+/* Texto que mora fora daqui, como a ficha de um mapa em pasta. */
+export const ensina = (pt, en) => { if (en) DICT[pt] = DICT_NORM[norm(pt)] = en; };
 
 export const tr = (s) => {
   if (LANG !== 'en' || typeof s !== 'string') return s;

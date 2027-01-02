@@ -41,7 +41,6 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { v, limpa, mesclar } from './gerado-modo.mjs';
-import { FICHAS } from '../public/js/mapas/indice.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const R = (p) => join(ROOT, p);
@@ -137,25 +136,20 @@ function medir() {
     cmd: "array CHARACTERS de public/js/data/elenco.js (node tools/gen-docs.mjs --json)",
   };
 
-  /* ---- mapas: o REGISTRO é a verdade. Arquivo map_*.js no disco não implica mapa
-         jogável — o map_piscinao_ramos.js está no disco e fora do menu de propósito. ---- */
+  /* ---- mapas: o REGISTRO é a verdade. Arquivo de mapa no disco não implica mapa jogável. ---- */
   const msrc = ler('public/js/maps.js');
-  const mapas = JSON.parse(ler('public/jogo/catalogo.json')).mapas.map((m) => ({ id: m.id, nome: m.nome, ctf: m.modo === 'ctf', arquivo: null, parado: m.parado }));
-  const mapasJogaveis = mapas.filter((m) => !m.parado);
-  /* "Fora do registro" = existe no disco e NINGUÉM o importa em maps.js. É o caso do
-     map_piscinao_ramos.js (o "Piscinão"), e a distinção importa: arquivo de mapa em
-     public/js/ não implica mapa jogável — quem decide é o objeto MAPS. */
-  const arquivosMapa = glob('public/js', (x) => /^map_.*\.js$/.test(x) && /export function build/.test(ler(`public/js/${x}`)))
-    .concat(Object.keys(FICHAS).map((id) => `mapas/${id}/cena.js`));
-  const importados = new Set([...msrc.matchAll(/from\s+'\.\/(map_[\w]+\.js)'/g)].map((m) => m[1]));
+  const mapas = JSON.parse(ler('public/jogo/catalogo.json')).mapas.map((m) => ({ id: m.id, nome: m.nome, ctf: m.modo === 'ctf', parado: m.parado }));
+  const arquivoDoMapa = (id) => {
+    const arquivo = [`mapas/${id}/cena.js`, new RegExp(`^  ${id}: [^']*'\\./(map_\\w+\\.js)'`, 'm').exec(msrc)?.[1]].find((a) => a && existe(`public/js/${a}`));
+    if (!arquivo) throw new Error(`gen-docs: não achei o arquivo do mapa ${id} em public/js/maps.js nem em public/js/mapas/`);
+    return arquivo;
+  };
+  const mapasJogaveis = mapas.filter((m) => !m.parado).map((m) => ({ ...m, arquivo: arquivoDoMapa(m.id) }));
   f.mapas = {
     registrados: mapasJogaveis,
     total: mapasJogaveis.length,
     emCaptura: mapasJogaveis.filter((m) => m.ctf).length,
     emRodadas: mapasJogaveis.filter((m) => !m.ctf).length,
-    arquivosNoDisco: arquivosMapa.length,
-    importados: [...importados],
-    foraDoRegistro: arquivosMapa.filter((a) => !importados.has(a)),
     cmd: 'objeto MAPS menos MAPAS_PARADOS de public/js/maps.js',
   };
 
@@ -485,16 +479,13 @@ const BLOCOS = {
 
   /* O registro de mapas. Quem não está aqui não é jogável. */
   mapas: (f) => [
-    '| Id | Nome no menu | Abre em | Arquivo em `public/js/` | Linhas |',
-    '|---|---|---|---|---:|',
-    ...f.mapas.registrados.map((m) => {
-      const arq = m.arquivo;
-      return `| \`${m.id}\` | ${m.nome} | ${m.ctf ? '**captura**' : 'rodadas'} | \`${arq || '—'}\` | ${arq ? v(num(linhas('public/js/' + arq))) : '—'} |`;
-    }),
+    '| Id | Nome no menu | Abre em | Arquivo em `public/js/` |',
+    '|---|---|---|---|',
+    ...f.mapas.registrados.map((m) => `| \`${m.id}\` | ${m.nome} | ${m.ctf ? '**captura**' : 'rodadas'} | \`${m.arquivo}\` |`),
     '',
     `**${f.mapas.total} mapas no menu** — ${f.mapas.emRodadas} abrem em rodadas e ${f.mapas.emCaptura} em captura. ` +
     `\`ctfMode\` **abre** o mapa em captura, não prende: o jogador troca no menu (é a \`MOD1\`). ` +
-    `Há ${f.mapas.arquivosNoDisco} arquivos \`map_*.js\` em \`public/js/\`; mapas em \`MAPAS_PARADOS\` ficam fora do menu.`,
+    'Mapas em `MAPAS_PARADOS` ficam fora do menu.',
     rodape(f.mapas.cmd),
   ].join('\n'),
 
@@ -720,9 +711,9 @@ const BLOCOS_EN = {
     rodapeEn(f.regras.cmd),
   ].join('\n'),
   mapas: (f) => [
-    '| Id | Menu name | Opens in | File in `public/js/` | Lines |', '|---|---|---|---|---:|',
-    ...f.mapas.registrados.map((m) => `| \`${m.id}\` | ${m.nome} | ${m.ctf ? '**capture**' : 'rounds'} | \`${m.arquivo || '-'}\` | ${m.arquivo ? v(numEn(linhas('public/js/' + m.arquivo))) : '-'} |`),
-    '', `**${f.mapas.total} maps in the menu** - ${f.mapas.emRodadas} open in rounds and ${f.mapas.emCaptura} in capture. \`ctfMode\` sets the initial mode; it does not lock it. There are ${f.mapas.arquivosNoDisco} \`map_*.js\` files on disk; entries in \`MAPAS_PARADOS\` stay out of the menu.`,
+    '| Id | Menu name | Opens in | File in `public/js/` |', '|---|---|---|---|',
+    ...f.mapas.registrados.map((m) => `| \`${m.id}\` | ${m.nome} | ${m.ctf ? '**capture**' : 'rounds'} | \`${m.arquivo}\` |`),
+    '', `**${f.mapas.total} maps in the menu** - ${f.mapas.emRodadas} open in rounds and ${f.mapas.emCaptura} in capture. \`ctfMode\` sets the initial mode; it does not lock it. Entries in \`MAPAS_PARADOS\` stay out of the menu.`,
     rodapeEn(f.mapas.cmd),
   ].join('\n'),
   scripts: (f) => ['```bash', `npm run check:fast   # ${f.scripts.checkFast}`, '```', '', `\`package.json\` has **${v(f.scripts.total)} scripts**; the reason behind each one lives in \`SCRIPTS.md\`.`, rodapeEn(f.scripts.cmd)].join('\n'),
@@ -827,16 +818,13 @@ const BLOCOS_RAIZ = {
   ].join('\n'),
 
   mapas: (f) => [
-    '| Id | Menu name | Opens in | File in `public/js/` | Lines |',
-    '|---|---|---|---|---:|',
-    ...f.mapas.registrados.map((m) => {
-      const arq = m.arquivo;
-      return `| \`${m.id}\` | ${m.nome} | ${m.ctf ? '**capture**' : 'rounds'} | \`${arq || '—'}\` | ${arq ? v(numEn(linhas('public/js/' + arq))) : '—'} |`;
-    }),
+    '| Id | Menu name | Opens in | File in `public/js/` |',
+    '|---|---|---|---|',
+    ...f.mapas.registrados.map((m) => `| \`${m.id}\` | ${m.nome} | ${m.ctf ? '**capture**' : 'rounds'} | \`${m.arquivo}\` |`),
     '',
     `**${f.mapas.total} maps in the menu** — ${f.mapas.emRodadas} open in rounds and ${f.mapas.emCaptura} in capture. ` +
     '`ctfMode` **opens** the map in capture mode, but does not lock it: the player can switch in the menu (this is `MOD1`). ' +
-    `There are ${f.mapas.arquivosNoDisco} \`map_*.js\` files in \`public/js/\`; maps in \`MAPAS_PARADOS\` are left out of the menu.`,
+    'Maps in `MAPAS_PARADOS` are left out of the menu.',
     rodapeReadme('MAPS object minus MAPAS_PARADOS in public/js/maps.js'),
   ].join('\n'),
 

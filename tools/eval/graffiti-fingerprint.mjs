@@ -43,7 +43,7 @@ export const MAP_SOURCES = {
   lajes: 'public/js/map_lajes_authored.js',
   corrego: 'public/js/map_corrego.js',
   mansao: 'public/js/map_mansao.js',
-  upa_24h: 'public/js/map_upa.js',
+  upa_24h: 'public/js/mapas/upa_24h/cena.js',
   obras_prefeitura: 'public/js/map_obras.js',
   posto_treta: 'public/js/map_posto.js',
   atacadao_treta: 'public/js/map_atacadao.js',
