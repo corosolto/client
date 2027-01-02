@@ -9,6 +9,8 @@ import { estadoDaUrl, urlDoEstado, CHAVES_DE_TELA } from './rotas.js';
 import { NICK_KEY, ligaCartaoDoJogador } from './cartao-jogador.js';
 import { somaPartida } from './estatisticas.js';
 import { host } from './host.js';   // medição, conta, loja e ranking: quem hospeda o jogo decide (ADR 0010)
+// O i18n não lê a página (ADR 0009): sem o site-links.js (jogo sozinho) quem injeta a plataforma é este boot.
+montarIdioma({ consulta: () => location.search, armazenamento: () => localStorage, idiomaDoNavegador: () => navigator.language, geo: () => window.__GEO_LANG__ });
 const personagemTravado = (def) => host.passe.travado(def);
 const nivelDoPersonagem = (def) => host.passe.nivel(def);
 import {tretaPack} from './data/pack-definitions.js';
@@ -36,7 +38,7 @@ import { VERSION } from './version.js';
 import { stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
 import { mapPreviewPoster as escadaoMapPreviewPoster, stopMapPreview } from './escadao_preview.js';
 const mapPreviewPoster = (id, version) => escadaoMapPreviewPoster(id, `${version}${previewRevision(id)}`);
-import { LANG, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
+import { LANG, montarIdioma, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
 import { enableLightBloom } from './bloom.js';
 import { defineHora } from './look.js';
 import { enableStylize } from './stylize.js';

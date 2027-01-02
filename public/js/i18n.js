@@ -8,26 +8,39 @@
      3. `translateDom(root)`: varre nós de texto e atributos (placeholder/title/aria) do
         menu ESTÁTICO uma vez no boot — zero mudança no index.astro;
      4. `frase(id, ...args)`: os textos DINÂMICOS do game.js (banner, HUD) com template.
+   A página injeta os accessors por `montarIdioma` (ADR 0009/0010): este módulo não lê URL,
+   storage, navegador nem window. Sem porta (arnês, servidor) fica PT.
    Páginas do site e docs em EN são outra frente (issue #54; changelog já tem /whats-new). */
 
-let _lang = null;
-// ?lang=pt|en na URL vence tudo (teste/demonstração — ex.: a live mostra EN sem mexer em config)
-try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'pt' || q === 'en') _lang = q; } catch { /* sem window */ }
-if (!_lang) try { _lang = localStorage.getItem('cs_lang'); } catch { /* storage bloqueado */ }
-const _explicito = _lang === 'pt' || _lang === 'en';
-if (!_explicito) {
-  // provisório até a geo responder: navegador ('pt*' vira pt; o resto, en)
-  const nav = (typeof navigator !== 'undefined' && (navigator.language || '')) || 'pt';
-  _lang = /^pt/i.test(nav) ? 'pt' : 'en';
-}
-export let LANG = _lang;
+let _lang = 'pt', _explicito = false, _porta = null;
+export let LANG = 'pt';
 
-/* window.__GEO_LANG__ é a promise que o <head> do index.astro abre antes dos módulos;
-   sem ela (host estático puro, dev offline, arnês) fica o provisório do navegador. */
+/* Cada accessor é chamado dentro de try/catch: storage bloqueado ou sem URL não derruba o boot.
+   Monta uma vez — site-links.js abre antes do main.js na mesma página; a segunda chamada só confirma. */
+export function montarIdioma(porta = {}) {
+  if (_porta) return LANG;
+  _porta = porta;
+  let escolhido = null;
+  // ?lang=pt|en na URL vence tudo (teste/demonstração — ex.: a live mostra EN sem mexer em config)
+  try { const q = new URLSearchParams(porta.consulta?.() || '').get('lang'); if (q === 'pt' || q === 'en') escolhido = q; } catch { /* sem URL */ }
+  if (!escolhido) try { escolhido = porta.armazenamento?.()?.getItem('cs_lang') ?? null; } catch { /* storage bloqueado */ }
+  _explicito = escolhido === 'pt' || escolhido === 'en';
+  if (!_explicito) {
+    // provisório até a geo responder: navegador ('pt*' vira pt; o resto, en)
+    const nav = porta.idiomaDoNavegador?.() || 'pt';
+    escolhido = /^pt/i.test(nav) ? 'pt' : 'en';
+  }
+  _lang = escolhido;
+  LANG = escolhido;
+  return LANG;
+}
+
+/* `geo` é a promise que o <head> do index.astro abre antes dos módulos (window.__GEO_LANG__);
+   sem porta (host estático puro, dev offline, arnês) fica o provisório do navegador. */
 export async function resolveGeoLang() {
-  if (_explicito || typeof window === 'undefined' || !window.__GEO_LANG__) return LANG;
+  if (_explicito || !_porta?.geo) return LANG;
   try {
-    const d = await window.__GEO_LANG__;
+    const d = await _porta.geo();
     if (d && (d.lang === 'pt' || d.lang === 'en')) { _lang = d.lang; LANG = d.lang; }
   } catch { /* promise rejeitada: fica o provisório */ }
   return LANG;
@@ -1102,10 +1115,11 @@ export const frase = (id, ...args) => {
 };
 
 /* Varre o DOM estático UMA vez no boot (LANG=en): nós de texto por correspondência
-   exata + atributos de texto. Não observa mutação — o dinâmico usa tr()/frase(). */
+   exata + atributos de texto. Não observa mutação — o dinâmico usa tr()/frase().
+   O documento vem do `root` recebido (ownerDocument): este módulo não tem `document`. */
 export function translateDom(root) {
   if (LANG !== 'en' || !root) return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = root.ownerDocument.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
   const nos = [];
   while (walker.nextNode()) nos.push(walker.currentNode);
   for (const n of nos) {

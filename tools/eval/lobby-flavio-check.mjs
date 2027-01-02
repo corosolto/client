@@ -65,8 +65,9 @@ function dom(lang) {
 }
 async function carregar(lang) {
   const { window, document } = dom(lang);
-  /* i18n servido do fonte (com o mutante en-faltando, se for o caso) e lido com o idioma da URL */
+  /* i18n servido do fonte (com o mutante en-faltando, se for o caso) e montado com a plataforma da página */
   const i18n = `data:text/javascript;base64,${Buffer.from(`${fonte('i18n.js')}\n//${selo++}`).toString('base64')}`;
+  (await import(i18n)).montarIdioma({ consulta: () => location.search, armazenamento: () => localStorage, idiomaDoNavegador: () => navigator.language, geo: () => window.__GEO_LANG__ });
   const flavio = await importa('tp/flavio.js', { [urlDe('i18n.js')]: i18n });
   const anuncio = await importa('mode-announcements.js');
   return { window, document, flavio, anuncio };

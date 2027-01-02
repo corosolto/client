@@ -1,6 +1,13 @@
 // Guias no lobby; as mesmas URLs continuam navegáveis sem JavaScript.
-import { LANG, resolveGeoLang } from './i18n.js';
+import { LANG, montarIdioma, resolveGeoLang } from './i18n.js';
 import { estadoDaUrl } from './rotas.js';
+// Este módulo é o primeiro da página a tocar o i18n (carrega antes do main.js): injeta a plataforma.
+montarIdioma({
+  consulta: () => location.search,
+  armazenamento: () => localStorage,
+  idiomaDoNavegador: () => navigator.language,
+  geo: () => window.__GEO_LANG__,
+});
 void resolveGeoLang().then(() => {
 const pairs = { '/personagens': '/characters', '/como-jogar': '/how-to-play', '/armas': '/weapons', '/mapas': '/maps', '/sobre': '/about', '/changelog': '/whats-new' };
 if (LANG === 'en') {

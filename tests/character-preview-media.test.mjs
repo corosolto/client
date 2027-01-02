@@ -40,7 +40,7 @@ for(const [name,lines,expected] of [
 ])test('media guard recognizes the actual containment: '+name,()=>assert.equal(playGuard(lines,0),expected));
 
 const i18nSource = fs.readFileSync(new URL('../public/js/i18n.js', import.meta.url), 'utf8');
-const i18nResolver = new vm.Script(i18nSource.slice(0, i18nSource.indexOf('/* window.__GEO_LANG__')).replace(/export\s+/g, '') + '\nLANG');
+const i18nResolver = new vm.Script(i18nSource.slice(0, i18nSource.indexOf('export async function resolveGeoLang')).replace(/export\s+/g, '') + '\nmontarIdioma({ consulta: () => location.search }); LANG');
 function resolveLang(lang) { return i18nResolver.runInNewContext(vm.createContext({ URLSearchParams, location: { search: '?lang=' + lang } })); }
 const LIGACAO = [/^let staticPreviews = [\s\S]*?^export function ligaPreviaDoPersonagem\(pagina\) \{[\s\S]*?^\}/m, /^ligaPreviaDoPersonagem\(\{.*\}\);$/m].map((trecho) => raw.match(trecho)[0].replace(/^export /gm, '')).join('\n');
 function fixture({ lang = 'pt', reduced = false, compact = false, narrow = false, lean = true, threeD = false, realModel = false, previousModel = null, modelAvailable = true, cosmeticAvailable = true, teamVisible = false, teamVisibilityAPI = true, preload = () => Promise.resolve(), screen = 'selection', play = () => Promise.resolve(), mutate = value => value, pack = false, vibe = 'ak', paints = {ak:'ouro-ak'} } = {}) {

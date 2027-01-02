@@ -534,13 +534,6 @@
     "glove-skin-stage.js": [
       "view: vmhands.js"
     ],
-    "i18n.js": [
-      "página: document",
-      "página: localStorage",
-      "página: location",
-      "página: navigator",
-      "página: window"
-    ],
     "javaporcos_intro.js": [
       "online: media-rotation.js"
     ],
