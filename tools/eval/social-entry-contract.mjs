@@ -10,12 +10,14 @@ import vm from 'node:vm';
 import { privacyIndexedDB } from './lib/privacy-indexeddb-fixture.mjs';
 import { rotaDoCaminho } from '../../public/js/rotas.js';
 import {execFileSync} from 'node:child_process';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 const vmTimeout=Number(process.env.SOCIAL_VM_TIMEOUT || 1000);
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const backend=process.env.SOCIAL_ENTRY_BACKEND || path.resolve(root,'../../../csbrasil-backend/worktrees/social-community');
 const read=p=>readFileSync(p,'utf8');
-const index=read(path.join(root,'src/pages/index.astro'));
+const paginaPath=path.join(root,'src/pages/index.astro');
+let index=paginaDoJogo();
 let community=process.argv.includes('--baseline-handle')?execFileSync('git',['show','e024d7a06:public/js/community.js'],{cwd:root,encoding:'utf8'}):read(path.join(root,'public/js/community.js'));
 const entryPath=path.join(root,'public/js/account-entry.js');
 let entrySource=existsSync(entryPath)?read(entryPath):'';
@@ -25,7 +27,8 @@ let helperSource=existsSync(helperPath)?read(helperPath):'';
 const mutant=process.argv.find(s=>s.startsWith('--mutant='))?.split('=')[1];
 const only=process.argv.find(s=>s.startsWith('--only='))?.split('=')[1];
 if(mutant) {
-  assert(['advertise-disabled','stale-auth-dialog','quit-social-resume','portrait-no-guard','portrait-broad-guard','handle-action','share-opt-in','copy-origin','guest-recovery'].includes(mutant),'unknown mutation');
+  assert(['advertise-disabled','stale-auth-dialog','quit-social-resume','portrait-no-guard','portrait-broad-guard','handle-action','share-opt-in','copy-origin','guest-recovery','pause-no-community'].includes(mutant),'unknown mutation');
+  if(mutant==='pause-no-community'){const changed=index.replace('id="btn-pause-community"','id="btn-pause-other"');assert.notEqual(changed,index,'mutation did not apply');index=changed;}
   if(['handle-action','share-opt-in','copy-origin'].includes(mutant)){const pairs={'handle-action':["action('handle',null","action('settings',null"],'share-opt-in':['share.checked=p.settings.share_character===true','share.checked=true'],'copy-origin':['${root.dataset.site}${p.url}','${location.origin}${p.url}']};const [before,after]=pairs[mutant];const changed=community.replace(before,after);assert.notEqual(changed,community,'mutation did not apply');community=changed;}else if(mutant==='guest-recovery'){
     const changed=entrySource.replace("if(e.message!=='guest_invalid')throw e;","if(true)throw e;");assert.notEqual(changed,entrySource,'mutation did not apply');entrySource=changed;
   }else if(mutant==='stale-auth-dialog') {
@@ -47,7 +50,7 @@ const check=async(id,name,fn)=> {
 };
 function menuMarkup(file,seen=new Set()) {
   if(seen.has(file))return '';seen.add(file);
-  const source=read(file),parts=source.split('---'),front=parts.length>2?parts[1]:'',body=parts.length>2?parts.slice(2).join('---'):source;
+  const source=file===paginaPath?index:read(file),parts=source.split('---'),front=parts.length>2?parts[1]:'',body=parts.length>2?parts.slice(2).join('---'):source;
   let markup=body.replace(/<style[\s\S]*?<\/style>/g,'');
   for(const m of front.matchAll(/import\s+(\w+)\s+from\s+['"]([^'"]+\.astro)['"]/g)) {
     if(new RegExp(`<${m[1]}(?:\\s|/|>)`).test(body))markup+='\n'+menuMarkup(path.resolve(path.dirname(file),m[2]),seen);

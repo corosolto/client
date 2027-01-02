@@ -15,7 +15,7 @@ const dentroColisorXZ = (c, x, z, margem = 0) => {
   return Math.abs(lx) < c.hx + margem && Math.abs(lz) < c.hz + margem;
 };
 
-// Degrau que o corpo sobe andando (game.js `_collide`/STEP_H) — o MESMO número que a
+// Degrau que o corpo sobe andando (movimento.js `_collide`/STEP_H) — o MESMO número que a
 // régua de mapa usa (map-check.mjs DEGRAU). É o critério de continuidade da navegação.
 const DEGRAU = 0.30;
 // Teto de inclinação de rampa: abaixo disto o corpo sobe sem engasgar E o grafo conecta
@@ -262,7 +262,7 @@ export function buildMapFromJSON(scene, _T, spec) {
 
   const plan = planFromJSON(spec);
   const root = new THREE.Group(); scene.add(root);
-  const lam = (color) => new THREE.MeshLambertMaterial({ color });
+  const lam = (color) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, color });
   // owned: malhas com geometria/material criados POR ESTE build — clones de placeProp() compartilham o template e ficam de fora.
   const owned = [];
 
@@ -283,7 +283,7 @@ export function buildMapFromJSON(scene, _T, spec) {
   // zonas lentas: lâmina fina translúcida só para o jogador VER a água (não é occluder nem colisor)
   for (const s of plan.slowRects) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.d),
-      new THREE.MeshLambertMaterial({ color: '#2b6c8f', transparent: true, opacity: 0.55 }));
+      new THREE.MeshStandardMaterial({ roughness: 0.08, metalness: 0, color: '#2b6c8f', transparent: true, opacity: 0.55 }));
     w.rotation.x = -Math.PI / 2; w.position.set(s.x, 0.03, s.z); w.receiveShadow = true; root.add(w); owned.push(w);
   }
 

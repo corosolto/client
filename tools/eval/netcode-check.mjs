@@ -16,6 +16,7 @@ import { unloadWeaponModel, setWeaponModel, hasWeapon } from '../../public/js/we
 import * as THREE from 'three';
 import { InterpolationClock, pushEntitySample, sampleEntityBuffer } from '../../public/js/net-interpolation.js';
 import { injectedClock, interpolationEntity, interpolationSample, interpolationSnapshot } from './net-interpolation-fixture.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 let ok = 0, falhas = 0;
 const cobra = (c, m) => { if (c) { ok++; console.log(`  ok   ${m}`); } else { falhas++; console.log(`  FALHA ${m}`); } };
@@ -870,7 +871,7 @@ console.log('\n· lado físico do multiplayer vem do servidor, não da facção 
 {
   const fs = await import('node:fs');
   const { resolvePlayerSide, transitionSlot } = await import('../../public/js/net.js');
-  const main = fs.readFileSync('public/js/main.js', 'utf8');
+  const main = codigoDaPagina();
   let remontou = 0, terminou = false;
   const next = await transitionSlot(
     { yourEnt: 6, yourTeam: 'B', espectador: false },
@@ -890,7 +891,7 @@ console.log('\n· lado físico do multiplayer vem do servidor, não da facção 
     'o start real resolve lado E/B com a sessão do servidor');
   cobra(/startGame\(lado, personagem, faccaoDele, true\)/.test(main),
     'a entrada multiplayer marca explicitamente o start como online');
-  cobra(/net\.onSlot = async \(m\) =>[\s\S]*await transitionSlot\([\s\S]*await startGame\(currentTeam, currentChar, currentEnemyFaction, true\)/.test(main),
+  cobra(/net\.onSlot = async \(m\) =>[\s\S]*await transitionSlot\([\s\S]*await startGame\(app\.currentTeam, app\.currentChar, app\.currentEnemyFaction, true\)/.test(main),
     'o handler real liga a transição executável ao remount do Game');
   cobra(resolvePlayerSide('B', 'C', true) === 'B', 'lado B continua B mesmo quando a facção é Palhaços');
   cobra(resolvePlayerSide('E', 'F', true) === 'E', 'lado E continua E mesmo quando a facção é Funkeiros');
@@ -912,8 +913,8 @@ console.log('\n· lado físico do multiplayer vem do servidor, não da facção 
     'lado local velho perde para o yourTeam do servidor: 5×5');
   cobra(ladoOnline('B', { yourTeam: null }) === 'B' && ladoOnline('E', null) === 'E',
     'espectador ou sessão sem yourTeam mantém o lado pedido');
-  const mutSlot = main.replace('await startGame(currentTeam, currentChar, currentEnemyFaction, true);', '');
-  cobra(!/net\.onSlot = async \(m\) =>[\s\S]*await transitionSlot\([\s\S]*await startGame\(currentTeam, currentChar, currentEnemyFaction, true\)/.test(mutSlot),
+  const mutSlot = main.replace('await startGame(app.currentTeam, app.currentChar, app.currentEnemyFaction, true);', '');
+  cobra(!/net\.onSlot = async \(m\) =>[\s\S]*await transitionSlot\([\s\S]*await startGame\(app\.currentTeam, app\.currentChar, app\.currentEnemyFaction, true\)/.test(mutSlot),
     'MUTANTE sem remount deixa a cláusula espectador→vaga vermelha');
 }
 
@@ -925,7 +926,7 @@ console.log('\n· lado físico do multiplayer vem do servidor, não da facção 
 console.log('\n· multiplayer→sair→single player não reaproveita a sessão online (BUG-101)');
 {
   const fs = await import('node:fs');
-  const main = fs.readFileSync('public/js/main.js', 'utf8');
+  const main = codigoDaPagina();
   const guard = /const sessao = online \? mpSessao : null;/;
   const usosGuardados = [
     /const tamanhoTime = sessao \?/,
@@ -1025,7 +1026,7 @@ console.log('\n· nova partida do servidor (`partida`) e viewmodel montado depoi
 {
   const fs = await import('node:fs');
   const net = fs.readFileSync('public/js/net.js', 'utf8');
-  const main = fs.readFileSync('public/js/main.js', 'utf8');
+  const main = codigoDaPagina();
   const game = fs.readFileSync('public/js/game.js', 'utf8');
   // Régua executável com o NetClient REAL: janela de regex quebra com resets legítimos do ramo.
   const { NetClient } = await import('../../public/js/net.js');
@@ -1038,7 +1039,7 @@ console.log('\n· nova partida do servidor (`partida`) e viewmodel montado depoi
   hooks.mensagem(JSON.stringify({ type: 'partida', protocolVersion: 8, yourEnt: 2, yourTeam: 'B', espectador: false, map: 'novo' }), false, 100);
   cobra(!!aviso && aviso === cli.meta && aviso.map === 'novo' && cli.yourEnt === 2 && cli.yourTeam === 'B' && !cli.espectador && cli.proximo === null,
     'net.js troca a meta (roster/ids/mapa) e avisa em `partida` — sem isto o cliente fica no mapa velho com ids mortos');
-  cobra(/net\.onPartida = async \(m\) => \{[\s\S]{0,400}mpMontarPartida\(net, m\)/.test(main),
+  cobra(/net\.onPartida = async \(m\) => \{[\s\S]{0,440}mpMontarPartida\(net, m\)/.test(main),
     'main.js remonta a partida por cima quando o servidor gira o mapa');
   cobra(/mpMontarPartida\(net, welcome\)/.test(main), 'e o welcome usa o MESMO caminho (uma montagem só)');
   cobra(/this\._vmMontarTardio = \(id\) => \{[\s\S]{0,300}mountRw\(g, id\)[\s\S]{0,600}this\._vmFrame\(true\)/.test(game),   // janela: entre o mount e o enquadramento entrou o esconder da caixa (BUG-121)

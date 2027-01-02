@@ -5,8 +5,8 @@ const BANDEIRINHA = '<svg viewBox="0 0 12 12" width="11" height="11" style="vert
 
 /* Cor cheia no separador e poço escuro com fio claro na barra: transparência reprovava
    o contraste do WCAG. Medido em tools/eval/ui-check.mjs (UI1). */
-const separador = (t) => `<span style="color:var(--ink-300)"> ${t} </span>`;
-const barra = (progresso, cor) => `<span style="display:inline-block;width:64px;height:8px;margin-left:6px;background:rgba(0,0,0,.80);border:1px solid rgba(233,241,243,.55);border-radius:2px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${(progresso * 100) | 0}%;background:${cor};transition:width .1s"></span></span>`;
+const separador = (t) => `<span class="cf-sep" style="color:var(--ink-300)"> ${t} </span>`;
+const barra = (progresso, cor) => `<span class="cf-barra" style="display:inline-block;width:64px;height:8px;margin-left:6px;background:rgba(0,0,0,.80);border:1px solid rgba(233,241,243,.55);border-radius:2px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${(progresso * 100) | 0}%;background:${cor};transition:width .1s"></span></span>`;
 
 export class FaixaDeBandeiras {
   constructor(el) { this.el = el; }
@@ -18,11 +18,11 @@ export class FaixaDeBandeiras {
   mostra({ bandeiras, capturas, corDoTime }) {
     if (!this.el) return;
     this.el.classList.remove('hidden');
-    const total = (lado) => `<span style="color:${corDoTime(lado)}">${BANDEIRINHA} ${capturas[lado] || 0}</span>`;
+    const total = (lado) => `<span class="cf-total" style="color:${corDoTime(lado)}">${BANDEIRINHA} ${capturas[lado] || 0}</span>`;
     this.el.innerHTML = bandeiras.map((p) => {
       const progresso = Math.max(0, Math.min(1, p.prog || 0));
       const quem = p.capTeam || (progresso > 0 && p.owner);
-      return `<span style="color:${p.owner ? corDoTime(p.owner) : 'var(--ink-100)'}">● ${p.label}</span>${barra(progresso, quem ? corDoTime(quem) : 'transparent')}`;
+      return `<span class="cf-ponto${p.capTeam ? ' cf-disputa' : ''}" style="color:${p.owner ? corDoTime(p.owner) : 'var(--ink-100)'}">●<i class="cf-nome"> ${p.label}</i></span>${barra(progresso, quem ? corDoTime(quem) : 'transparent')}`;
     }).join(separador('·')) + separador('—') + total('E') + separador('·') + total('B');
   }
 }

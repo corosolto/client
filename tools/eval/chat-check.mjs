@@ -43,13 +43,13 @@
 
    MUTANTES (em memória: o fonte é reescrito e importado por data: URL; nada toca o
    disco). Mutante que não morde, ou que não aplica, REPROVA a régua.
-     trava-inerte   game.js: `this._entradaTravada || entradaPropria(e.target)` vira
+     trava-inerte   pagina-da-partida.js: `this._entradaTravada || entradaPropria(e.target)` vira
                     `false` (a guarda de _kd/_ku/_md some)              -> CC3 vermelha
-     plc-antigo     game.js: `if (this._chatSeguraPausa()) return;` em _plc vira
+     plc-antigo     pagina-da-partida.js: `if (this._chatSeguraPausa()) return;` em _plc vira
                     `if (false) return;`                                  -> CC3 vermelha
-     clique-pos-chat game.js: _md perde o `|| this._chatSeguraPausa()`   -> CC3 vermelha
-     yu-so-live     game.js: Y/U voltam a exigir state live/countdown     -> CC3 vermelha
-     yu-mudo        game.js: Y/U voltam a morrer calados sem chat           -> CC3 vermelha
+     clique-pos-chat pagina-da-partida.js: _md perde o `|| this._chatSeguraPausa()`   -> CC3 vermelha
+     yu-so-live     pagina-da-partida.js: Y/U voltam a exigir state live/countdown     -> CC3 vermelha
+     yu-mudo        pagina-da-partida.js: Y/U voltam a morrer calados sem chat           -> CC3 vermelha
      stick-sem-portao game.js: o stick volta a andar com a entrada travada -> CC3 vermelha
      chat-inseguro  net.js: enviarChat manda por `enviarInseguro`      -> CC2 vermelha
      chat-sem-meta  net.js: `_chatPronto` ignora `chatLigado()`         -> CC2 vermelha
@@ -57,11 +57,11 @@
      innerhtml      chat-painel.js: o primeiro `.textContent =` vira
                     `.innerHTML =`                                       -> CC5 vermelha
      espera-crua    net.js: chat_nack repassa `espera` sem conferir      -> CC2 vermelha
-     mapa-parado-vaza main.js: noServeMapaParado zera mpSessao sem
+     mapa-parado-vaza lobby-online.js: noServeMapaParado zera mpSessao sem
                     chat?.destruir() (fonte reescrita em memória)        -> CC6 vermelha
      sem-nfkc       chat.js: normalizarTexto pula o NFKC                 -> CC1 vermelha
      sem-handler    chat-painel.js: o clique de #hud-chat-sala perde o listener -> CC8 vermelha
-     vaza-clique    index.astro: #hud-chat-sala perde o data-entrada-propria -> CC8 vermelha
+     vaza-clique    hud.html: #hud-chat-sala perde o data-entrada-propria -> CC8 vermelha
      canal-trocado  chat-painel.js: #hud-chat-time abre 'sala'               -> CC8 vermelha
      zwj-so-picto   chat.js: o ZWJ volta a exigir pictograma IMEDIATO
                     antes (U+FE0F e tom de pele partem o emoji)          -> CC1 vermelha
@@ -90,6 +90,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Game, CHARACTERS, PCHAR, bootGame, initTextures, renderer, seedRandom, sfx } from './harness.mjs';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (nome) => (process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || '';
@@ -139,6 +142,15 @@ async function importarMutado(rel, mutar, nome) {
     .replace(/from 'three\/addons\/([^']+)'/g, (_m, f) => `from '${addons}${f}'`)
     .replace(/from 'three'/g, `from '${three}'`);
   return import(`data:text/javascript;base64,${Buffer.from(fonte).toString('base64')}`);
+}
+
+// O teclado e o mouse são peça da tela: o mutante entra por cima da classe que abre a partida.
+async function comPaginaMutada(mutar, nome) {
+  const { PaginaDaPartida } = await importarMutado('public/js/pagina-da-partida.js', mutar, nome);
+  class Mutado extends Game {}
+  const { constructor: _fica, ...metodos } = Object.getOwnPropertyDescriptors(PaginaDaPartida.prototype);
+  Object.defineProperties(Mutado.prototype, metodos);
+  return Mutado;
 }
 
 const DOC = path.join(RAIZ, 'docs/chat-de-sala.md');
@@ -573,11 +585,11 @@ async function cc6(cobra, { fontes = {} } = {}) {
     `CC6 public/js/chat.js ${chat === null ? 'ausente (commit 4 do plano)' : 'é puro: sem import, sem document/window'}`);
   /* Toda queda de mpSessao (desconexão, saída e recusa de mapa parado) destrói o chat: sem isso
      os listeners no document e no #chat-sala vazam e a próxima sala monta um segundo controlador. */
-  const main = lerFonte('public/js/main.js');
+  const main = codigoDaPagina(lerFonte);
   const quedas = main === null ? [] : [...main.matchAll(/(?<!let )mpSessao = null;/g)];
   const semDestruir = quedas.filter((q) => !/chat\?\.destruir\(\)/.test(main.slice(Math.max(0, q.index - 320), q.index + 160)));
   cobra(main !== null && quedas.length >= 3 && semDestruir.length === 0,
-    `CC6 main.js: toda queda de mpSessao vem com chat?.destruir() (${quedas.length} quedas, ${semDestruir.length} sem destruir)`);
+    `CC6 lobby online: toda queda de mpSessao vem com chat?.destruir() (${quedas.length} quedas, ${semDestruir.length} sem destruir)`);
 }
 
 /* ============================== CC7 · tabela da doc ============================== */
@@ -632,7 +644,7 @@ async function cc8(cobra, { painel, fontes = {} }) {
   const { montarChatSala } = painel.mod;
   if (typeof montarChatSala !== 'function') return cobra(false, 'CC8 chat-painel.js não exporta montarChatSala');
   const lerFonte = (rel) => (fontes[rel] !== undefined ? fontes[rel] : ler(rel));
-  const astro = lerFonte('src/pages/index.astro');
+  const astro = paginaDoJogo(lerFonte);
   for (const [id, rotulo] of [['hud-chat-sala', 'Y SALA'], ['hud-chat-time', 'U TIME']]) {
     const tag = (new RegExp(`<button[^>]*id="${id}"[^>]*>`)).exec(astro || '')?.[0] || '';
     cobra(!!tag && tag.includes('data-entrada-propria') && tag.includes('type="button"'),
@@ -719,19 +731,19 @@ for (const [id, titulo, fn] of GRUPOS) {
 /* Cada mutante roda o grupo que ele quebra em silêncio; morde se o grupo ficar vermelho
    com uma falha que NÃO é "módulo ausente". */
 const MUTANTES = [
-  ['trava-inerte', 'CC3', cc3, async () => ({ ...ctx, GameClasse: (await importarMutado('public/js/game.js', (s) => s.replace(/this\._entradaTravada \|\| entradaPropria\(e\.target\)/g, 'false'), 'trava-inerte')).Game })],
-  ['plc-antigo', 'CC3', cc3, async () => ({ ...ctx, GameClasse: (await importarMutado('public/js/game.js', (s) => s.replace(/if \(this\._chatSeguraPausa\(\)\) return;/, 'if (false) return;'), 'plc-antigo')).Game })],
-  ['clique-pos-chat', 'CC3', cc3, async () => ({ ...ctx, GameClasse: (await importarMutado('public/js/game.js', (s) => s.replace('entradaPropria(e.target) || this._chatSeguraPausa()', 'entradaPropria(e.target)'), 'clique-pos-chat')).Game })],
-  ['yu-so-live', 'CC3', cc3, async () => ({ ...ctx, GameClasse: (await importarMutado('public/js/game.js', (s) => s.replace("(e.code === 'KeyY' || e.code === 'KeyU') && !this.paused && this.state !== 'boot')", "(e.code === 'KeyY' || e.code === 'KeyU') && !this.paused && (this.state === 'live' || this.state === 'countdown'))"), 'yu-so-live')).Game })],
-  ['yu-mudo', 'CC3', cc3, async () => ({ ...ctx, GameClasse: (await importarMutado('public/js/game.js', (s) => s.replace(/if \(!abriu\) this\._abilityNotice\(this\.online/, 'if (false) this._abilityNotice(this.online'), 'yu-mudo')).Game })],
-  ['stick-sem-portao', 'CC3', cc3, async () => ({ ...ctx, GameClasse: (await importarMutado('public/js/game.js', (s) => s.replace('(this.touchMove.x || this.touchMove.z) && !this._entradaTravada)', '(this.touchMove.x || this.touchMove.z))'), 'stick-sem-portao')).Game })],
+  ['trava-inerte', 'CC3', cc3, async () => ({ ...ctx, GameClasse: await comPaginaMutada((s) => s.replace(/this\._entradaTravada \|\| entradaPropria\(e\.target\)/g, 'false'), 'trava-inerte') })],
+  ['plc-antigo', 'CC3', cc3, async () => ({ ...ctx, GameClasse: await comPaginaMutada((s) => s.replace(/if \(this\._chatSeguraPausa\(\)\) return;/, 'if (false) return;'), 'plc-antigo') })],
+  ['clique-pos-chat', 'CC3', cc3, async () => ({ ...ctx, GameClasse: await comPaginaMutada((s) => s.replace('entradaPropria(e.target) || this._chatSeguraPausa()', 'entradaPropria(e.target)'), 'clique-pos-chat') })],
+  ['yu-so-live', 'CC3', cc3, async () => ({ ...ctx, GameClasse: await comPaginaMutada((s) => s.replace("(e.code === 'KeyY' || e.code === 'KeyU') && !this.paused && this.state !== 'boot')", "(e.code === 'KeyY' || e.code === 'KeyU') && !this.paused && (this.state === 'live' || this.state === 'countdown'))"), 'yu-so-live') })],
+  ['yu-mudo', 'CC3', cc3, async () => ({ ...ctx, GameClasse: await comPaginaMutada((s) => s.replace(/if \(!abriu\) this\._abilityNotice\(this\.online/, 'if (false) this._abilityNotice(this.online'), 'yu-mudo') })],
+  ['stick-sem-portao', 'CC3', cc3, async () => ({ ...ctx, GameClasse: (await jogoCom([['(this.touchMove.x || this.touchMove.z) && !this._entradaTravada)', '(this.touchMove.x || this.touchMove.z))']])).Game })],
   ['chat-inseguro', 'CC2', cc2, async () => ({ ...ctx, net: { mod: await importarMutado('public/js/net.js', (s) => s.replace(/this\.tp\.enviar\(JSON\.stringify\(\{ type: 'chat',/, "this.tp.enviarInseguro(JSON.stringify({ type: 'chat',"), 'chat-inseguro'), motivo: '' } })],
   ['chat-sem-meta', 'CC2', cc2, async () => ({ ...ctx, net: { mod: await importarMutado('public/js/net.js', (s) => s.replace(/return this\.chatLigado\(\) && !!this\.tp\?\.pronto;/, 'return !!this.tp?.pronto;'), 'chat-sem-meta'), motivo: '' } })],
   ['sem-bidi', 'CC5', cc5, async () => ({ ...ctx, painel: { mod: await importarMutado('public/js/chat-painel.js', (s) => s.replace(/'bdi'/g, "'span'"), 'sem-bidi'), motivo: '' } })],
   ['innerhtml', 'CC5', cc5, async () => ({ ...ctx, painel: { mod: await importarMutado('public/js/chat-painel.js', (s) => s.replace(/\.textContent = /, '.innerHTML = '), 'innerhtml'), motivo: '' } })],
   ['espera-crua', 'CC2', cc2, async () => ({ ...ctx, net: { mod: await importarMutado('public/js/net.js', (s) => s.replace('this._entregaChat(nackLimpo(m))', 'this._entregaChat(m)'), 'espera-crua'), motivo: '' } })],
   ['mapa-parado-vaza', 'CC6', cc6, async () => {
-    const rel = 'public/js/main.js', s = ler(rel) || '';
+    const rel = 'public/js/lobby-online.js', s = ler(rel) || '';
     const m = s.replace('  mpSessao?.chat?.destruir();\n  mpSessao = null;', '  mpSessao = null;');
     if (m === s) throw new Error('mutante mapa-parado-vaza não aplicou: noServeMapaParado mudou de forma');
     return { ...ctx, fontes: { [rel]: m } };
@@ -742,7 +754,7 @@ const MUTANTES = [
   ['sem-handler', 'CC8', cc8, async () => ({ ...ctx, painel: { mod: await importarMutado('public/js/chat-painel.js', (s) => s.replace("el.botaoSala.addEventListener('click', onBotaoSala)", '0'), 'sem-handler'), motivo: '' } })],
   ['sem-aceite', 'CC8', cc8, async () => ({ ...ctx, painel: { mod: await importarMutado('public/js/chat-painel.js', (s) => s.replace('if (!el.aceite?.checked)', 'if (false)'), 'sem-aceite'), motivo: '' } })],
   ['vaza-clique', 'CC8', cc8, async () => {
-    const rel = 'src/pages/index.astro', s = ler(rel) || '';
+    const rel = 'public/jogo/telas/hud.html', s = ler(rel) || '';
     const m = s.replace('<button type="button" id="hud-chat-sala" data-entrada-propria>', '<button type="button" id="hud-chat-sala">');
     if (m === s) throw new Error('mutante vaza-clique não aplicou: o botão da HUD mudou de forma');
     return { ...ctx, fontes: { [rel]: m } };

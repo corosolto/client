@@ -12,9 +12,8 @@
 # mentira que a régua que não morde. O que fecha esse lado é bloquear merge com fio
 # aberto (ver docs/quality-gates.md), não um hook.
 #
-# Pular: `git push --no-verify` (ou PREPUSH=0). A seleção local roda o núcleo e as
-# suites do diff; caminho desconhecido ou transversal soma os contratos rápidos do jogo.
-# Passo demorado roda só no CI: ver CAROS em tools/eval/suites.mjs.
+# Pular: `git push --no-verify` (ou PREPUSH=0). A lista HOOK de tools/eval/suites.mjs tem 2 min, e no
+# fim deles o que faltou fica para o CI. O que só roda aqui entra quando o diff o toca, com limite próprio.
 set -uo pipefail
 [ "${PREPUSH:-1}" = "0" ] && exit 0
 
@@ -114,7 +113,7 @@ while read -r _local_ref _local_sha remote_ref _remote_sha; do
   esac
 done <<< "$entrada"
 
-echo "pre-push: núcleo + suites do diff via check:prepush (o CI roda todas; PREPUSH=0 pula)"
+echo "pre-push: checagens rápidas via check:prepush (o CI roda todas; PREPUSH=0 pula)"
 
 # Trailer `Agent:` em TODO commit que sobe: o commit-msg não roda em rebase nem em
 # clone sem `npm run setup`. Merge que traz a main injeta história alheia no
@@ -156,16 +155,23 @@ if ! log=$(mktemp -- "${TMPDIR:-/tmp}/csbrasil-prepush.XXXXXXXX"); then
 fi
 trap 'rm -f -- "$log"' EXIT
 
-for portao in eval:mapcontrato check:prepush; do
-  if ! PREPUSH_REMOTE="$remoto" PREPUSH_REFS="$entrada" npm run "$portao" --silent >"$log" 2>&1; then
+# Os tempos saem antes de começar; o log só aparece no fim.
+anunciado=
+PREPUSH_REMOTE="$remoto" PREPUSH_REFS="$entrada" node tools/eval/selecao-pre-push.mjs --anuncio 2>/dev/null && anunciado=1
+
+for portao in check:prepush; do
+  if ! PREPUSH_ANUNCIADO="$anunciado" PREPUSH_REMOTE="$remoto" PREPUSH_REFS="$entrada" PREPUSH_INICIO="$t0" npm run "$portao" --silent >"$log" 2>&1; then
     # O motivo tem de ser a linha que REPROVOU. O padrão anterior incluía `error`
     # solto e casava com `eval:error-console verde: ...` — uma régua que PASSOU —
     # então o hook acusava o portão errado e mandava o dono caçar no lugar errado.
     # Aqui só marcador de reprovação; sem nenhum, o fim do log é mais honesto que
     # uma linha verde escolhida a esmo.
-    motivo=$(grep -m1 -E '✗|REPROV|FALHA|VERMELHO|ERRO:|Error:' "$log" | cut -c1-90)
-    [ -z "$motivo" ] && motivo=$(tail -n1 "$log" | cut -c1-90)
-    falhas+=("$portao — $motivo")
+    motivo=$(grep -m1 -E '✗|REPROV|FALHA|VERMELHO|ERRO:|Error:|^not ok ' "$log" | cut -c1-90)
+    # O runner fecha com `falhou: a, b`; sem esses nomes o dono roda tudo de novo para achar qual foi.
+    nomes=
+    while IFS= read -r linha; do nomes+="${nomes:+, }${linha#*falhou:* }"; done < <(grep -E $'^ *(\033\\[[0-9;]*m)?falhou:' "$log")
+    [ -z "$nomes$motivo" ] && motivo=$(tail -n1 "$log" | cut -c1-90)
+    falhas+=("$portao — $nomes${nomes:+${motivo:+: }}$motivo")
   elif [ "$portao" = "check:prepush" ]; then
     grep '^pre-push: ' "$log" || true
   fi
@@ -176,6 +182,7 @@ if [ ${#falhas[@]} -gt 0 ]; then
   echo "  PUSH BLOQUEADO — ${#falhas[@]} portão(ões) reprovando:"
   for f in "${falhas[@]}"; do echo "    x $f"; done
   echo ""
+  echo "  repetir só o que falhou:  npm run <nome acima>"
   echo "  docs/ARCH desatualizado:  npm run docs && node tools/gen-arch.mjs"
   echo "  trailer faltando:         git commit --amend --trailer 'Agent: <nome>'"
   echo "  pular mesmo assim:        git push --no-verify"

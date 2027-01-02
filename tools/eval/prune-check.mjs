@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* As bancadas locais (dev.html, ui-v3-kit.html, reticle-pu.png) nunca saem publicadas.
+/* As bancadas locais (dev.html, ui-v3-kit.html, reticle-pu.png) e a página do jogo sozinho nunca saem publicadas.
    O teste roda prune-dist numa árvore descartável. --mutante=early-exit devolve
    o bug do #131 (saída antes da lista de alvos) e precisa ficar vermelho.
    `models/fpvm`, `editor/` e `js/editor` saíram da lista em 11/2026: as pastas
@@ -26,6 +26,7 @@ function executar(script) {
     'dist/client/dev.html', '.vercel/output/static/dev.html',
     'dist/client/ui-v3-kit.html', '.vercel/output/static/ui-v3-kit.html',
     'dist/client/img/reticle-pu.png', '.vercel/output/static/img/reticle-pu.png',
+    'dist/client/jogo/index.html', '.vercel/output/static/jogo/telas/hud.html',
   ];
   try {
     for (const alvo of dev) arquivo(base, alvo);

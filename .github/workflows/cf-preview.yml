@@ -13,6 +13,11 @@ concurrency:
   group: cf-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   decide:
     runs-on: ubuntu-latest
@@ -24,8 +29,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # O filtro mora em scripts/ci/gatilho.mjs (SITE): o smoke-web lê a mesma lista
-      # para o smoke-cf não esperar um preview que este job decidiu não construir.
+      # O filtro mora em scripts/ci/gatilho.mjs (SITE).
       # Falha FECHADO: erro de diff ou do gatilho = preview roda; só `rodar=false` pula.
       - name: O PR toca o site?
         id: filtro

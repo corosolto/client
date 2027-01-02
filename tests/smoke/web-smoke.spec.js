@@ -65,9 +65,10 @@ test('menu, ranking, map, teams, character and initial hud boot', async ({ page 
 
   if (MUTANTE === 'nocharselect') {
     testInfo.annotations.push({ type: 'mutação', description: 'nocharselect — remove show(\'char-select\') servido; a régua DEVE reprovar' });
-    await page.route('**/js/main.js*', async (rota) => {
+    await page.route('**/js/escolha-personagem.js*', async (rota) => {
       const r = await rota.fetch();
       const corpo = await r.text();
+      if (!corpo.includes("show('char-select');")) throw new Error('mutante nocharselect não achou o trecho');
       await rota.fulfill({
         status: 200,
         contentType: 'application/javascript',
@@ -158,7 +159,7 @@ test('queda do nó mostra estado de reconexão e permite entrar de novo', async 
   const fixtureMp = 'wss://fixture.invalid';
   if (MUTANTE === 'sem-aviso-reconexao') {
     testInfo.annotations.push({ type: 'mutação', description: 'sem-aviso-reconexao — esconde o aviso depois do onClose; a régua DEVE reprovar' });
-    await page.route('**/js/main.js*', async (rota) => {
+    await page.route('**/js/lobby-online.js*', async (rota) => {
       const r = await rota.fetch();
       const corpo = await r.text();
       const mutado = corpo.replace("abrirMultiplayer().then(() => mpErro('A conexão com o servidor caiu. Entre de novo.'));", 'abrirMultiplayer();');

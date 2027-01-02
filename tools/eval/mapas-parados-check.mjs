@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { MAPS } from './harness.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -41,7 +42,7 @@ const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').spl
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
 let MAPSRC = ler('public/js/maps.js');
-let MAINSRC = ler('public/js/main.js');
+let MAINSRC = codigoDaPagina();
 const falhas = [];
 if (!MAPSRC) falhas.push('MP0 public/js/maps.js não encontrado');
 if (!MAINSRC) falhas.push('MP0 public/js/main.js não encontrado');

@@ -49,6 +49,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as H from './harness.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -64,19 +65,20 @@ const { ehMapaJavaporcos } = await import(pathToFileURL(path.join(RAIZ, 'public/
 const { nomeTimeJavaporcos } = await import(pathToFileURL(path.join(RAIZ, 'public/js/javaporcos_apresentacao.js')).href);
 
 /* ── fontes, com o mutante aplicado em memória ─────────────────────────────────── */
-let mainSrc = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
+let mainSrc = codigoDaPagina();
 let gameSrc = fs.readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8');
 const troca = (src, de, para, onde) => {
   if (!src.includes(de)) { console.error(`mutante ${MUT}: trecho não encontrado em ${onde}:\n  ${de}`); process.exit(2); }
   return src.split(de).join(para);
 };
 if (MUT === 'rotulo-categoria') {
-  gameSrc = troca(gameSrc, "_teamName(side) { return TEAM_LABEL[side] || side; }",
+  gameSrc = troca(gameSrc, "_teamName(side) { return nomeTimeJavaporcos(this.world?.mode, side, this.objective?.regras?.times) || TEAM_LABEL[side] || side; }",
     "_teamName(side) { const f = this._factionOf(side); return f === 'U' ? 'TRIBOS URBANAS' : f === 'C' ? 'PALHAÇOS' : f === 'F' ? 'FUNKEIROS' : f === 'M' ? 'MÍTICO' : (TEAM_LABEL[f] || f); }", 'game.js');
-  gameSrc = troca(gameSrc, "_teamTag(side) { return side === 'B' ? 'B' : 'E'; }",
+  gameSrc = troca(gameSrc, "_teamTag(side) { return nomeTimeJavaporcos(this.world?.mode, side, this.objective?.regras?.times) || (side === 'B' ? 'B' : 'E'); }",
     "_teamTag(side) { const f = this._factionOf(side); return f === 'U' ? 'TRB' : f === 'C' ? 'PLH' : f === 'F' ? 'FNK' : f === 'M' ? 'MIT' : f === 'E' ? 'E' : 'B'; }", 'game.js');
-  gameSrc = troca(gameSrc, "const f = String(side || '').toLowerCase();", "const f = String(this._factionOf(side) || '').toLowerCase();", 'game.js');
-  gameSrc = troca(gameSrc, "const crest = (side) => String(side || 'E').toLowerCase();", "const crest = (side) => String(this._factionOf(side) || 'E').toLowerCase();", 'game.js');
+  // o brasão é escolhido dentro do status-hud.js pelo lado: aqui a categoria entra por cima, logo depois
+  gameSrc = troca(gameSrc, 'this.hud.status.placa(side, numero, this._teamTag(side));',
+    "this.hud.status.placa(side, numero, this._teamTag(side)); this.el[side === 'B' ? 'crestB' : 'crestP'].dataset.f = String(this._factionOf(side)).toLowerCase();", 'game.js');
   mainSrc = troca(mainSrc, "nomeTimeJavaporcos(ehMapaJavaporcos(currentMap) ? 'horde' : '', 'E') || FACTION_NAME[currentTeam]", "nomeTimeJavaporcos(ehMapaJavaporcos(currentMap) ? 'horde' : '', 'E') || FACTION_NAME[currentFaction]", 'main.js');
   mainSrc = troca(mainSrc, ": def ? tr(FACTION_NAME[corpo.team] || corpo.team) :", ": def ? tr(FACTION_NAME[def.team] || def.team) :", 'main.js');
 }

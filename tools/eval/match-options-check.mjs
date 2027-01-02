@@ -24,6 +24,7 @@
         node tools/eval/match-options-check.mjs --mutante=modo-preferido
 */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 import { bootGame, initTextures } from './harness.mjs';
 import { sanitizeRounds } from '../../public/js/game.js';
 import { ehMapaJavaporcos } from '../../public/js/maps.js';
@@ -118,7 +119,7 @@ for (const [ctf, expected] of [[false, 5], [true, 3]]) {
 /* CALLBACK REAL: init ('let matchMode ='→'const menuSetup ='), matchRounds e msRounds.onchange
    extraídos do main e executados em VM — nunca comparados como texto. Mutante modo-preferido. */
 {
-  let main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+  const main = codigoDaPagina();
   const recorte = (re, nome) => {
     const m = main.match(re);
     expect(!!m, `main.js: trecho real ${nome} não encontrado`);

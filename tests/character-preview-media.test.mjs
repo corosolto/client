@@ -4,8 +4,10 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { retratoFontes, HERO_IDS } from '../public/js/data/retratos.js';
+import { codigoDaPagina } from '../tools/eval/lib/codigo-da-pagina.mjs';
 
-const raw = fs.readFileSync(new URL('../public/js/main.js', import.meta.url), 'utf8');
+const raw = codigoDaPagina();
+const pvThumbReal = raw.slice(raw.indexOf('function pvThumb(def)'), raw.indexOf('\n}\n', raw.indexOf('function pvThumb(def)')) + 3);
 const glbRaw=fs.readFileSync(new URL('../public/js/glbchars.js',import.meta.url),'utf8');
 function templateDecision(def,opts,{available=true,mutate=value=>value}={}){
   const source=mutate(glbRaw),start=source.indexOf('export function buildCharacterModel(def, opts = {}) {');
@@ -40,6 +42,7 @@ for(const [name,lines,expected] of [
 const i18nSource = fs.readFileSync(new URL('../public/js/i18n.js', import.meta.url), 'utf8');
 const i18nResolver = new vm.Script(i18nSource.slice(0, i18nSource.indexOf('/* window.__GEO_LANG__')).replace(/export\s+/g, '') + '\nLANG');
 function resolveLang(lang) { return i18nResolver.runInNewContext(vm.createContext({ URLSearchParams, location: { search: '?lang=' + lang } })); }
+const LIGACAO = [/^let staticPreviews = [\s\S]*?^export function ligaPreviaDoPersonagem\(pagina\) \{[\s\S]*?^\}/m, /^ligaPreviaDoPersonagem\(\{.*\}\);$/m].map((trecho) => raw.match(trecho)[0].replace(/^export /gm, '')).join('\n');
 function fixture({ lang = 'pt', reduced = false, compact = false, narrow = false, lean = true, threeD = false, realModel = false, previousModel = null, modelAvailable = true, cosmeticAvailable = true, teamVisible = false, teamVisibilityAPI = true, preload = () => Promise.resolve(), screen = 'selection', play = () => Promise.resolve(), mutate = value => value, pack = false, vibe = 'ak', paints = {ak:'ouro-ak'} } = {}) {
   let equippedSkin='lula-cyborg',homeRefreshes=0,rendererCalls=0,preloads=0,thumbnailRenders=0,modelBuilds=0,boxBuilds=0;
   const query=matches=>{const q=new EventTarget();q.matches=matches;q.change=value=>{q.matches=value;const event=new Event('change');event.matches=value;q.dispatchEvent(event);};return q;};
@@ -57,29 +60,30 @@ function fixture({ lang = 'pt', reduced = false, compact = false, narrow = false
     + '\n' + raw.slice(raw.indexOf('const ORDEM_ARMA_EQUIPADA'),raw.indexOf('let pvToken ='))
     + '\n' + raw.slice(raw.indexOf('const portraitUrl ='), raw.indexOf('function ensurePreview()'))
     + '\nlet pvToken=0,pv=null,pvDrag=null;\n' + raw.slice(raw.indexOf('function pvSetChar(def)'), raw.indexOf('function pvThumb(def)'))
-    + '\n' + raw.slice(raw.indexOf('function refreshMenuEquipment()'),raw.indexOf('let hubMapReturnQuick'))
-    + '\n' + raw.slice(raw.indexOf('function pvThumb(def)'),raw.indexOf('/* ---------------- game lifecycle'))
+    + '\n' + LIGACAO + '\n' + raw.slice(raw.indexOf('function refreshMenuEquipment()'),raw.indexOf('let hubMapReturnQuick'))
+    + '\n' + pvThumbReal
     + '\n' + raw.slice(raw.indexOf('function glbThumb(def)'),raw.indexOf('/* Ficha do personagem'))
     + '\n' + raw.slice(raw.indexOf('function selectChar(c, row)'),raw.indexOf('function selectCharacterFromAvatar'))
     + '\n' + raw.slice(raw.indexOf('  const setHubTab ='),raw.indexOf('  tabs.forEach((button, index)'))
     + '\n' + raw.slice(raw.indexOf('  const setHubNet ='),raw.indexOf("  $('hub-sp').onclick"))
     + '\nfunction frame(dtReal){' + raw.slice(raw.indexOf('      const pvDt = pv.travado'),raw.indexOf('      pv.r.render(pv.scene, pv.cam);')+'      pv.r.render(pv.scene, pv.cam);'.length)+'\n}';
-  const context = vm.createContext({ VERSION: 'fixture', retratoFontes, staticPreviews: lean, LANG: resolveLang(lang), $: node,
+  const context = vm.createContext({ VERSION: 'fixture', retratoFontes, LEAN: lean, ASSET_CHECK: false, LANG: resolveLang(lang), $: node,
     document: { getElementById:node,dispatchEvent(){},querySelector: selector => {if(selector==='.char-preview-box')return box;if(selector.includes('.team-chars')){const team=node(selector);const visible=()=>typeof teamVisible==='object'?teamVisible[selector.includes('team-e')?'E':'B']:teamVisible;team.checkVisibility=teamVisibilityAPI?visible:undefined;team.getClientRects=()=>visible()?[{}]:[];return team;}return hints;},querySelectorAll:()=>[],createElement:()=>node('row-'+nodes.size) },
     matchMedia: query => query.includes('pointer: coarse')?compactQuery:query.includes('max-width')?narrowQuery:motion,
-    tretaSkinPresentation: (id, character) => id === 'lula-cyborg' && character === 'barbudo' ? presentation : null,
-    equippedTretaSkin: () => equippedSkin, equippedTretaEyewear: () => null,
+    host: { loja: {
+      apresentaSkin: (id, character) => id === 'lula-cyborg' && character === 'barbudo' ? presentation : null,
+      apresentaPintura:(weapon,id)=>id?.startsWith('pack-')?{name:'Pack Fixture'}:id?{name:'Ouro'}:null,
+      skin: () => equippedSkin, oculos: () => null, luva: () => null, pintura:id=>paints[id] || null, pacote:()=>pack?'pack-fixture':null,
+    } },
     tretaPack:id=>id?{weaponSkins:{ak:'pack-fixture-ak',pistol:'pack-fixture-pistol'},gloveSkin:'pack-glove'}:null,
-    equippedTretaPack:()=>pack?'pack-fixture':null,charWeapon:()=>vibe,
-    equippedTretaWeaponSkin:id=>paints[id] || null,equippedTretaGlove:()=>null,
-    tretaWeaponPresentation:(weapon,id)=>id?.startsWith('pack-')?{name:'Pack Fixture'}:id?{name:'Ouro'}:null,
+    charWeapon:()=>vibe,
     sincronizaBarraEmotes: () => {},
     ensurePreview:()=>{rendererCalls++;return threeD?previewState:null;},
     navOnly:!realModel,PV_CAM_MAOS:false,buildCharacter:()=>{boxBuilds++;return {group:{rotation:{}}};},
     CHARACTERS:[base],podeNoLado:()=>true,GLB_CHARS:new Set(['barbudo']),
     personagemTravado:()=>false,nivelDoPersonagem:()=>null,ICONE_CADEADO_PASSE:'',frase:id=>id,
     ui:{back(){}},currentTeam:null,currentFaction:null,hideLoading(){},showLoading(){},selectCharacterFromAvatar(){},
-    HUB_ENABLED:false,stopMapPreviews(){},stopMapPreview(){},applyHomeWall(){},musicArmed:false,setTimeout(){},focusMenu(){},
+    HUB_ENABLED:false,stopMapPreviews(){},stopMapPreview(){},applyHomeWall(){},menuMusica:{volta(){}},setTimeout(){},focusMenu(){},
     updateHubTip(){},menuSetup:node('menu-setup'),setSetupStep(){},tabs:[],panes:{},mpPanel:node('mp-panel'),renderHubRanking(){},abrirMultiplayer(){},hubNavigate(){},location:{href:'https://fixture.invalid/'},CustomEvent:class{},
     tr:x=>x,FACTION_NAME:{},renderCharAttrs(){},sfxReady:Promise.resolve(),sfx:{characterVoice(){}},
     preloadCharacterAssets:()=>{preloads++;return preload();},hasModel:()=>modelAvailable,
@@ -277,9 +281,32 @@ test('landscape coarse uses stills without creating or rendering 3D or loading a
 test('returning from compact to 3D restores the canvas instead of leaving a static image over it',()=>{
   const f=fixture({compact:true,lean:false,threeD:true});f.api.pvSetChar(base);
   assert.equal(f.node('char-preview').classList.contains('hidden'),true);
-  f.compact(false);f.api.refreshMenuEquipment();
+  f.compact(false);
   assert.equal(f.node('char-preview').classList.contains('hidden'),false);
   assert.equal(f.node('char-preview-static').classList.contains('hidden'),true);
+});
+// conta, loja e passe respondem depois do boot e pedem o mesmo boneco: ele não pode sumir, voltar nem perder o giro
+const mesmoBoneco=async(f)=>{
+  f.api.pvSetChar(base);await tick();
+  const canvas=f.node('char-preview'),montado=f.mountedModel();assert.equal(canvas.classList.contains('hidden'),false);
+  let sumiu=0;const add=canvas.classList.add;canvas.classList.add=v=>{if(v==='hidden')sumiu++;add(v);};
+  for(let i=0;i<3;i++){f.api.refreshMenuEquipment();await tick();}
+  assert.equal(sumiu,0);assert.equal(f.modelBuilds(),1);assert.equal(f.mountedModel(),montado);
+};
+const novaPintura=async(f,paints)=>{
+  f.api.pvSetChar(base);await tick();
+  const canvas=f.node('char-preview');let sumiu=0;const add=canvas.classList.add;canvas.classList.add=v=>{if(v==='hidden')sumiu++;add(v);};
+  paints.ak='ouro-ak';f.api.refreshMenuEquipment();await tick();
+  assert.equal(f.modelBuilds(),2);assert.equal(sumiu,0);
+};
+const lobby3d=extra=>({lean:false,threeD:true,realModel:true,screen:'hub',paints:{},...extra});
+test('an inventory or pass event keeps the mounted character on screen',()=>mesmoBoneco(fixture(lobby3d())));
+test('new paint on the same character swaps the model without showing the portrait',()=>{const paints={};return novaPintura(fixture(lobby3d({paints})),paints);});
+test('going back to the mounted character before the other one loads shows it again',async()=>{
+  const f=fixture(lobby3d());f.api.pvSetChar(base);await tick();
+  f.api.pvSetChar({...base,skinId:null});assert.equal(f.node('char-preview').classList.contains('hidden'),true);
+  f.api.pvSetChar(base);assert.equal(f.node('char-preview').classList.contains('hidden'),false);await tick();
+  assert.equal(f.modelBuilds(),1);
 });
 test('width change events reconcile the visible hub in both directions',()=>{
   const f=fixture({narrow:true,lean:false,threeD:true,screen:'hub'});f.api.pvSetChar(base);
@@ -331,7 +358,7 @@ test('hover and click share the in-flight GLB and wait for the shared idle clip'
   const preload = vm.runInNewContext('let _clips, _sharedClipsRequest;\n'
     + glbRaw.slice(start, end).replace('export ', '') + '\npreloadCharacterAssets', {
     ANIM_DIR:'shared', STATES:['idle'], OPT_STATES:[], GLB_CHARS:new Set(['barbudo']),
-    _base:new Map(), _bodyOrigins:new WeakMap(), _clipsByChar:{},
+    _base:new Map(), _bodyOrigins:new WeakMap(), _clipsByChar:{}, temPorte:()=>false,
     preloadWeapons:async ids=>{weapons.push(ids);}, characterRelease:()=>null, assetUrl:id=>id, revDe:()=>null,
     animIndex:async()=>({clipes:{}}),
     loadGLB:url=>{loads.push(url);return url==='shared.glb'?animations:body;},
@@ -425,6 +452,7 @@ test('inventory and account refresh retain the open selection and clear the old 
   f.selection({...base,skinId:null});f.accountSkin('lula-cyborg');f.api.refreshMenuEquipment();
   assert.equal(f.node('char-preview-static').src,'/img/chars/barbudo.webp?v=fixture');
 });
+const PINTURAS={};
 const replace=(from,to)=>value=>{assert.equal(value.split(from).length-1,1,'mutation anchor missing or ambiguous');return value.replace(from,to);};
 for(const [name,mutate,probe,options={}] of [
   ['hardcoded PT preview branch',replace("const previewCopy = (pt, en) => LANG === 'en' ? en : pt;",'const previewCopy = (pt, en) => pt;'),f=>{f.api.showStaticPreview(cyborg);assert.equal(f.node('char-preview-weapon').textContent,'Paint: Pistol · Ouro');},{lang:'en',vibe:'pistol',paints:{pistol:'ouro-pistol'}}],
@@ -433,19 +461,24 @@ for(const [name,mutate,probe,options={}] of [
   ['reduced motion ignored',replace('if(!src || pvReducedMotion.matches','if(!src || false'),f=>{f.api.pvSetVideo(cyborg);assert.equal(f.video.src,'');},{reduced:true}],
   ['same presentation reloads',replace('if(key===pvStaticKey)return;',''),f=>{f.api.pvSetChar(base);f.api.pvSetVideo(base);const n=f.video.loads;f.api.pvSetChar(base);f.api.pvSetVideo(base);assert.equal(f.video.loads,n);}],
   ['old image failure retained',replace('image.onerror = () => {if(my!==pvImageToken)return;','image.onerror = () => {'),f=>{f.api.showStaticPreview(cyborg);const old=f.node('char-preview-static').onerror;f.api.showStaticPreview(base);f.node('char-preview-static').onload();old();assert.equal(f.node('char-preview-static').classList.contains('hidden'),false);}],
-  ['explicit base trial overwritten',replace("Object.prototype.hasOwnProperty.call(def,'skinId')?def.skinId:equippedTretaSkin(def.id)",'equippedTretaSkin(def.id)'),f=>{f.api.pvSetChar({...base,skinId:null});assert.equal(f.node('char-preview-static').src,'/img/chars/barbudo.webp?v=fixture');}],
+  ['explicit base trial overwritten',replace("Object.prototype.hasOwnProperty.call(def,'skinId')?def.skinId:host.loja.skin(def.id)",'host.loja.skin(def.id)'),f=>{f.api.pvSetChar({...base,skinId:null});assert.equal(f.node('char-preview-static').src,'/img/chars/barbudo.webp?v=fixture');}],
   ['poster failure forgotten when video stops',replace('if(label && pvPosterFailure){','if(false){'),async f=>{f.api.showStaticPreview(cyborg);f.api.pvSetVideo(cyborg);f.video.onloadeddata();await tick();f.node('char-preview-static').onerror();f.reduceMotion();assert.match(f.node('char-preview-skin').textContent,/indisponível/);}],
   ['failed play promotes video',replace('try{await video.play();}catch{if(my===pvVidToken)pvStopVideo();return;}','void video.play().catch(()=>{});'),async f=>{f.api.pvSetVideo(cyborg);f.video.onloadeddata();await tick();assert.equal(f.box.classList.contains('has-video'),false);},{play:()=>Promise.reject(new Error('fixture blocked'))}],
   ['compact thumbnail renders on the GPU',replace('staticPreviews || pvCompact.matches','staticPreviews'),f=>{f.api.pvThumb(base);assert.equal(f.thumbnailRenders(),0);},{compact:true,lean:false}],
-  ['3D return leaves canvas hidden',replace("$('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');",''),f=>{f.api.pvSetChar(base);f.compact(false);f.api.refreshMenuEquipment();assert.equal(f.node('char-preview').classList.contains('hidden'),false);},{compact:true,lean:false,threeD:true}],
+  ['3D return leaves canvas hidden',replace("$('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');",''),f=>{f.api.pvSetChar(base);f.compact(false);assert.equal(f.node('char-preview').classList.contains('hidden'),false);},{compact:true,lean:false,threeD:true}],
   ['team preview preloads hidden models',replace('const ready = previewUsesStills() ?','const ready = false ?'),async f=>{f.api.ensureTeamPreviews();await tick();assert.equal(f.preloads(),0);},{compact:true,lean:false,teamVisible:true}],
-  ['width change listener removed',replace("pvNarrow.addEventListener?.('change',()=>refreshMenuEquipment());",''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
+  ['width change listener removed',replace("pvNarrow.addEventListener?.('change',()=>aoTrocarDeTela());",''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
+  ['compact screen listener removed',replace("pvCompact.addEventListener?.('change',()=>aoTrocarDeTela());",''),f=>{f.api.pvSetChar(base);f.compact(false);assert.equal(f.node('char-preview').classList.contains('hidden'),false);},{compact:true,lean:false,threeD:true}],
+  ['screen change reaches nobody',replace('aoTrocarDeTela: () => refreshMenuEquipment()','aoTrocarDeTela: () => {}'),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
+  ['screen change wiring dropped by the module',replace('aoTrocarDeTela = pagina.aoTrocarDeTela;',''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
   ['selection opens after video setup',replace("show('char-select');\n  if (firstRow) selectChar(firstChar, firstRow);","if (firstRow) selectChar(firstChar, firstRow);\n  show('char-select');"),f=>{f.api.pickTeam('E');assert.equal(f.video.src,presentation.video.webm+'?v=fixture');},{screen:'team'}],
   ['hidden hero image still loads',replace('if(!previewHeroVisible()){','if(false){'),f=>{f.api.pvSetChar(base);assert.equal(f.node('char-preview-static').src,'');},{compact:true}],
   ['inactive compact card still loads',replace('if(!active){','if(false){'),f=>{f.api.pvSetChar(base);assert.equal(f.node('hub-character-portrait').src,'');},{compact:true}],
   ['idle overwrites the selected angle',replace('if (!pv.travado && !pvReducedMotion.matches) {\n        if (pv.ctrl)','pv.model.rotation.y += pvDt * 0.9;\n      if (!pv.travado && !pvReducedMotion.matches) {\n        if (pv.ctrl)'),f=>{const model={rotation:{y:0}};f.api.preview({model,r:{render(){}}});f.api.frame(0.05);assert.equal(model.rotation.y,0);}],
   ['reduced motion still advances idle',replace('if (!pv.travado && !pvReducedMotion.matches) {','if (!pv.travado) {'),f=>{let updates=0;f.api.preview({model:{rotation:{y:0}},ctrl:{update(){updates++;}},r:{render(){}}});f.api.frame(0.05);assert.equal(updates,0);},{reduced:true}],
   ['locked preview still advances idle',replace('if (!pv.travado && !pvReducedMotion.matches) {','if (!pvReducedMotion.matches) {'),f=>{const c=frameCounts({travado:true},f);assert.equal(c.updates,0);}],
+  ['every event remounts the lobby character',replace('if (p.montado === chave) { showCanvas(); return; }',''),mesmoBoneco,lobby3d()],
+  ['same body hides while the new paint loads',replace("if (p.corpo !== corpo || $('char-preview')?.classList.contains('hidden')) showStaticPreview(def);",'showStaticPreview(def);'),f=>novaPintura(f,PINTURAS),lobby3d({paints:PINTURAS})],
   ['late GLB mounts in a hidden preview',replace('if (my !== pvToken || !previewHeroVisible()) return;','if (my !== pvToken) return;'),async f=>{f.api.pvSetChar(base);f.show('team-select');await tick();assert.equal(f.modelBuilds(),0);},{lean:false,threeD:true,realModel:true}],
   ['late fallback mounts in a hidden preview',replace('if (my === pvToken && previewHeroVisible()) showStaticPreview(def);','if (my === pvToken) showStaticPreview(def);'),async f=>{f.api.pvSetChar(base);f.show('team-select');await tick();assert.equal(f.node('char-preview-static').src,'');},{lean:false,threeD:true,realModel:true,preload:()=>Promise.reject(new Error('fixture failed'))}],
   ['hidden team slots are populated',replace('if (!box || !(box.checkVisibility?.() ?? box.getClientRects().length > 0)) continue;','if (!box) continue;'),async f=>{f.api.ensureTeamPreviews();await tick();assert.equal(f.node('#btn-team-e .team-chars').innerHTML,'');},{lean:false}],
@@ -701,7 +734,7 @@ for(const [event,anchor] of [['pointermove','pv.renderDirty = true; }'],['wheel'
 });
 function thumbnailInvalidation(mutate=value=>value){
  const p={model:{visible:true},scene:{add(){},remove(){}},r:{render(){},domElement:{}},renderDirty:false};
- const code=raw.slice(raw.indexOf('function snapThumb('),raw.indexOf('// Each character shows off a weapon'));
+ const code=raw.slice(raw.indexOf('function snapThumb('),raw.indexOf('const ORDEM_ARMA_EQUIPADA'));
  vm.runInNewContext(mutate(code)+'\nsnapThumb({},"fallback");',{ensurePreview:()=>p,thumbCam(){},THUMB_PX:128,document:{createElement:()=>({getContext:()=>({fillRect(){},drawImage(){}}),toDataURL:()=>''})}});
  return p;
 }

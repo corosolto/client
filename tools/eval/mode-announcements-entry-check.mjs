@@ -38,10 +38,10 @@ function fixture({ params = '', testMode = false, intro = null } = {}) {
       querySelector: (sel) => { if (sel.includes(':modal')) throw new SyntaxError(`'${sel}' is not a valid selector.`); return null; } }, _splashReady: true,
     performance: { now: () => 100 }, _entradaEm: 0,
     loadingStage: { hide: noop }, dockLoadingCharacter: noop,
-    window: {}, contagem: { evento: noop }, marcoFunil: noop, _lobbyEntrou: () => lobby++, focusMenu: noop,
+    window: {}, host: { medicao: { contou: noop, marco: noop, entrouNoLobby: () => lobby++ } }, focusMenu: noop,
     inspectionScreen: false, testMode, params: new URLSearchParams(params), mapasDoMenu: () => ['operacao_flavio'],
     setTimeout: (fn, ms) => { timers.set(ms, fn); return ms; }, clearTimeout: ms => timers.delete(ms),
-    musicArmed: false, musicFade: null, startMenuMusic: noop, __loadAnnouncement: () => pending,
+    menuMusica: { entra: noop }, __loadAnnouncement: () => pending,
   });
   new vm.Script(main).runInContext(context);
   return { context, sp, timers, classes, get lobby() { return lobby; }, get opens() { return opens; }, get removed() { return removed; },

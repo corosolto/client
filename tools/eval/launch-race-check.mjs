@@ -115,22 +115,23 @@
      quedacega    o `catch` volta a limpar a tela sem perguntar de quem é o lançamento
                                                                      -> LR8
      modalfora    só o `fail` escapa da guarda do `catch`            -> LR8
-     modopreferencia  substitui SÓ a declaração extraída modoEfetivoAtual por leitura
-                      direta da preferência (sem mapa de objetivo)   -> LR9 (caso
+     modopreferencia  o nascimento lê a preferência direta, sem olhar se o mapa é
+                      de objetivo                                    -> LR9 (caso
                       operacao_flavio + preferência ctf)
 
-   Nos sete mutantes a LR3 e a LR7b têm que continuar VERDES: são elas que impedem
+   Nos oito mutantes a LR3 e a LR7b têm que continuar VERDES: são elas que impedem
    "consertar" a corrida desligando o lançamento.
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { HOST_VAZIO } from '../../public/js/host.js';
 import { MAPS } from '../../public/js/maps.js';   // registro real leve (único import: shot_surfaces); sem carregaMapa, sem main
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = ['', 'semguarda', 'sempreload', 'semepoca', 'semtela', 'guardafalsa', 'quedacega', 'modalfora', 'modopreferencia'];
+const MUTANTES = ['', 'semguarda', 'semguardahd', 'sempreload', 'semepoca', 'semtela', 'guardafalsa', 'quedacega', 'modalfora', 'modopreferencia'];
 if (!MUTANTES.includes(MUT)) throw new Error(`mutante desconhecido: ${MUT}`);
 const MAIN = path.join(RAIZ, 'public/js/main.js');
 const FONTE = fs.readFileSync(MAIN, 'utf8');
@@ -160,9 +161,7 @@ const SRC_QUEDA = regiao('launch-race queda');
    linha `const ... = () =>`, fronteira exata até o fim da linha. Âncora ausente/duplicada
    ou forma que deixou de ser const de linha única = INFRAESTRUTURA: para fechado, nunca
    GREEN e nunca conta como mutante morto. O `let matchMode` NÃO é extraído — os helpers
-   leem o binding do sandbox que os cenários controlam. Mutante causal declarado
-   `modopreferencia`: SÓ a leitura de modoEfetivoAtual vira a preferência direta,
-   perdendo exclusivamente o caso objetivo+ctf da LR9. */
+   leem o binding do sandbox que os cenários controlam. */
 const linhaHelper = (prefixo) => {
   const ini = FONTE.indexOf(prefixo);
   if (ini < 0 || FONTE.indexOf(prefixo, ini + 1) >= 0) throw new Error(`INFRA: âncora de helper ausente ou duplicada (${prefixo})`);
@@ -173,6 +172,8 @@ const linhaHelper = (prefixo) => {
 };
 const SRC_MODO_OBJETIVO = linhaHelper('const modoObjetivoAtual = () =>');
 const SRC_MODO_EFETIVO = linhaHelper('const modoEfetivoAtual = () =>');
+const SRC_ACTIVE_MODE = FONTE.match(/function activeModeId\(g = game\) \{[\s\S]*?\n\}/)?.[0];
+if (!SRC_ACTIVE_MODE) throw new Error('INFRA: activeModeId ausente');
 const MODO_EFETIVO_EXEC = MUT === 'modopreferencia'
   ? 'const modoEfetivoAtual = () => matchMode;'   // MUTANTE CAUSAL: preferência sem mapa de objetivo -> LR9 (operacao_flavio/ctf)
   : SRC_MODO_EFETIVO;
@@ -236,13 +237,13 @@ function mascarar(src) {
    EXATAMENTE entre os dois quadros, que é a janela do defeito. O relógio não interessa
    aqui — o que interessa é a ordem. */
 function banco() {
-  const chamadas = { start: 0, hideLoading: 0, requestLock: 0, dispose: 0, nasceu: 0, modal: 0 };
+  const chamadas = { start: 0, hideLoading: 0, hdPronto: 0, requestLock: 0, dispose: 0, nasceu: 0, modal: 0 };
   const relatos = [];
   const eventos = [];
   let fila = [];
 
   const novoGame = (nome) => ({
-    nome,
+    nome, ctf: sandbox.__modoEfetivo() === 'ctf', arena: sandbox.__modoEfetivo() === 'arena',
     start() { chamadas.start++; },
     dispose() { chamadas.dispose++; },
     _requestLock() { chamadas.requestLock++; },
@@ -256,15 +257,18 @@ function banco() {
     Object,
     requestAnimationFrame(fn) { fila.push(fn); return fila.length; },
     hideLoading() { chamadas.hideLoading++; },
+    hdPartida: {
+      pronto() { chamadas.hdPronto++; return Promise.resolve(); },
+      libera() {},
+      descarta() {},
+    },
     testMode: false,
     $: () => ({ value: ' ruben ' }),
     nickEl: { value: 'ruben' },
     NICK_KEY: 'nick',
     localStorage: { setItem() {}, getItem: () => null },
-    socials: [],
-    getToken: () => null,
-    getAnonId: () => 'anon',
-    api: () => Promise.resolve(null),
+    host: HOST_VAZIO,
+    cartao: { redes: () => [] },
     updateAvatarVisibility() {},
     renderPlayerPlate() {},
     va: (_tipo, ev) => eventos.push(ev),
@@ -276,14 +280,17 @@ function banco() {
     Game: function Game(opcoes) {
       chamadas.nasceu++;
       this.opcoes = opcoes;
+      this.arena = !!opcoes.arena;
+      this.ctf = !this.arena && !!opcoes.ctf;
       this.start = () => { chamadas.start++; };
       this.dispose = () => { chamadas.dispose++; };
       this._requestLock = () => { chamadas.requestLock++; };
     },
     _lstat: { phase: null },
-    renderer: null, textures: null, sfx: null, settings: { bots: 4 }, economia: false,
+    renderer: null, textures: null, sfx: null, settings: { bots: 4 }, settingsDaPartida: { bots: 4 }, economia: false,
+    montaHud: () => ({}), camera3p: null, miraLente: null,
     TOUCH: false, makeNetcode: null,
-    matchRounds: () => 5,
+    matchRounds: () => 5, ehMapaJavaporcos: () => false,
     recordMatchStats() {},
     trainingEnabled: () => false,
     sendTrainingFrames() {},
@@ -313,6 +320,7 @@ function banco() {
   vm.runInContext(`${fonteEstado}
     ${SRC_MODO_OBJETIVO}
     ${MODO_EFETIVO_EXEC}
+    ${SRC_ACTIVE_MODE}
     window.novoLancamento = novoLancamento;
     window.lancamentoPerdeu = lancamentoPerdeu;
     window.soltarPartida = soltarPartida;
@@ -325,18 +333,27 @@ function banco() {
   if (MUT === 'semguarda') {
     /* MUTANTE: devolve a cauda de alpha.261 TAL E QUAL — só a guarda sai, nada é
        reordenado. Mutante que reordena não é o defeito: é outro bug. */
-    fonteCauda = fonteCauda.replace(GUARDA_CAUDA, '');
+    fonteCauda = fonteCauda.replace(new RegExp(GUARDA_CAUDA.source, 'g'), '');
+  }
+  if (MUT === 'semguardahd') {
+    fonteCauda = fonteCauda.replace(/\n  if \(lancamentoPerdeu\(meuLancamento\)\) return;(?=\n  await hdPartida\.pronto\(\);)/, '');
   }
   if (MUT === 'sempreload') {
     /* MUTANTE: a guarda do preload some INTEIRA (a da cauda fica) — o Game zumbi nascendo
        depois da desconexão, sem nenhum TypeError para delatar. */
     fonteNasc = fonteNasc.replace(GUARDA_CAUDA, '');
   }
+  if (MUT === 'modopreferencia') {
+    /* MUTANTE: o mapa de objetivo deixa de mandar e a partida nasce com a preferência. */
+    const antes = fonteNasc;
+    fonteNasc = fonteNasc.replace(/(\n\s*ctf: )MAPS\[.*?\]\.objectiveMode \? false : /, '$1');
+    if (fonteNasc === antes) throw new Error('INFRA: modopreferencia não aplicou');
+  }
   if (MUT === 'guardafalsa') {
     /* MUTANTE DE CEGUEIRA DA PRÓPRIA RÉGUA: mantém o TOKEN da guarda e mata o efeito dela.
        A LR6, que é textual, fica VERDE — e é por isso que as guardas precisam de cláusula
        EXECUTÁVEL (LR1/LR2 na cauda, LR7 no nascimento). */
-    fonteCauda = fonteCauda.replace(GUARDA_CAUDA, (m) => m.replace(')) return;', ') && false) return;'));
+    fonteCauda = fonteCauda.replace(new RegExp(GUARDA_CAUDA.source, 'g'), (m) => m.replace(')) return;', ') && false) return;'));
     fonteNasc = fonteNasc.replace(GUARDA_CAUDA, (m) => m.replace(')) return;', ') && false) return;'));
   }
   if (MUT === 'modalfora') {
@@ -366,9 +383,10 @@ function banco() {
     estado: sandbox,
     /* O lançamento inteiro visto da cauda: nasce o nº, nasce o Game, e `entre` roda no meio
        dos dois quadros — o instante exato em que a saída, a queda ou a remontagem chegam. */
-    async lancar(entre) {
+    async lancar(entre, nascida = novoGame('partida')) {
       const n = sandbox.novoLancamento();
-      sandbox.game = novoGame('partida');
+      sandbox.mapaLancamento = sandbox.currentMap;   // captura do topo de _startGame
+      sandbox.game = nascida;
       sandbox.__game = sandbox.game;
       let erro = null;
       const p = sandbox.__cauda(n, 'E', 'ruben').catch((e) => { erro = e; });
@@ -405,8 +423,8 @@ function banco() {
        depois. `game` continua sendo o objeto que a cauda velha conhece. */
   });
   const d = `remontagem entre os 2 quadros   exceção ${erro ? `"${erro.message}"` : 'nenhuma'}`
-    + `   hideLoading ${b.chamadas.hideLoading}×   game_start ${b.eventos.length}   _requestLock ${b.chamadas.requestLock}×`;
-  const certa = !erro && b.chamadas.hideLoading === 0 && b.eventos.length === 0 && b.chamadas.requestLock === 0;
+    + `   hdPronto ${b.chamadas.hdPronto}×   hideLoading ${b.chamadas.hideLoading}×   game_start ${b.eventos.length}   _requestLock ${b.chamadas.requestLock}×`;
+  const certa = !erro && b.chamadas.hdPronto === 0 && b.chamadas.hideLoading === 0 && b.eventos.length === 0 && b.chamadas.requestLock === 0;
   if (certa) ok('LR2', 'cauda velha não rouba a tela nem o funil do lançamento novo', d);
   else nok('LR2', 'cauda velha não rouba a tela nem o funil do lançamento novo', `${d}   esperado 0 em todos`);
 }
@@ -417,10 +435,10 @@ function banco() {
 {
   const b = banco();
   const erro = await b.lancar(null);
-  const d = `start ${b.chamadas.start}×   hideLoading ${b.chamadas.hideLoading}×`
+  const d = `start ${b.chamadas.start}×   hdPronto ${b.chamadas.hdPronto}×   hideLoading ${b.chamadas.hideLoading}×`
     + `   game_start ${b.eventos.filter((e) => e.name === 'game_start').length}   _requestLock ${b.chamadas.requestLock}×`
     + `   exceção ${erro ? `"${erro.message}"` : 'nenhuma'}`;
-  const certa = !erro && b.chamadas.start === 1 && b.chamadas.hideLoading === 1
+  const certa = !erro && b.chamadas.start === 1 && b.chamadas.hdPronto === 1 && b.chamadas.hideLoading === 1
     && b.chamadas.requestLock === 1 && b.eventos.filter((e) => e.name === 'game_start').length === 1;
   if (certa) ok('LR3', 'lançamento sem interrupção entrega a partida (antivacuidade)', d);
   else nok('LR3', 'lançamento sem interrupção entrega a partida (antivacuidade)', `${d}   esperado 1× em cada`);
@@ -531,7 +549,7 @@ function banco() {
       const n = b.estado.novoLancamento();
       b.estado.__nascimento(n, null, 'ruben', 'E', 'E', 'B', 4, { allyDefs: [], enemyDefs: [] }, []);
       const ctfNasc = b.estado.game && b.estado.game.opcoes ? b.estado.game.opcoes.ctf : undefined;
-      const erro = await b.lancar(null);
+      const erro = await b.lancar(null, b.estado.game);
       if (erro) throw erro;
       const ev = b.eventos.find((e) => e.name === 'game_start');
       tracos.push(`${c.mapa}/${c.pref} → mode ${ev ? ev.data.mode : 'sem game_start'} ctf ${ctfNasc} (esperado ${c.esperado}/${c.ctf}) pref após ${b.estado.matchMode}`);
@@ -560,7 +578,7 @@ function banco() {
     /* As duas guardas casam a mesma redação: aqui a mutação tem de pegar a DA CAUDA, senão
        ela arranca a do preload e a LR6 acusa o await errado. */
     const c = corpo.indexOf('RÉGUA:launch-race cauda início');
-    corpo = corpo.slice(0, c) + corpo.slice(c).replace(GUARDA_CAUDA, '');
+    corpo = corpo.slice(0, c) + corpo.slice(c).replace(new RegExp(GUARDA_CAUDA.source, 'g'), '');
   }
   if (MUT === 'sempreload') {
     /* MUTANTE: só a guarda do preload sai — a do fim da cauda fica. É o Game zumbi nascendo

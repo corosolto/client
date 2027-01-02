@@ -10,7 +10,7 @@ import { VAO_BANDS, aoBoxGeo, aoMatFactory, ContactSkirt, BASE_FLOATING, onGroun
 import { makeAerialFog } from './bloom.js';
 import { detailFor } from './textures.js';
 import { planoUV, metrosPorUV } from './map_uv.js';
-import { setMapSky } from './map_sky.js';
+import { setCeuHdri } from './map_sky.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 import { buildEscadaoHome, escadaoHomeGround } from './map_escadao_home.js';
@@ -328,8 +328,7 @@ export function buildEscadao(scene, T) {
   };
 
   /* ===================== CÉU / LUZ ===================== */
-  setMapSky(scene, T, '/img/textures/sky_rj.webp', 0xb9c6d2);
-  if (QP.get('nofog') !== '1') scene.fog = makeAerialFog('escadao');
+  setCeuHdri(scene, T, 'morro', QP.get('nofog') !== '1' ? makeAerialFog('escadao') : null);
   const hemi = new THREE.HemisphereLight(0xdfe6ee, 0x54483c, 0.9); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffd9a8, 1.65); sun.position.set(25, 40, 20); sun.castShadow = true;
   aplicaSombraSol(sun);

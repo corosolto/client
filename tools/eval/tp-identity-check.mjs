@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
+import { copiaDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const JS = path.join(ROOT, 'public/js');
@@ -41,8 +42,24 @@ const EXPECTED = {
   'glove-visibility': ['S14'],
   'glove-material-leak': ['S14'],
 };
+const TROCAS = {
+  'swap-weapon': [['buildCharacterModel(veste, { weaponId: swapBot.weapon })', 'buildCharacterModel(veste)']],
+  'own-glove': [['buildCharacterModel(def, { weaponId: w, weaponSkinId: skinTP, gloveSkinId: this.playerGloveId })', 'buildCharacterModel(def, { weaponId: w, weaponSkinId: skinTP })'],
+    ['tp.setGloveSkin(this.playerGloveId)', 'tp.setGloveSkin(null)']],
+  'glove-ready-upgrade': [['const gloveChanged = this.playerTP?.isGLB', 'const gloveChanged = false && this.playerTP?.isGLB']],
+  'glove-lazy-load': [['void gloveHandle.preload()', 'void Promise.resolve()']],
+  'glove-selection': [['this._tpGloveId !== gloveId || ', '']],
+  'glove-corpse': [['this.playerTP?.isGLB && !this._tpDead', 'this.playerTP?.isGLB']],
+  'glove-rebuild': [['if (gloveChanged && !weaponChanged && !wantUpgrade && this.playerTP.setGloveSkin)', 'if (false && gloveChanged && !weaponChanged && !wantUpgrade && this.playerTP.setGloveSkin)']],
+  'glove-visibility': [['if (tp.selfOccluded) mesh.visible = false;', 'if (false) mesh.visible = false;']],
+  'glove-first-part': [['_gloveMeshes.set(key, meshes.length ? meshes : null);', '_gloveMeshes.set(key, meshes.length ? meshes.slice(0, 1) : null);']],
+  'glove-partial-bind': [['  if (binds.some(({ bones }) => bones.some(b => !b))) return null;', '  const validBinds = binds.filter(({ bones }) => bones.every(Boolean));'],
+    ['  return binds.map(({ template, bones }) => {', '  return validBinds.map(({ template, bones }) => {']],
+  'glove-request-join': [['      if (_gloveRequests.has(key)) return _gloveRequests.get(key);', '']],
+  'glove-material-leak': [['        mesh.material.dispose();', '']],
+};
 const sha = (v) => createHash('sha256').update(v).digest('hex');
-const sources = () => Object.fromEntries(['game.js', 'main.js', 'glbchars.js'].map(f => [f, sha(fs.readFileSync(path.join(JS, f)))]));
+const sources = () => Object.fromEntries(['game.js', 'corpo-3p.js', 'main.js', 'glbchars.js'].map(f => [f, sha(fs.readFileSync(path.join(JS, f)))]));
 const replaceOne = (s, a, b) => {
   if (s.split(a).length !== 2 || a === b) throw Error(`Âncora não única/mutação inerte: ${a.slice(0, 80)}`);
   return s.replace(a, b);
@@ -122,40 +139,10 @@ async function worker(fixture, mutant) {
     };
     const weapons = await import('../../public/js/weapons.js');
     let G, actual;
-    if (['swap-weapon', 'own-glove', 'glove-first-part', 'glove-partial-bind', 'glove-ready-upgrade', 'glove-lazy-load', 'glove-request-join', 'glove-selection', 'glove-corpse', 'glove-rebuild', 'glove-visibility', 'glove-material-leak'].includes(mutant)) {
-      let s = fs.readFileSync(path.join(JS, 'game.js'), 'utf8');
-      if (mutant === 'swap-weapon') s = replaceOne(s, 'buildCharacterModel(veste, { weaponId: swapBot.weapon })', 'buildCharacterModel(veste)');
-      if (mutant === 'own-glove') s = replaceOne(s, 'buildCharacterModel(def, { weaponId: w, weaponSkinId: skinTP, gloveSkinId: this.playerGloveId })', 'buildCharacterModel(def, { weaponId: w, weaponSkinId: skinTP })');
-      if (mutant === 'own-glove') s = replaceOne(s, 'tp.setGloveSkin(this.playerGloveId)', 'tp.setGloveSkin(null)');
-      if (mutant === 'glove-ready-upgrade') s = replaceOne(s, 'const gloveChanged = this.playerTP?.isGLB', 'const gloveChanged = false && this.playerTP?.isGLB');
-      if (mutant === 'glove-lazy-load') s = replaceOne(s, 'void gloveHandle.preload()', 'void Promise.resolve()');
-      if (mutant === 'glove-selection') s = replaceOne(s, 'this._tpGloveId !== gloveId || ', '');
-      if (mutant === 'glove-corpse') s = replaceOne(s, 'this.playerTP?.isGLB && !this._tpDead', 'this.playerTP?.isGLB');
-      if (mutant === 'glove-rebuild') s = replaceOne(s, 'if (gloveChanged && !weaponChanged && !wantUpgrade && this.playerTP.setGloveSkin)', 'if (false && gloveChanged && !weaponChanged && !wantUpgrade && this.playerTP.setGloveSkin)');
-      if (mutant === 'glove-visibility') s = replaceOne(s, 'if (tp.selfOccluded) mesh.visible = false;', 'if (false) mesh.visible = false;');
-      const tmp = fs.mkdtempSync(path.join(ROOT, 'node_modules', '.tp-identity-'));
-      try {
-        const prefix = pathToFileURL(JS).href;
-        const absoluteImports = text => text.replace(/from '(\.\/[^']+)'/g, (_, rel) => `from ${JSON.stringify(prefix + rel.slice(1))}`)
-          .replace(/import\('\.\//g, `import('${prefix}/`);
-        let gloveModule = pathToFileURL(path.join(JS, 'glbchars.js')).href;
-        if (['glove-first-part', 'glove-partial-bind', 'glove-request-join', 'glove-material-leak'].includes(mutant)) {
-          let gs = fs.readFileSync(path.join(JS, 'glbchars.js'), 'utf8');
-          if (mutant === 'glove-first-part') gs = replaceOne(gs, '_gloveMeshes.set(key, meshes.length ? meshes : null);', '_gloveMeshes.set(key, meshes.length ? meshes.slice(0, 1) : null);');
-          else if (mutant === 'glove-partial-bind') {
-            gs = replaceOne(gs, '  if (binds.some(({ bones }) => bones.some(b => !b))) return null;', '  const validBinds = binds.filter(({ bones }) => bones.every(Boolean));');
-            gs = replaceOne(gs, '  return binds.map(({ template, bones }) => {', '  return validBinds.map(({ template, bones }) => {');
-          }
-          else if (mutant === 'glove-request-join') gs = replaceOne(gs, '      if (_gloveRequests.has(key)) return _gloveRequests.get(key);', '');
-          else gs = replaceOne(gs, '        mesh.material.dispose();', '');
-          out.mutatedGlbchars = sha(gs);
-          const gf = path.join(tmp, 'glbchars.mjs'); fs.writeFileSync(gf, absoluteImports(gs)); gloveModule = pathToFileURL(gf).href;
-          s = replaceOne(s, "from './glbchars.js'", `from ${JSON.stringify(gloveModule)}`);
-        }
-        G = await import(gloveModule); out.mutatedGame = sha(s); s = absoluteImports(s);
-        const f = path.join(tmp, 'game.mjs'); fs.writeFileSync(f, s); actual = await import(pathToFileURL(f).href);
-      } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
-    } else { G = await import('../../public/js/glbchars.js'); actual = await import('../../public/js/game.js'); }
+    if (TROCAS[mutant]) {
+      const modulo = copiaDoJogo(TROCAS[mutant], ['glbchars.js']);
+      G = await modulo('glbchars.js'); actual = { ...await modulo('game.js'), ...await modulo('partida-na-tela.js') };
+    } else { G = await import('../../public/js/glbchars.js'); actual = { ...await import('../../public/js/game.js'), ...await import('../../public/js/partida-na-tela.js') }; }
     const textures = H.initTextures();
     const settings = { bots: 1, allyBots: 0, enemyBots: 1, quality: 'low', difficulty: 'normal', sens: 1 };
     const roster = { allyDefs: [], enemyDefs: [H.CHARACTERS.find(c => c.id === 'capitao')] };
@@ -332,6 +319,9 @@ async function worker(fixture, mutant) {
       let block = source.slice(source.indexOf(start), source.indexOf(end) + end.length); out.birthSlice = sha(block);
       const chain = 'bodyPreloads.then(() => playerGloveId ? getGloveHandle(charId, playerSkinId)?.preload() : null)';
       if (mutant !== 'glove-preload') block = replaceOne(block, chain, `captureGloveBarrier(${chain})`);
+      // a câmera de 3ª pessoa e a mira na lente descem entre a barreira e o nascimento; num runner lento o disco esconderia a barreira furada (C2 a C4)
+      block = replaceOne(block, "import('./camera3p.js')", 'Promise.resolve({ camera3pNova: () => null })');
+      block = replaceOne(block, "import('./mira-lente.js')", 'Promise.resolve({ MiraLente: null })');
       out.observedBirthSlice = sha(block);
       const born = []; let loads, glovePromise, gloveBarrier;
       let seq = 0, diagOrder = -1, gloveOrder = -1; const diag = [];
@@ -365,13 +355,13 @@ async function worker(fixture, mutant) {
         },
         playerWeaponSkins: {}, preloadWeaponSkinCandidate: noop, playerKnifeSkinId: null, sfx: H.sfx,
         preloadMapProps: noop, mapPropIds: () => [], mapaPartida: {}, MOBILE_AUTO: true, preloadMapAmbientLife: noop,
-        preloadFPArms: noop, preloadAuthoredFamilies: noop, authoredBootFamilies: () => [], _vmBootWeapons: ['pistol'],
-        lancamentoPerdeu: () => false, meuLancamento: 1, sessao: null, _lstat: {}, Game, settings: settingsOffline, tamanhoTime: 1,
+        carregaTroca: noop, preloadFPArms: noop, preloadAuthoredFamilies: noop, authoredBootFamilies: () => [], _vmBootWeapons: ['pistol'],
+        lancamentoPerdeu: () => false, meuLancamento: 1, sessao: null, _lstat: {}, baixaPartida: async () => ({ Game, montaHud: H.montaHud, makeNetcode: null }), settings: settingsOffline, tamanhoTime: 1,
         settingsDaPartida: settingsOffline, introAbort: new AbortController(), continuaPartida: false, ehMapaJavaporcos, MAPS: H.MAPS,
-        renderer: H.renderer, textures, montaHud: H.montaHud, playerSkinId: null, playerEyewearId: null, side: 'E', faction: 'E', enemyFac: 'B',
+        renderer: H.renderer, textures, playerSkinId: null, playerEyewearId: null, side: 'E', faction: 'E', enemyFac: 'B',
         currentMap: 'posto_treta', $: () => ({ value: 'SIM' }), testMode: true, TOUCH: false, matchRoster: roster,
         matchWeapons: ['pistol'], economia: false, matchMode: 'dm', sanitizeRounds: () => 5, matchRounds: () => 5,
-        recordMatchStats() {}, trainingEnabled: () => false, sendTrainingFrames() {}, window: globalThis, game: null,
+        recordMatchStats() {}, trainingEnabled: () => false, sendTrainingFrames() {}, window: globalThis, params: new URLSearchParams(), game: null,
       };
       const pending = new Function(...Object.keys(env), `return (async()=>{${block}\n})();`)(...Object.values(env));
       await Promise.allSettled((loads || []).filter(p => p !== gloveBarrier));

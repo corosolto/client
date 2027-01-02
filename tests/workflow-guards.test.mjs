@@ -354,6 +354,8 @@ test('AF4 ignores flags printed after the merge invocation', (t) => {
   assertGuardFailure(run(AUTOFIX_CHECK, dir), 'AF4');
 });
 
+const PARTIDA_MS = 20000;
+
 test('pre-push lockf fallback waits for the current gate owner', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'corosolto-prepush-lock-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -392,6 +394,10 @@ if [[ "$2" == check:prepush ]]; then
     printf '%s\\n' 'eval:error-console verde: fixture' 'FALHA: gate do fixture'
     exit 4
   fi
+  if [[ "$LOCK_RUN_ID" == named ]]; then
+    printf '%b\\n' 'not ok 20 - caso do fixture' '  \\033[31mfalhou:\\033[0m eval:fixture-a, eval:fixture-b' '' 'pre-push: eval:fixture-lento levou 17s; se for sempre assim, tire dali'
+    exit 1
+  fi
   echo 'pre-push: plano do fixture'
 fi
 `);
@@ -406,7 +412,7 @@ lock="$1.$LOCK_SUFFIX.fake"
 shift
 if ! mkdir "$lock" 2>/dev/null; then
   [[ "$fail_fast" == 1 ]] && exit 75
-  while ! mkdir "$lock" 2>/dev/null; do sleep 0.05; done
+  while ! mkdir "$lock" 2>/dev/null; do [[ -d "\${lock%/*}" ]] || exit 70; sleep 0.05; done
 fi
 echo "$LOCK_RUN_ID" > "$LOCK_ACQUIRED"
 trap 'rmdir "$lock"' EXIT
@@ -437,7 +443,8 @@ trap 'rmdir "$lock"' EXIT
     child.on('close', (status, signal) => resolve({ status, signal, stdout, stderr }));
   });
   const first = runHook('first');
-  const acquisitionDeadline = Date.now() + 2000;
+  // Só espera o processo nascer: com a máquina cheia ele passa de 2 s, e a ordem da fila é cobrada abaixo.
+  const acquisitionDeadline = Date.now() + PARTIDA_MS;
   while (!existsSync(acquired) && Date.now() < acquisitionDeadline) {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
@@ -449,7 +456,7 @@ trap 'rmdir "$lock"' EXIT
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /pre-push: plano do fixture/);
   }
-  assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second']);
+  assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'second']);
   assert.deepEqual(readdirSync(logDir), []);
 
   const failure = await runHook('failure');
@@ -463,7 +470,7 @@ trap 'rmdir "$lock"' EXIT
   assert.equal(invalid.signal, null, invalid.stderr);
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /não foi possível criar o log temporário/);
-  assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second', 'failure', 'failure']);
+  assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'second', 'failure']);
 
   const readonly = join(dir, 'readonly-temp-dir');
   mkdirSync(readonly, { mode: 0o500 });
@@ -473,21 +480,27 @@ trap 'rmdir "$lock"' EXIT
     assert.match(denied.stderr, /não foi possível criar o log temporário/);
     assert.deepEqual(readdirSync(readonly), []);
   } finally { chmodSync(readonly, 0o700); }
-  assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second', 'failure', 'failure']);
+  assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'second', 'failure']);
 
   if (process.platform === 'linux') {
     const flock = spawnSync('/bin/bash', ['-lc', 'command -v flock'], { encoding: 'utf8' }).stdout.trim();
     assert.ok(flock, 'fixture Linux precisa do flock real');
     symlinkSync(flock, join(bin, 'flock'));
     const nativeFirst = runHook('flock-first');
-    const deadline = Date.now() + 2000;
+    const deadline = Date.now() + PARTIDA_MS;
     while (!readFileSync(trace, 'utf8').includes('flock-first') && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
     assert.match(readFileSync(trace, 'utf8'), /flock-first/);
     const nativeSecond = runHook('flock-second');
     for (const result of await Promise.all([nativeFirst, nativeSecond])) assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second', 'failure', 'failure', 'flock-first', 'flock-first', 'flock-second', 'flock-second']);
+    assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'second', 'failure', 'flock-first', 'flock-second']);
     assert.deepEqual(readdirSync(logDir), []);
   }
+
+  const named = await runHook('named');
+  assert.equal(named.status, 1);
+  assert.match(named.stdout, /check:prepush — eval:fixture-a, eval:fixture-b: not ok 20 - caso do fixture/);
+  assert.doesNotMatch(named.stdout, /levou 17s/);
+  assert.deepEqual(readdirSync(logDir), []);
 });
 
 test('pre-push gates never receive the Git variables of the repository being pushed', (t) => {
@@ -519,7 +532,7 @@ test('pre-push gates never receive the Git variables of the repository being pus
   git(clone, 'commit', '-q', '-m', 'x', '-m', 'Agent: fixture');
   git(clone, 'worktree', 'add', '-q', '-b', 'feat', linked);
   git(linked, 'push', '-q', 'origin', 'feat');
-  assert.equal(readFileSync(join(dir, 'portoes'), 'utf8'), 'rodou\nrodou\n');
+  assert.equal(readFileSync(join(dir, 'portoes'), 'utf8'), 'rodou\n');
   assert.equal(git(clone, 'config', 'core.bare'), 'false', 'a gate turned the pushed clone into a bare repository');
   assert.equal(readFileSync(join(dir, 'herdado'), 'utf8'), '');
 });

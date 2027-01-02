@@ -60,7 +60,8 @@ const RAMPA_X0 = CANAL_X1, RAMPA_X1 = CORREGO_X1;   // 3 → 5
 /* TRAVESSIA ALTA (28/08, pedido do dono: "a rampa por cima dos barracos... o barraco tem
    que dar pra entrar nele e depois pegar a rampa por cima pro outro lado do mapa").
    z = -11 cai entre as pontes de -22 e 0, entao a rota alta nao duplica a de baixo. */
-const PASS = { z: -11, y: 5.6, meiaL: 1.25, x0: 13.6 };   // x0 = pe da rampa em cada margem
+/* A cenografia HD usa este tabuleiro para medir a folga dos cabos. */
+export const PASS = Object.freeze({ z: -11, y: 5.6, meiaL: 1.25, x1: RAMPA_X1, x0: 13.6 });   // x0 = pe da rampa em cada margem
 
 export const CORREGO_PROPS = ['pilha_pneus', 'tires', 'dumpster', 'moto_cg', 'fusca',
   'mesa_guardasol', 'guarda_sol', 'stall', 'arara_roupas', 'caixa_som', 'fav_house',
@@ -1401,7 +1402,7 @@ export function buildCorrego(scene, T) {
     { ax: -8.2, az: -16.9, bx: -4.6, bz: -11.45, y: S_LAJE, meiaL: 0.55 },
     { ax: -16.43, az: -21.7, bx: -16.43, bz: -23.6, y: S_LAJE, meiaL: 0.5, topo: true },
   ];
-  /* alcance do pulo MEDIDO no game.js (vel 5,0 / g 20,6 / PLAYER_SPEED 5,35): 2,60 m
+  /* alcance do pulo MEDIDO no movimento.js (vel 5,0 / g 20,6 / PLAYER_SPEED 5,35): 2,60 m
      no plano, apex 0,61 m — vaos <= 2,2 (x0,85) e subidas por pulo <= 0,5. BUG-85. */
   const TAMPOS = [
     { x: -12.5, z: -8.8, y: 0.52 },   // degrau de entrada (0,52 <= 0,55 do corpo);
@@ -1612,7 +1613,7 @@ export function buildCorrego(scene, T) {
   for (const sz of [-1, 1]) linha(0, sz * 35.5, 0, sz * 30.5, 1.6, 0.3);
 
   /* ARESTA TAMBÉM PRECISA SER SUBÍVEL, não só desimpedida: sem a cláusula de altura o
-     A* liga o fundo (−1,75) ao passeio (0). 0,55 m = STEP_H do game.js — bot e corpo concordam no degrau. */
+     A* liga o fundo (−1,75) ao passeio (0). 0,55 m = STEP_H do movimento.js — bot e corpo concordam no degrau. */
   const DEGRAU_WP = 0.55;
   const segClear = (a, b) => {
     let y0 = groundHeightAt(a.x, a.z);

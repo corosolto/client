@@ -2,18 +2,12 @@
    Cada controle novo aciona um do hub (main.js): nenhum estado novo, nada simulado. Régua: tools/eval/ui-v3-lobby.mjs. */
 import { tr, frase, LANG } from '../i18n.js';
 import { VERSION } from '../version.js';
-import { tretaLoja, abrirTretaSkin } from '../treta-store.js';
-import { montarPlacar } from './ranking.js';
 import { wallpaperJavaporcos } from '../javaporcos_apresentacao.js';
 import { RESUMO_ONDAS } from '../javaporcos_partida.js';
 import { anunciarJavaporcos } from '../javaporcos_novidade.js';
 import { montarPainelFlavio } from './flavio.js';
-import { abrirPasse } from './passe.js';
-import { ligarFestaPasse, liberarFestaPasse } from './passe-festa.js';
-import { passeEstado, passeFalhou, carregarPasse, PASSE_EVENTO } from '../passe.js';
-import { anunciarPasseNaVez } from '../passe-anuncio.js';
-import { abrirLoginPrompt } from '../login-prompt.js';
 
+let doSite;   // placar, passe e vitrine: quem hospeda entrega em ligar() (host.telas.doLobby)
 const $ = (id) => document.getElementById(id);
 function no(tag, cls = '', texto = '') {
   const e = document.createElement(tag);
@@ -38,7 +32,7 @@ const ehGuest = () => ($('hub-account-login')?.dataset.state || 'guest') === 'gu
    esteve o placar — o rótulo antigo prometia uma tela de patente que não existe. */
 const ABAS = [
   { id: 'jogar', rotulo: 'JOGAR', ir: () => abaDoHub('jogar') },
-  { id: 'passe', rotulo: 'PASSE', ir: () => abrirPasse(), soComServidor: true },
+  { id: 'passe', rotulo: 'PASSE', ir: () => doSite.passe.abrir(), soComServidor: true },
   { id: 'ranking', rotulo: 'RANKING', ir: () => abaDoHub('ranking') },
   { id: 'loja', rotulo: 'LOJA', ir: () => { abaDoHub('loja'); if (filtroLoja() === 'owned') document.querySelector('[data-treta-filter="all"]')?.click(); } },
   { id: 'armario', rotulo: 'ARMÁRIO', ir: () => {
@@ -68,7 +62,7 @@ function montarAbas(header) {
     if (a.href) b.href = a.href; else { b.type = 'button'; b.addEventListener('click', a.ir); }
     /* PASSE: selo pulsante com os níveis prontos para resgatar (claimable do servidor) */
     if (a.id === 'passe') { const selo = no('span', 'tp-lobby-aba__selo tp-num'); selo.hidden = true; selo.setAttribute('aria-hidden', 'true'); b.appendChild(selo); }
-    if (a.soComServidor) b.hidden = !passeEstado();
+    if (a.soComServidor) b.hidden = !doSite.passe.estado();
     nav.appendChild(b);
   }
   nav.appendChild(risco);
@@ -90,12 +84,13 @@ function montarAbas(header) {
   const passeAba = () => {
     const passe = nav.querySelector('[data-tp-aba="passe"]');
     if (!passe) return;
-    passe.hidden = !passeEstado();
-    const n = passeEstado()?.claimable.length || 0, selo = passe.querySelector('.tp-lobby-aba__selo');
+    const estado = doSite.passe.estado();
+    passe.hidden = !estado;
+    const n = estado?.claimable.length || 0, selo = passe.querySelector('.tp-lobby-aba__selo');
     if (selo) { selo.hidden = !n; selo.textContent = n ? String(n) : ''; }
     if (n) passe.setAttribute('aria-label', frase('passeAbaResgatar', n)); else passe.removeAttribute('aria-label');
   };
-  document.addEventListener(PASSE_EVENTO, () => { passeAba(); marcar(); });
+  doSite.passe.aoMudar(() => { passeAba(); marcar(); });
   passeAba();
   marcar();
 }
@@ -378,7 +373,7 @@ function desenharSkins(painel, estado) {
   const janela = painel.querySelector('.tp-lobby-skins__janela');
   const pontos = painel.querySelector('.tp-lobby-skins__pontos');
   if (!janela) return;
-  const d = tretaLoja();
+  const d = doSite.vitrine.skins();
   const itens = new Map(d.itens.map((s) => [s.id, s]));
   const packs = NOVIDADES_SKINS.map((id) => itens.get(id)).filter((s) => s && s.poster);
   const cartoes = packs.map((s) => {
@@ -394,7 +389,7 @@ function desenharSkins(painel, estado) {
     legenda.append(no('span', 'tp-lobby-skins__nome', s.name),
       no('span', 'tp-num tp-lobby-skins__preco', s.owned ? tr('NO SEU ARMÁRIO') : s.price != null ? `T$ ${s.price}` : ''));
     cartao.append(arte, legenda);
-    cartao.addEventListener('click', () => { abaDoHub('loja'); abrirTretaSkin(s.id); });
+    cartao.addEventListener('click', () => { abaDoHub('loja'); doSite.vitrine.abrir(s.id); });
     return cartao;
   });
   /* o ponto leva o nome do próprio pack: rótulo que já vem da loja, sem string nova pra traduzir */
@@ -637,7 +632,7 @@ function montar() {
   montarCabecalho();
   montarEsquerda(play);
   montarDireita(play);
-  montarPlacar();
+  doSite.placar.montar();
   montarPartida();
   /* Celular deitado: Flávio e invasão ficam na esquerda, compactos e nessa ordem (o lobby.css esconde o
      resto da coluna). Retrato estreito e multiplayer escondem as colunas: os dois descem para a partida. */
@@ -671,41 +666,33 @@ function semSplash() {
   });
 }
 
-/* Status do passe da conta ATUAL: espera a resposta (o pedido tem prazo de 12 s em passe.js) ou a falha;
-   o login no boot troca a conta e descarta o status anterior, então vale o evento, não a promessa. */
-function esperarPasse() {
-  if (passeEstado() || passeFalhou()) return Promise.resolve();
-  return new Promise((resolve) => {
-    const ouvir = () => { if (passeEstado() || passeFalhou()) { document.removeEventListener(PASSE_EVENTO, ouvir); resolve(); } };
-    document.addEventListener(PASSE_EVENTO, ouvir);
-    void carregarPasse();
-  });
-}
-
 /* Novidades ao entrar no lobby, uma por vez: o passe (temporada no ar segundo o servidor) vem antes da
    caça ao Javaporco, que espera a resposta do passe para não abrir na frente dele. Com outro anúncio
    aberto (Operação Flávio no 1º acesso), o passe espera ele fechar e abre na mesma visita. */
 async function anunciarNovidades() {
-  if (new URLSearchParams(location.search).has('auto')) return;
+  const busca = new URLSearchParams(location.search);
+  // convite de sala: o lobby passa em segundos e o <dialog> ficaria por cima da partida online
+  if (busca.has('auto') || busca.has('sala')) return;
   await semSplash();
-  await esperarPasse();
+  await doSite.passe.pronto();
   const noLobby = () => !menu()?.classList.contains('hidden');   // falso: a partida começou
   if (!noLobby()) return;
-  if (await anunciarPasseNaVez({ abrirPasse, entrar: () => abrirLoginPrompt('passe') }, { seguir: noLobby })) return;
+  if (await doSite.passe.anunciar({ seguir: noLobby })) return;
   if (!noLobby()) return;
   anunciarJavaporcos({
     jogar: () => $('tp-lobby-invasao')?.click(), multiplayer: () => $('hub-mp')?.click(),
   });
 }
 
-export function ligar() {
-  ligarFestaPasse();
+export function ligar(partes) {
+  doSite = partes;
+  doSite.passe.ligarFesta();
   const raiz = document.documentElement;
   const pronto = () => raiz.dataset.homeUi === 'hub' && $('hub-ui') && !$('hub-ui').hidden;
   const abrir = () => {
     montar();
     /* a celebração de nível do passe (tp/passe-festa.js) entra depois das novidades de entrada */
-    void anunciarNovidades().catch(() => {}).finally(liberarFestaPasse);
+    void anunciarNovidades().catch(() => {}).finally(() => doSite.passe.liberarFesta());
   };
   if (pronto()) { abrir(); return; }
   const espera = new MutationObserver(() => { if (pronto()) { espera.disconnect(); abrir(); } });

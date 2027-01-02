@@ -660,6 +660,12 @@ export class Sfx {
      Régua: `npm run eval:audioespacial`, cláusula ESP4. */
   static duckTiro(dist) { return dist < 12 ? 0.3 : 0.55; }
 
+  // `aoReceber` deixa o vigia da abertura ver o som chegando (main.js, `_lstat.pedacos`).
+  _corpo(res) {
+    if (!this.aoReceber || !res.body || typeof TransformStream === 'undefined') return res.arrayBuffer();
+    const conta = new TransformStream({ transform: (trecho, saida) => { this.aoReceber(); saida.enqueue(trecho); } });
+    return new Response(res.body.pipeThrough(conta)).arrayBuffer();
+  }
   /* Tiro por sample no grafo: HTMLAudio não tem pan nem `start(t)`, então pan e
      propDelay que o game.js calcula eram descartados. Régua ESP2/ESP3. */
   _loadShotSample(url) {
@@ -674,7 +680,7 @@ export class Sfx {
         try {
           const res = await fetch(encodeURI(url));
           if (!res.ok) throw new Error(`http ${res.status}`);
-          const decoded = await this.ctx.decodeAudioData(await res.arrayBuffer());
+          const decoded = await this.ctx.decodeAudioData(await this._corpo(res));
           this._shotBuf.set(url, decoded);
           return decoded;
         } catch (error) {
@@ -694,11 +700,18 @@ export class Sfx {
     const query = new URLSearchParams(location.search);
     const packId = query.has('gunpack') ? query.get('gunpack') : this.pack?.defaultWeaponPack;
     const fallbackWeapons = this.pack?.weaponPacks?.[packId]?.fallbackWeapons || [];
-    /* Armas que o pack ativo não cobre podem aparecer depois do preload inicial
-       (pickup/troca). Aquecê-las aqui evita que o primeiro uso caia no synth genérico. */
-    const requestedWeapons = [...new Set([...weapons, ...fallbackWeapons])];
-    const urls = [...new Set(requestedWeapons.flatMap((weapon) => this._weaponPool(weapon)))];
-    await Promise.all(urls.map((url) => this._loadShotSample(url)));
+    // Um take por arma segura a abertura; o resto chega depois do 1º tiro (_completarTakes).
+    // As de fora do pack ativo entram junto: podem ser pegas a qualquer hora (ESP1h).
+    const daPartida = [...new Set([...weapons, ...fallbackWeapons])].map((weapon) => this._weaponPool(weapon));
+    const outras = Object.keys(this.pack?.weaponPacks?.[packId]?.weapons || {}).map((weapon) => this._weaponPool(weapon)[0]);
+    this._takesDepois = [...new Set([...daPartida.flatMap((pool) => pool.slice(1)), ...outras])].filter(Boolean);
+    await Promise.all([...new Set(daPartida.map(([url]) => url))].filter(Boolean).map((url) => this._loadShotSample(url)));
+  }
+  async _completarTakes() {
+    const fila = this._takesDepois;
+    if (!fila?.length) return;
+    this._takesDepois = null;
+    for (const url of fila) await this._loadShotSample(url);
   }
   _weaponPack(weapon) {
     const query = new URLSearchParams(location.search);
@@ -730,7 +743,8 @@ export class Sfx {
       const index = Number.isFinite(requested) ? Math.max(1, Math.min(pool.length, requested)) - 1 : 0;
       return pool[index];
     }
-    return this._pick(pool);
+    const prontos = pool.filter((url) => this._shotBuf?.get(url));
+    return this._pick(prontos.length ? prontos : pool);
   }
   _shotSample(url, weapon, dist, vol, pan, propDelay, neutral = this.pack?.weaponSamplesAuthentic === true) {
     this.ensure();
@@ -778,6 +792,7 @@ export class Sfx {
       g.connect(pz); pz.connect(this.master);
     } else g.connect(this.master);
     src.start(t); src.stop(t + buf.duration / signature.rate + 0.05);
+    void this._completarTakes();
     return true;
   }
   /* Eventos posicionais curtos (morte/explosão) usam o mesmo contrato espacial

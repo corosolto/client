@@ -50,6 +50,24 @@ export async function transitionSlot(m, meta, current, validChar, remount) {
   return next;
 }
 
+/* Volta automática enquanto o servidor guarda o slot (45 s). Cede a quem já está entrando: com duas
+   conexões o jogador passa a assistir ao próprio corpo. Régua: tools/eval/mp-reconexao-check.mjs. */
+export async function insistirNaReconexao({
+  prazo = 45_000, primeira = 600, intervalo = 2000, agora = Date.now,
+  espera = (ms) => new Promise((r) => setTimeout(r, ms)), aviso, desistiu, naSala, entrando, entrar,
+}) {
+  const inicio = agora();
+  for (let tentativa = 1; ; tentativa += 1) {
+    if (!entrando()) aviso(tentativa);
+    await espera(Math.max(0, Math.min(tentativa === 1 ? primeira : intervalo, prazo - (agora() - inicio))));
+    if (desistiu()) return 'desistiu';
+    if (naSala()) return 'na-sala';
+    if (agora() - inicio >= prazo) return entrando() ? 'entrando' : 'prazo';
+    if (entrando()) continue;
+    try { await entrar(); } catch { /* tenta de novo até o prazo */ }
+    if (naSala()) return 'na-sala';
+  }
+}
 
 export class NetClient {
   constructor(url, { nome = null, room = null, codigo = null, pw = '', team = 'auto', ticket = '', refreshTicket = null, wt = '', wtHashes = null, csha = '' } = {}) {

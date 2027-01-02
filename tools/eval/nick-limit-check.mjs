@@ -16,10 +16,10 @@ const MUTANTES = {
   'chat-14': ['public/js/chat.js', '{2,32}$/;', '{2,14}$/;'],
   'conta-14': ['public/js/account-entry.js', 'nick.maxLength=32;', 'nick.maxLength=14;'],
   'perfil-14': ['public/js/community.js', 'input(auth.profile.nick,32)', 'input(auth.profile.nick,14)'],
-  'menu-14': ['src/pages/index.astro', 'id="nick-input" maxlength="32"', 'id="nick-input" maxlength="14"'],
+  'menu-14': ['public/jogo/telas/partida.html', 'id="nick-input" maxlength="32"', 'id="nick-input" maxlength="14"'],
   'jogo-14': ['public/js/game.js', ".trim().slice(0, 32) || tr('VOCÊ')", ".trim().slice(0, 14) || tr('VOCÊ')"],
   'killfeed-cru': ['public/js/game.js', "tr('VOCÊ') : escapeClanName(e.name)}", "tr('VOCÊ') : e.name}"],
-  'morte-cru': ['public/js/game.js', 'MORTO POR <b>${escapeClanName(h.name)}</b>', 'MORTO POR <b>${h.name}</b>'],
+  'morte-cru': ['public/js/telas-da-partida.js', 'MORTO POR <b>${escapeClanName(h.name)}</b>', 'MORTO POR <b>${h.name}</b>'],
 };
 if (mutante && !MUTANTES[mutante]) throw new Error(`mutante desconhecido: ${mutante}`);
 const ler = (rel) => {
@@ -36,7 +36,7 @@ const chat = ler('public/js/chat.js');
 const NICK_RE = eval(chat.match(/export const NICK_RE = (\/[^\n]+\/[a-z]*);/)?.[1] || 'null');
 cobra(NICK_RE && aceita(NICK_RE), 'NL1 · NICK_RE do chat aceita 2..32, recusa 33 e mantém o charset');
 
-const conta = ler('public/js/account-entry.js'), perfil = ler('public/js/community.js'), menu = ler('src/pages/index.astro'), cla = ler('src/components/ClanPage.astro');
+const conta = ler('public/js/account-entry.js'), perfil = ler('public/js/community.js'), menu = ler('public/jogo/telas/partida.html'), cla = ler('src/components/ClanPage.astro');
 const padrao = (src, re) => { const m = src.match(re); return m && new RegExp(`^(?:${m[1].replace(/\\\\/g, '\\')})$`); };
 cobra(/nick\.maxLength=32;/.test(conta) && aceita(padrao(conta, /nick\.pattern='([^']+)'/) || /x^/), 'NL2 · conta nova (account-entry): maxLength 32 e pattern 2..32');
 cobra(/'2 a 32 letras, números, ideogramas chineses, ponto, hífen ou _\.'/.test(conta), 'NL2 · conta nova diz "2 a 32"');
@@ -53,7 +53,7 @@ cobra(/const nick = key\.slice\(0, 32\);/.test(ler('src/pages/api/badge/[...path
 cobra(/String\(p\.nick\)[^\n]*\.slice\(0,32\)/.test(ler('src/lib/profile-card.mjs')), 'NL3 · cartão de perfil (OG) recebe até 32');
 
 cobra(/tr\('VOCÊ'\) : escapeClanName\(quem\.name\)\}/.test(ler('public/js/lista-abates.js')), 'NL4 · killfeed escapa o nome');
-cobra(/MORTO POR <b>\$\{escapeClanName\(h\.name\)\}<\/b>/.test(jogo), 'NL4 · tela de morte escapa o nome');
+cobra(/MORTO POR <b>\$\{escapeClanName\(h\.name\)\}<\/b>/.test(ler('public/js/telas-da-partida.js')), 'NL4 · tela de morte escapa o nome');
 
 if (falhas.length) { console.log(`\x1b[31mNICK VERMELHO: ${falhas.length}\x1b[0m`); process.exit(1); }
 if (mutante) throw new Error(`mutante ${mutante} não deixou a régua vermelha`);

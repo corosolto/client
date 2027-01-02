@@ -30,6 +30,7 @@ import { readFileSync } from 'node:fs';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 let main = readFileSync('public/js/main.js', 'utf8');
 let game = readFileSync('public/js/game.js', 'utf8');
+const escolhas = readFileSync('public/js/escolhas-da-partida.js', 'utf8');
 
 if (MUT === 'elenco-inteiro') main = main.replace(/preloadCharacterAssets\([^)]*\)/, 'preloadCharacterAssets([...GLB_CHARS])');
 if (MUT === 'sem-roster') main = main.replace(/,\s*matchRoster,/, ',');
@@ -82,7 +83,7 @@ if (!/new Game\(\{[\s\S]{0,900}?matchRoster/.test(main))
 // PL1b — o Game recebe o roster e NÃO re-sorteia quando ele vem de fora.
 if (!/matchRoster\s*=\s*null/.test(game) || !/matchRoster \|\| pickMatchRoster\(/.test(game))
   falhas.push('PL1 game.js não honra o roster recebido (re-sorteio = GLB fora do preload = procedural)');
-if (!/pickMatchRoster\(playerFaction, enemyFaction/.test(game) || !/export function pickMatchRoster/.test(game))
+if (!/function pickMatchRoster\(playerFaction, enemyFaction/.test(escolhas) || !/^export \{ pickMatchRoster, elencoDaEscolta \};$/m.test(game))
   falhas.push('PL1 pickMatchRoster não existe exportada no game.js');
 
 // PL1c — a troca de time prefere personagem já carregado (sem GLB novo no meio da partida).

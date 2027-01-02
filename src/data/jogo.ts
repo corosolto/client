@@ -76,7 +76,7 @@ export interface Arremesso {
 /* AS DUAS DE ARREMESSO - e por que elas não entram em `ARMAS`.
  *
  * O jogo tem granada e fumaça desde sempre (`_spawnGrenade`, `_explodeFrag`,
- * `_updateGrenades` em `public/js/game.js`) e o HUD as mostra em toda partida
+ * `_updateGrenades` em `public/js/granadas.js`) e o HUD as mostra em toda partida
  * ("💨 5  🧨 1", `#smoke-count`, `src/pages/index.astro`). /armas listava as 26 armas de
  * FOGO e ignorava as duas jogáveis de arremesso - a página prometia "o arsenal" e
  * entregava parte dele.

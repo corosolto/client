@@ -76,7 +76,7 @@ const MUTANTES = {
   'passe-modal-repete': ['PB1', '/js/passe-anuncio.js', [['  marcarAnuncio();\n', '\n']]],
   'personagem-travado-selecionavel': ['PB4', '/js/main.js', [["if (personagemTravado(def)) { $('hub-roster-selected')", "if (false) { $('hub-roster-selected')"]]],
   'analytics-sem-consentimento': ['PB5', '/js/passe.js', [[' || !globalThis.__csPrivacy?.allowed()) return;', ') return;']]],
-  'anuncio-com-prazo': ['PB6', '/js/tp/lobby.js', [['  await esperarPasse();', '  await Promise.race([esperarPasse(), new Promise((r) => setTimeout(r, 4000))]);']]],
+  'anuncio-com-prazo': ['PB6', '/js/tp/lobby.js', [['  await doSite.passe.pronto();', '  await Promise.race([doSite.passe.pronto(), new Promise((r) => setTimeout(r, 4000))]);']]],
   'pin-some-no-travado': ['PB7', '/js/main.js', [['      if (def.id !== efetivo) {', '      if (def.id !== currentChar) {']]],
   'cadeado-sob-o-chip': ['PB7', '/style.css', [['align-items:flex-end;justify-content:center;gap:4px;padding:0 4px 6px;', 'align-items:flex-start;justify-content:flex-end;gap:4px;padding:8px 6px 0;']]],
   'pin-fora-da-celula': ['PB7', '/style.css', [['.hub-roster-cell--travado>button:not(.hub-roster-pin),', '.hub-roster-cell--travado>button,']]],
@@ -88,13 +88,14 @@ const MUTANTES = {
   'convite-volta': ['PB3', '/js/login-prompt.js', [['    markSeen();dialog.showModal();\n', '    dialog.showModal();\n']]],
   'festa-ausente': ['PB12', '/js/tp/passe-festa.js', [['  abrirFesta(f);\n', '\n']]],
   'resgatar-tudo-paralelo': ['PB13', '/js/passe.js', [['const out = await resgatarComLimite(fila[i]);', 'const out = resgatarComLimite(fila[i]).catch(() => null);']]],
-  'selo-parado': ['PB14', '/js/tp/lobby.js', [['document.addEventListener(PASSE_EVENTO, () => { passeAba(); marcar(); });', 'document.addEventListener(PASSE_EVENTO, () => { marcar(); });']]],
+  'selo-parado': ['PB14', '/js/tp/lobby.js', [['doSite.passe.aoMudar(() => { passeAba(); marcar(); });', 'doSite.passe.aoMudar(() => { marcar(); });']]],
   'modelo-sem-dispose': ['PB15', '/js/tp/passe.js', [['  palco?.dispose();\n', '\n']]],
   'grade-vira-trilho': ['PB16', '/css/tp/passe.css', [['.tp-passe__niveis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:0;padding:6px 2px 4px;list-style:none;overflow:visible}',
     '.tp-passe__niveis{display:flex;gap:12px;margin:0;padding:2px 2px 12px;list-style:none;overflow-x:auto}.tp-passe__niveis>.tp-passe-nivel{flex:none;width:216px}']]],
   'missao-repete': ['PB17', '/js/passe.js', [['.filter((q) => q.done && !feitas.has(q.id))', '.filter((q) => q.done)']]],
   'partida-uma-vez': ['PB18', '/js/passe.js', [['Object.freeze([4000, 12000])', 'Object.freeze([4000])']]],
   'pos-partida-sem-bloco': ['PB18', '/js/tp/passe-festa.js', [['  document.addEventListener(PASSE_EVENTO, blocoResultado);\n', '\n']]],
+  'anuncio-no-convite': ['PB23', '/js/tp/lobby.js', [["busca.has('auto') || busca.has('sala')", "busca.has('auto')"]]],
   'festa-vaza-conta': ['PB19', '/js/tp/passe-festa.js', [["  document.addEventListener('cs-account-change', esquecerConta);\n", '\n']]],
 };
 function aplicarMutante(nome, texto) {
@@ -120,7 +121,7 @@ const CONTA = '00000000-0000-4000-8000-0000000000aa';
 const INJETA_PERSONAGEM = (t) => t.replace('export const CHARACTERS = [',
   "export const CHARACTERS = [\n  { id: 'capitao-caveira', team: 'E', name: 'Capitão Caveira', passe: { season: 'sessao-da-treta-s1', level: 1 },\n    blurb: 'Personagem do passe (régua).', pal: { skin: 0xe8b98a, shirt: 0x222222, pants: 0x222222, hair: 0x111111, boots: 0x111111 } },");
 
-async function abrir({ w = 1536, h = 1024, toque = false, conta = true, mock, mutante = '', personagem = null, anuncioVisto = false, recusaMedicao = false, atrasoMs = 0, flavio = false, posterQuebrado = '', auto = false, memoria = 15, atrasoPostMs = 0, seguraTreta = false }) {
+async function abrir({ w = 1536, h = 1024, toque = false, conta = true, mock, mutante = '', personagem = null, anuncioVisto = false, recusaMedicao = false, atrasoMs = 0, flavio = false, posterQuebrado = '', auto = false, sala = '', memoria = 15, atrasoPostMs = 0, seguraTreta = false }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: toque, isMobile: toque, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
@@ -194,7 +195,9 @@ async function abrir({ w = 1536, h = 1024, toque = false, conta = true, mock, mu
       await r.fulfill({ response: res, body: depois });
     });
   }
-  await page.goto(`${BASE}/?lang=pt${auto ? '&auto=E,gotinha' : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  /* o nó real não entra na régua: a sala do convite responde 404 e o lobby continua na tela */
+  if (sala) await page.route((u) => u.hostname.endsWith('corosolto.com.br'), (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
+  await page.goto(`${BASE}/?lang=pt${auto ? '&auto=E,gotinha' : ''}${sala ? `&sala=${sala}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.waitForFunction(() => !document.getElementById('splash-enter')?.classList.contains('hidden'), null, { timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(1200);
   await entrarNoLobby(page, flavio ? 'flavio' : !anuncioVisto);
@@ -448,6 +451,15 @@ async function medir(mutante = '') {
     }));
     add('PB11', gets > 0 && estado.aba && !estado.anuncio && !erros.length,
       `auto: ${gets} GET /api/passe, aba ${estado.aba ? 'visível' : 'oculta'}, anúncio ${estado.anuncio ? 'ABERTO' : 'suprimido'}${erros.length ? `, erros=${erros.join(' | ')}` : ''}`);
+    await ctx.close();
+  }
+  /* Convite de sala: o anúncio abria no lobby e continuava por cima da partida online. */
+  if (quer('PB23')) {
+    const mock = mockNoAr({ autenticado: false, xp: 0, claimed: [] });
+    const { page, ctx, gets } = await abrir({ mock, mutante, conta: false, sala: 'BR-REGUA' });
+    const estado = await page.evaluate(() => ({ lobby: !!document.querySelector('.tp-lobby-esq'), anuncio: !!document.getElementById('passe-anuncio')?.open }));
+    await foto(page, 'convite-de-sala', mutante);
+    add('PB23', gets > 0 && estado.lobby && !estado.anuncio, `convite de sala: anúncio ${estado.anuncio ? 'ABERTO por cima' : 'suprimido'} (${gets} GET /api/passe, lobby ${estado.lobby ? 'montado' : 'AUSENTE'})`);
     await ctx.close();
   }
   /* Sessão H: 1440×900, conta no nível 10 com 10 resgatáveis e sem memória: celebração, grade, prévia

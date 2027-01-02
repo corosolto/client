@@ -33,7 +33,7 @@ export async function createCharacterRuntime(root, source, overrides = {}) {
   const cleanup = () => fs.rmSync(workDir, { recursive: true, force: true });
   process.once('exit', cleanup);
   const depCache = new Map();
-  const rewrite = (dir) => (text) => text.replace(/from '([^']+)'/g, (all, specifier) =>
+  const rewrite = (dir) => (text) => text.replace(/import\('(\.[^']+)'\)/g, (all, specifier) => (fs.existsSync(path.resolve(dir, specifier)) ? `import('${dependency(specifier, dir)}')` : all)).replace(/from '([^']+)'/g, (all, specifier) =>
     specifier === 'three' ? `from '${pathToFileURL(path.join(publicDir, 'vendor/three.module.js'))}'`
       : specifier.startsWith('three/') ? `from '${pathToFileURL(path.join(publicDir, 'vendor', specifier.slice(6)))}'`
         : specifier.startsWith('.') ? `from '${dependency(specifier, dir)}'` : all);
@@ -58,7 +58,7 @@ export async function createCharacterRuntime(root, source, overrides = {}) {
   for (const key of Object.keys(overrides)) if (!depCache.has(key)) throw new Error(`troca de fonte não aplicada: ${key}`);
   const { THREE, CHARACTERS } = await import(pathToFileURL(path.join(root, 'tools/eval/harness.mjs')));
   const { GLTFLoader } = await import(pathToFileURL(path.join(publicDir, 'vendor/addons/loaders/GLTFLoader.js')));
-  const G = await import(pathToFileURL(modelPath));
+  const G = await import(pathToFileURL(modelPath)); await G.carregaPorte?.();
   const load = async (file) => {
     const bytes = stripTextures(fs.readFileSync(path.isAbsolute(file) ? file : path.join(publicDir, file)));
     return new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');

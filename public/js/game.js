@@ -2,15 +2,14 @@ import { nomeTimeJavaporcos } from './javaporcos_apresentacao.js';
 import { timesComTerritorio } from './objective-result.js';
 // Core game: FPS controller, weapons, bots, rounds, HUD.
 import * as THREE from 'three';
-import {alturaOlhos,alturaCabeca} from './player_height.js';
-import { escapeClanName } from './clan-label.js';
+import {alturaOlhos} from './player_height.js';
 import { ajustarAnisotropia } from './textures.js';
 import { MAPS, resolveMapId } from './maps.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
-import { criarOperacaoFlavio, elencoOperacaoFlavio } from './mode_operacao_flavio.js';
+import { criarOperacaoFlavio } from './mode_operacao_flavio.js';
 import { atualizaCortes } from './mapprops.js';
-import { buildCharacter, poseCharacter, byId, CHARACTERS, buildRifle, charWeapon, podeNoLado } from './characters.js';
-import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver, getGloveHandle, GloveManifestUnavailable } from './glbchars.js';
+import { buildCharacter, poseCharacter, byId, CHARACTERS, charWeapon, podeNoLado } from './characters.js';
+import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver } from './glbchars.js';
 import { weaponModel, weaponCFG, hasWeapon, preloadWeapons, ONE_HANDED, WEAPON_IDS, PISTOLS, gripPoints } from './weapons.js';
 import { buildFPArms, poseToWeapon, FP_OFF } from './fparms.js';
 import { maosFpSuportadas } from './data/fp-maos.js';
@@ -19,9 +18,6 @@ import { EMOTES_ENABLED } from './emote-features.js';
 import { VM_FRAME } from './vmattach.js';
 import { vmlabPose, VMLAB_SCOPED, VMLAB_NO_ALIGN } from './vmlab.js';
 import { buildRecoilPattern, RECOIL_PARAMS, RECOIL_PATTERN, RECOIL_CLASS, REC_DEG, REC } from './recoil.js';
-import { GPUParticles } from './gpuparticles.js';
-// radiância do céu MEDIDA por mapa (r3_fog.py) — teto de brilho da fumaça, ver _corDaFumaca
-import { skyRadiance } from './bloom.js';
 import { RecoilAxis, ViewModelRig } from './springs.js';
 import { KnifeMeleeViewModel } from './meleevm.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -38,7 +34,7 @@ import { PlayerRecorder } from './botbrain/recorder.js';   // BOTBRAIN: grava (e
 import { BotBrain } from './botbrain/brain.js';            // BOTBRAIN: inferência (rede treinada rodando no bot)
 import { createSoundscape } from './soundscape.js';        // vida 1: áudio ambiente por mapa (world.sound)
 import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não roda a passada de grafite (ver o cabeçalho de grafitar)
-import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe } from './authoredvm.js';
+import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe, limparTexturas } from './authoredvm.js';
 import { VM_RUNTIME } from './vmlaunch.js';
 import { viewmodelVisibility } from './vmvisibility.js';
 
@@ -46,23 +42,30 @@ import { WEAPONS } from './data/weapons.js';
 import { ECONOMIA, economiaLigada, MAPAS_PICKUP_GRATIS, creditar } from './economia-partida.js';
 import { CompraPartida } from './compra-partida.js';
 import { danoComArmadura, ARMADURA_MAX } from './armadura.js';
-import { vestirArmadura, ocultarArmadura } from './armadura-visual.js';
 import { perfilArma } from './data/weapon-profiles.js';
 export { perfilArma };
 import { saidaPenetracao, resolverRaio } from './ballistics.js';
 import { entradaCombatente, ALCANCE_TIRO } from './hitboxes.js';
 import { CABECAS_HITBOX, CABECA_PADRAO } from './data/cabecas-hitbox.js';
-import { cegueiraFlash, brancoEm, retidaEm } from './flashbang.js';
 import {
   BOT_DMG_PLAYER, BOT_DMG_BY_DIFF, BOT_REACT_MIN, BOT_FOCUS_MIN, BOT_OUVE_TIRO, BOT_OUVE_PASSO,
   chavesDosBots,
 } from './bot-regras.js';
 import { comBots } from './bots.js';
-import { assetUrl } from './data/asseturl.js';
-import { gradeColisores, candidatosColisao } from './collider_grid.js';
+import { comGranadas } from './granadas.js';
+import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexLajesRaycast } from './lajes_raycast_index.js';
 export { cenarioDaUrl } from './cenarios.js';
+import {
+  ROUNDS_MAX, sanitizeRounds, roundsDoCenario, BOT_WEAPON_POOL, sorteioDoElenco,
+} from './escolhas-da-partida.js';
+export {
+  ROUNDS_CUSTOM_MAX, sanitizeRounds, roundsDoCenario, CONFIRM_MIN_MS, CONFIRM_MAX_MS, confirmGate,
+  pickMatchWeapons, aguardarPreloads,
+} from './escolhas-da-partida.js';
+const { pickMatchRoster, elencoDaEscolta, _doLado, _sorteavel } = sorteioDoElenco({ CHARACTERS, byId, podeNoLado });
+export { pickMatchRoster, elencoDaEscolta };
 usarIndiceEstatico(indexLajesRaycast);
 export { saidaPenetracao, resolverRaio };
 // Reexporta pra não quebrar quem já consumia a tabela daqui: server/room.js (servidor
@@ -88,19 +91,16 @@ const VMLAB = QS.get('vmlab') === '1';
 // loadout de uma partida normal. Só é honrada junto de ?debug=1.
 const VM_QA_WEAPON = QS.get('debug') === '1' && WEAPON_IDS.includes(QS.get('vmweapon')) ? QS.get('vmweapon') : null;
 // `?debug=1` libera `[` e `]` para percorrer o arsenal sem recarregar (BUG-156).
-const VM_QA_CICLO = QS.get('debug') === '1';
-// Rodinha (invnext/invprev do CS): clique (≥50 px ou em linhas) troca por evento; gesto fino
-// de trackpad troca uma vez por gesto, que termina após 150 ms sem evento (scroll-arma-check).
-const WHEEL_NOTCH_PX = 50, WHEEL_IDLE_MS = 150;
+export const VM_QA_CICLO = QS.get('debug') === '1';
 const VM_QA_ADS = QS.get('debug') === '1' && QS.get('vmads') === '1';
 /* FLASHBANG. `?flash=0` tira a granada do jogo inteira: sem tecla, sem slot, sem estoque,
    sem efeito. O estoque normal é 0 porque a compra entra pelo PR da economia de partida;
    até lá `?debug=1&flashes=N` (N ≤ 5) dá N por rodada para testar sem loja. */
-const FLASH_ON = QS.get('flash') !== '0';
+export const FLASH_ON = QS.get('flash') !== '0';
 const FLASH_DEBUG_N = FLASH_ON && QS.get('debug') === '1'
   ? Math.max(0, Math.min(5, parseInt(QS.get('flashes'), 10) || 0)) : 0;
 // Tipo da granada → campo de estoque no combatente. Um lugar só: eram três ternários soltos.
-const NADE_ESTOQUE = { smoke: 'smokes', frag: 'frags', flash: 'flashes' };
+export const NADE_ESTOQUE = { smoke: 'smokes', frag: 'frags', flash: 'flashes' };
 /* KILL-SWITCH DA RODADA DE MATERIAL: ?vmmat=legacy devolve, de uma vez, o clamp
    `min(metalness, 0.55)` do viewmodel E o orçamento fixo de 7,60 unidades de luz da vmScene.
    Está aqui em cima, num lugar só, porque as duas coisas são UMA correção (ver o bloco do
@@ -112,17 +112,9 @@ const VM_MAT_LEGACY = QS.get('vmmat') === 'legacy';
 // RESPAWN 2.5→2.2 e SPAWN_PROT 3→2: o custo medido de morrer em Brasília era ~16s (16% do
 // round) olhando pra esplanada vazia. Menos espera + spawn escolhido por segurança
 // (_pickSpawn) encurta o caminho de volta pra briga sem virar respawn de arena.
-const ROUND_TIME = 99, ROUNDS_TO_WIN = 3, RESPAWN_DELAY = 2.2, PICKUP_RESPAWN = 8, SPAWN_PROT = 2;
+const ROUND_TIME = 99, RESPAWN_DELAY = 2.2, PICKUP_RESPAWN = 8, SPAWN_PROT = 2;
 // Prazo e teto do drop de morte; procedência dos dois números em tools/eval/drop-check.mjs.
 const DROP_TTL = 18, DROP_MAX = 12;
-/* TETO PADRÃO DE RODADAS — "melhor de 5", que é o que o índice promete inicialmente
-   (src/pages/index.astro:503, "Vence quem ganhar 3 rounds"). Sem este teto o formato NÃO
-   ERA melhor de 5: round EMPATADO não dá ponto pra ninguém (game.js:_endRound), então uma
-   partida com muitos empates nunca chegava aos 3. Medido em tools/eval/ui-check.mjs (UI4):
-   piscina_treta/DM rodou 5 rounds e 600 s simulados sem `matchEnd` (placar de rounds 1 × 2).
-   Com o teto, a partida acaba na 5ª rodada valendo quem tem mais rounds (desempate: abates
-   da partida inteira). Pior caso: 5 × (3 s de countdown + 99 s + 4 s de fim) = 530 s. */
-const ROUNDS_MAX = ROUNDS_TO_WIN * 2 - 1;
 /* ==== CAPTURA (CTF): O MODO NÃO TEM RELÓGIO DE ROUND — game.js:84-104 ====
    O dono, jogando o ferro velho do Zé: "o captura estava com cronometragem — isso não
    acontece em CTF". Ele está certo, e a cronometragem era REGRESSÃO MINHA: na rodada
@@ -151,16 +143,6 @@ const ROUNDS_MAX = ROUNDS_TO_WIN * 2 - 1;
    Loja H a rodada fechava na 3ª captura. Régua: `tools/eval/ctf-win-check.mjs`. */
 const CTF_CAPS_TO_WIN = 3;
 const CTF_ROUNDS_TO_WIN = 2, CTF_ROUNDS_MAX = CTF_ROUNDS_TO_WIN * 2 - 1;
-/* TETO DE RODADAS LIVRE: o menu (e o Game) aceitam 1–15 rounds, número escolhido pelo
-   jogador — era whitelist [1,3,5,7]. Uma fonte só: main.js importa isto pra validar o
-   que salva; o Game re-valida o que recebe. 15 × ~106 s ≈ 26 min de partida no teto. */
-export const ROUNDS_CUSTOM_MAX = 15;
-export const sanitizeRounds = (v) => {
-  const n = Math.round(Number(v));
-  return Number.isFinite(n) && n >= 1 && n <= ROUNDS_CUSTOM_MAX ? n : 0;
-};
-// O cenário é só em rounds: teto inválido cai no padrão. O Game e o card VS leem daqui, então não divergem.
-export const roundsDoCenario = (cenario) => sanitizeRounds(cenario.rounds) || ROUNDS_MAX;
 const CTF_MATCH_TIME = 480;
 // O round SEMPRE queimava os 99s e ganhava quem tivesse mais kills — sem virada, sem clímax.
 // Agora existe ALVO (3 abates × jogadores por lado, mín. 6): quem chega primeiro fecha o
@@ -209,57 +191,8 @@ const PAUSE_ARM_MS = 600;
 /* Chat de sala (#686): o pointerlockchange do Esc chega no mesmo tick do keydown no Chromium;
    400 ms cobre um quadro atrasado e fica abaixo da guarda PAUSE_ARM_MS (eval:chat CC3e mede 450 ms). */
 const CHAT_PAUSA_GUARDA_MS = 400;
-/* Segunda trava, do mesmo defeito: NENHUM clique único pode destruir a partida em
-   andamento (SAIR PRO MENU / REINICIAR). Dois toques — mas com uma pausa MEDIDA entre
-   eles, e a regra mora aqui, exportada, porque "clique de novo" ingênuo NÃO resolve:
-   uma rajada de 8 cliques a 60 ms no mesmo pixel (que é exatamente o que a mão do
-   jogador faz quando a arma "parou de atirar") atravessa qualquer teto fixo de tempo
-   e confirma sozinha — medido em Chromium, o jogo saiu pro menu no meio da rajada.
-   Por isso um clique cedo demais não confirma NEM é ignorado: ele RE-ARMA o relógio.
-   Confirmar exige parar de clicar por CONFIRM_MIN_MS. */
-export const CONFIRM_MIN_MS = 350, CONFIRM_MAX_MS = 3500;
-export function confirmGate(agora, armadoEm) {
-  if (!armadoEm) return 'arma';                              // 1º toque: pede confirmação
-  const dt = agora - armadoEm;
-  if (dt >= CONFIRM_MAX_MS) return 'arma';                   // esfriou: começa de novo
-  if (dt >= CONFIRM_MIN_MS) return 'confirma';               // toque deliberado
-  return 'rearma';                                           // rajada: relógio volta ao zero
-}
-const COLIDE_FOLGA = 1.0;   // _collideGrade: raio extra da consulta; empurrão acima da metade volta ao linear
-/* ===================== MOVIMENTO (referência CS2) =====================
-   Andar com rifle no CS2 = 5.46 m/s (faca 6.35, AWP 5.08). Aqui a base era 4.7 pra TODAS as
-   armas + um sprint de 6.6 que não existe em CS. Resultado: a AWP andava igual à faca (posição
-   não valia nada) e o Shift servia pra correr gritando passo. Agora: base PLAYER_SPEED com
-   multiplicador POR ARMA e Shift = ANDAR SILENCIOSO (o loop "segurar ângulo escutando passo"
-   passa a existir). Armas sem entrada caem em 0.9. */
-const PLAYER_SPEED = 5.35;
-const MOVE_MUL = {
-  knife: 1.0, pistol: 0.98, revolver38: 0.96, deagle: 0.94,
-  mp5: 0.95, uzi: 0.95, p90: 0.94, famas: 0.9, m4: 0.9, scar: 0.89, carbine: 0.9,
-  ak: 0.88, m92: 0.88, md97: 0.86, shotgun: 0.88,
-  sks: 0.87, svd: 0.83, lmg: 0.8, mosin: 0.78, awp: 0.78,
-};
-const WALK_MUL = 0.52;            // Shift: 52% da velocidade, sem som de passo
 const MOVE2 = QS.get('move') !== '0';
-/* DEGRAU do corpo. Estava declarado DENTRO do `_updatePlayer` e o mantle precisa do mesmo
-   número — duplicar seria o instrumento discordando de si (é 0,55 que separa "degrau" de
-   "beirada", e os dois lados dessa fronteira têm que ler a MESMA constante). */
-const STEP_H = 0.55;
-/* MANTLING — subir em beirada com as mãos. Procedência de cada número e o caso do canal
-   do Córrego: cabeçalho de tools/eval/mantle-check.mjs. Kill-switch: `?mantle=0`. */
 const MANTLE = QS.get('mantle') !== '0';
-const MANTLE_H = 1.95;
-const MANTLE_D0 = 0.58;
-const MANTLE_ALC = 1.50;
-const MANTLE_APOIO = 0.50;
-const MANTLE_T_MIN = 0.30;
-const MANTLE_T_MAX = 0.44;
-const MANTLE_SCAN = 0.05;   // não pula apoios estreitos entre duas amostras de colisão
-/* Grade menor que o corpo impede frestas; 0,75 m aliasava rampas e o pontão amazônico. */
-const MANTLE_GRID = 0.50;
-const MANTLE_SCAN_DT = 0.05;
-const MANTLE_COLLIDER_GRID = 4;
-const EMPTY_COLLIDERS = Object.freeze([]);
 /* KILL-SWITCH DO ARMÁRIO DO SPAWN (P3, 01/08). `?rack=old` traz de volta o layout cego
    (2 fileiras fixas a 2,0/3,25 m atrás do spawn, x absoluto) E a seleção antiga (só a arma
    mais próxima em 1,9 m) — os dois juntos são o bug que o dono reportou às 20:38, e ficam
@@ -296,7 +229,7 @@ const RACK_RETA = QS.get('rackreta') === '1';
 const REGEN = QS.get('regen') === '1', REGEN_DELAY = 6, REGEN_RATE = 22;
 // Colete/capacete estilo CS só na partida local (online o dano é do servidor): regra em armadura.js.
 // `?armadura=0` desliga; `?debug=1&colete=100&capacete=1` equipa jogador e bots a cada vida.
-const ARMADURA = QS.get('armadura') !== '0';
+export const ARMADURA = QS.get('armadura') !== '0';
 // `?armadurachumbo=0` volta a rajada de chumbo do bot a passar inteira pela regra da cabeça.
 const ARMADURA_CHUMBO = QS.get('armadurachumbo') !== '0';
 const ARMADURA_DEBUG = QS.get('debug') === '1' && QS.has('colete')
@@ -346,15 +279,6 @@ function bocaLocalDaArma(gun) {
   for (const p of pts) if (p.z >= corte) { c.add(p); n++; }
   return c.divideScalar(n);
 }
-// BUG-187: .0115 m / 58 ms era ~1 px por 3 quadros — o dono não via o traçado. Ver eval:smoke SMK3b.
-const TRACER_STYLE = Object.freeze({ radius: .03, speed: 180, minTravel: .06, fade: .07, segment: 5 });
-const LANDING_FX_STYLE = Object.freeze({
-  water: ['agua', 0x9fd0e0], agua: ['agua', 0x9fd0e0],
-  dirt: ['terra', 0xc39b68], areia: ['areia', 0xd0ad78],
-  gravel: ['cascalho', 0xb7ada0], grass: ['grama', 0x9caf78],
-  wood: ['madeira', 0x8a6033], metal: ['metal', 0xbfc6cc],
-  concrete: ['concreto', 0xaaa6a0], concreto: ['concreto', 0xaaa6a0],
-});
 
 /* CONE DO DISPARO — a MESMA conta no cliente (que desenha) e no servidor (que decide o dano).
    Duas implementações separadas foi o que deixou a arma laser no multiplayer: docs/MULTIPLAYER.md. */
@@ -405,6 +329,7 @@ export function coneDoDisparo(estado, W, rnd) {
 // Kill-switch: ?blood=0 desliga o sangue (spray + mancha em parede/chão + poça sob o
 // cadáver). Muda o "gore" sentido pelo jogador — flag pro A/B do dono, como ?gunfeel=0.
 const BLOOD = new URLSearchParams(location.search).get('blood') !== '0';
+export { BLOOD, GUNFEEL, PUNCH };
 const D2R = Math.PI / 180;
 // rad/px do arrasto no toque: 0,0024 pedia 1309 px para meia-volta, 0,0078 fecha em ~403 px.
 // Medição e cláusulas em docs/mobile/CONTROLES-TOQUE.md.
@@ -645,96 +570,6 @@ function rollBotSkill(mul = 1, sorteia = Math.random) {
 // APRENDER quem é perigoso em vez de morrer pra 8 bots visualmente idênticos).
 function botTier(skill) { return skill < 0.75 ? 'ruim' : skill < 1.05 ? 'medio' : skill < 1.4 ? 'bom' : 'muitobom'; }
 
-/* Roster da partida, uma fonte só: main.js sorteia ANTES do preload e o Game consome o mesmo
-   sorteio. SEMPRE `want` por lado — facção sem elenco repete e avisa; time menor nunca. */
-const _cyclePool = (pool, n, sorteia) => {
-  const emb = pool.slice();
-  for (let i = emb.length - 1; i > 0; i--) { const j = (sorteia() * (i + 1)) | 0; [emb[i], emb[j]] = [emb[j], emb[i]]; }
-  return Array.from({ length: Math.max(0, n) }, (_, i) => emb[i % emb.length]).filter(Boolean);
-};
-const _rosterPool = (pool, want, quem, fallback, pinned, sorteia) => {
-  let src = pool;
-  if (!src.length) {
-    src = fallback.filter(Boolean);
-    console.warn(`[times] ${quem}: facção sem personagens disponíveis — completando com o elenco geral (o time NÃO pode ficar menor)`);
-  }
-  if (!src.length) return [];
-  if (src.length < want) console.warn(`[times] ${quem}: ${src.length} personagem(ns) para ${want} vaga(s) — vai REPETIR personagem para os dois lados ficarem iguais`);
-  /* ESCALAÇÃO DO JOGADOR: os pinados ocupam as vagas DELES primeiro (o jogador escolheu
-     quem entra); o resto das vagas sai do sorteio. O sorteio evita repetir um pinado
-     enquanto o pool tem gente nova — repetição continua sendo a rede de segurança. */
-  const head = pinned.slice(0, Math.max(0, want));
-  let draw = head.length ? src.filter((c) => !head.includes(c)) : src;
-  if (!draw.length) draw = src;
-  const out = [...head, ..._cyclePool(draw, want - head.length, sorteia)];
-  while (out.length < want) out.push(src[out.length % src.length]);   // rede de segurança
-  return out.slice(0, want);
-};
-/* `dedicado` = servidor autoritativo de multiplayer: não há jogador local ocupando vaga no
-   time aliado, então o lado aliado leva teamSize corpos inteiros (e não teamSize-1). É o que
-   faz uma sala 5v5 ter DEZ vagas de gente, e não nove com um manequim do lado. */
-/* E e B são LADOS (pool único, `podeNoLado`); outra letra é facção de sala multiplayer antiga. */
-const _doLado = (f) => (c) => (f === 'E' || f === 'B' ? podeNoLado(c, f) : c.team === f);
-/* Personagem do passe (`passe` em characters.js) fica fora do SORTEIO de bot; o pin no seletor
-   só vale destravado pelo servidor (main.js recusa e filtra o travado). Motivo (pack Studio
-   travado, ARM2): docs/faccoes/fora-do-ar.md. */
-const _sorteavel = (c) => !c.passe;
-/* Pin escalado pelo jogador: só vale se pode jogar no lado pedido e não está em uso. */
-const _pinnedDefs = (ids, doLado, usados) => (ids || [])
-  .map((id) => CHARACTERS.find((c) => c.id === id))
-  .filter((c) => c && doLado(c) && !usados.has(c.id));
-/* teamSize número = N por lado (contrato do arnês); objeto {allies, enemies} = formato
-   livre SEM contar o jogador (1v4 = {allies:0, enemies:4}). `pinned` = escalação. */
-export function pickMatchRoster(playerFaction, enemyFaction, teamSize, playerCharId, dedicado = false, pinned = null, sorteia = Math.random) {
-  const want = typeof teamSize === 'number'
-    ? { ally: Math.max(0, teamSize - (dedicado ? 0 : 1)), enemy: teamSize }
-    : { ally: Math.max(0, teamSize.allies | 0), enemy: Math.max(0, teamSize.enemies | 0) };
-  const allies = CHARACTERS.filter((c) => _doLado(playerFaction)(c) && _sorteavel(c));
-  const others = allies.filter(c => c.id !== playerCharId);
-  const pinAlly = _pinnedDefs(pinned && pinned.ally, _doLado(playerFaction), new Set([playerCharId]));
-  const allyDefs = _rosterPool(others.length ? others : allies,
-    want.ally, `aliados (${playerFaction})`, CHARACTERS.filter(c => c.id !== playerCharId && _sorteavel(c)), pinAlly, sorteia);
-  const usados = new Set([playerCharId, ...allyDefs.map(d => d.id)]);
-  const enemies = CHARACTERS.filter((c) => _doLado(enemyFaction)(c) && _sorteavel(c));
-  const pinEnemy = _pinnedDefs(pinned && pinned.enemy, _doLado(enemyFaction), usados);
-  const enemiesLivres = enemies.filter(c => !usados.has(c.id));
-  return {
-    allyDefs,
-    enemyDefs: _rosterPool(enemiesLivres.length >= want.enemy ? enemiesLivres : enemies, want.enemy, `inimigos (${enemyFaction})`, CHARACTERS.filter(_sorteavel), pinEnemy, sorteia),
-  };
-}
-
-/* Elenco da Operação Flávio: VIP Zero Um como corpo A MAIS no lado B (N escoltas + VIP), com
-   sorteio de reposição do mesmo pool dos bots. Um ponto só para o SP (main.js) e o nó/arnês
-   (Game sem matchRoster). Régua: tools/eval/operacao-flavio-vaga-check.mjs. */
-export function elencoDaEscolta(roster, lado, personagem, sorteia = Math.random) {
-  return elencoOperacaoFlavio(roster, lado, personagem, byId('senador'),
-    CHARACTERS.filter((c) => _sorteavel(c) && podeNoLado(c, 'B')), sorteia);
-}
-
-/* Pool dos bots em modo `all`: uma fonte só para o sorteio da partida (pickMatchWeapons) e
-   para o fallback do Game — duas listas divergiriam em silêncio e furariam o preload. */
-const BOT_WEAPON_POOL = ['awp', 'ak', 'm4', 'mp5', 'shotgun', 'deagle', 'm92', 'md97',
-  'carbine', 'mosin', 'lmg', 'scar', 'famas', 'uzi', 'p90', 'revolver38'];
-
-/* Armas da partida sorteadas ANTES do preload, pelo mesmo motivo do roster: o main.js precisa
-   saber o que carregar, e re-sortear no Game poria arma de caixa em bot. Régua: ARM1. */
-export function pickMatchWeapons({ mode = 'all', teamSize = 8 } = {}) {
-  const um = () => (mode === 'awp' ? 'awp' : mode === 'knife' ? 'knife'
-    : mode === 'pistols' ? (Math.random() < 0.5 ? 'pistol' : 'deagle')
-    : BOT_WEAPON_POOL[(Math.random() * BOT_WEAPON_POOL.length) | 0]);
-  return Array.from({ length: Math.max(1, teamSize) * 2 }, um);
-}
-
-/* Barreira de preload do boot (main.js): cada load é independente — uma rejeição cedo não
-   pode derrubar a barreira enquanto outros ainda carregam (F4, docs/visual-consistency/SKINS-FLOW.md). */
-export function aguardarPreloads(loads) {
-  return Promise.all(loads.map((load) => Promise.resolve(load).catch((e) => {
-    console.error('preload da partida falhou parcialmente', e);
-    return null;
-  })));
-}
-
 /* Clarão dos tiros por opção do jogador (CONFIGURAÇÕES > VÍDEO). Fatores medidos no
    dev.html: reduzido ~metade do pico percebido; mínimo deixa rastro sem estourar. */
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
@@ -751,13 +586,17 @@ export function aplicarCenarioVida(game, cenario) {
 
 /* Servidor e simulação não entregam HUD, e cada chamada a ele cai no vazio. */
 const PARTE_MUDA = new Proxy({}, { get: () => () => {} });
-const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
+export const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
+// O mesmo para os elementos da página: guarda o que a regra escreve e não mostra nada.
+const PAGINA_MUDA = new Proxy(() => PAGINA_MUDA, {
+  get: (alvo, chave) => (chave === Symbol.toPrimitive ? () => '' : PAGINA_MUDA), set: () => true,
+});
 
-export class Game extends comBots({
+export class Game extends comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
-}) {
-  constructor({ renderer, textures, sfx, montaHud = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
+}), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, GLTFLoader }) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
     super();
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
@@ -808,24 +647,28 @@ export class Game extends comBots({
     this.scene.add(this.camera);
     this._mapId = resolveMapId(mapId);
     grafiteNoDedicado(dedicated);   // antes do build: a passada roda dentro dele
-    this.world = MAPS[this._mapId].build(this.scene, textures);
+    // `mundoPronto` é o que o `build` deste mapa devolveu numa partida anterior: o servidor não paga o build de novo.
+    this.world = mundoPronto || MAPS[this._mapId].build(this.scene, textures);
+    if (mundoPronto) this.scene.add(mundoPronto.root);
     this.sfx.setGameMode?.(this.world.mode);
     this._buildEnv();   // IBL: env map de gradiente dusk -> materiais PBR (Standard) ganham ambiente/reflexo
     this.flashTex = textures.flash;
     // TRETA$ substitui o arsenal; contraprovas em docs/visual-consistency/PICKUPS-FLASH.md.
     this.dedicated = !!dedicated;
+    // Quem abre a sala cria, paga e guarda `ent._carteira`; aqui ela só diz quem comprou o que tem.
+    this.economiaDedicada = this.dedicated && !!economiaDedicada;
     // o cenário fixa a loja ligada: o `?economia=0` do link não a desliga
     this._ecoLigada = !!economia && economiaLigada({ busca: cenario ? '' : location.search, online: this.online, dedicado: this.dedicated, meta: net?.meta || null, wpnMode: this._wpnMode(), mapa: this._mapId });
     // TRETA$ substitui o arsenal; ARMAS GRÁTIS NO CHÃO só no modo Javaporcos (economia
     // desligada nele): fora dele o chão só entrega arma que alguém derrubou.
     const gratisNoChao = MAPAS_PICKUP_GRATIS.has(this._mapId);
     if (!gratisNoChao) {
-      for (const pk of this.world.pickups || []) pk.mesh?.removeFromParent?.();
+      for (const pk of this.world.pickups || []) this._armaSumiu(pk);
       this.world.pickups = [];
     } else if (!this._ecoLigada) {
       this.world.pickups = (this.world.pickups || []).filter((pk) => {
         if (Object.prototype.hasOwnProperty.call(WEAPONS, pk.weapon) && this._pickupAllowed(pk.weapon)) return true;
-        pk.mesh?.removeFromParent?.();
+        this._armaSumiu(pk);
         return false;
       });
     }
@@ -857,6 +700,7 @@ export class Game extends comBots({
     // docs/RIG-PEGA-ARMA.md.
     this.camView = ['first', 'third', 'shoulder'].includes(settings.camView) ? settings.camView : 'first';
     this.playerTP = null;
+    this.camera3p = camera3p;   // montada por quem abre a partida; null (?camera3p=0) é a câmera antiga
     this.emoteOpen = false; this.emoteCam = null; this._emoteMod = null; this._emoteAtual = null;
     this._tpWeapon = null;
     this._tpDead = false;
@@ -1186,6 +1030,7 @@ export class Game extends comBots({
       this._fxTune = { light: _fx, flash: _fx, spark: 1 };   // multiplicadores de FX (dev.html game-backed); BUG-185: fumaça do cano removida
     }
     this.scene.userData.vmPass = { scene: this.vmScene, camera: this.vmCamera };
+    this.scene.userData.mundo = this.world; this.scene.userData.mapa = this._mapId;
     // Faca melee autossuficiente (piloto knife-hires, BUG-75 M8): o módulo já
     // estava na árvore e o game referenciava vm.melee em 12 pontos sem construí-lo.
     this.vm.melee = !AUTHORED_VM_ENABLED ? null : new KnifeMeleeViewModel({
@@ -1206,87 +1051,8 @@ export class Game extends comBots({
       },
     });
 
-    // ---- fx pools ----
-    this.tracers = [];
-    this.decals = [];
-    // bullet-hole decal: shared geometry+material, oriented to the surface normal at hit
-    {
-      const c = document.createElement('canvas'); c.width = c.height = 64;
-      const x = c.getContext('2d');
-      const g = x.createRadialGradient(32, 32, 2, 32, 32, 30);
-      g.addColorStop(0, 'rgba(12,10,9,0.98)'); g.addColorStop(0.4, 'rgba(18,16,14,0.85)');
-      g.addColorStop(0.75, 'rgba(24,22,19,0.35)'); g.addColorStop(1, 'rgba(24,22,19,0)');
-      x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-      // cracks radiating out
-      x.strokeStyle = 'rgba(20,17,14,0.7)'; x.lineWidth = 1.6;
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + Math.random() * 0.5;
-        x.beginPath(); x.moveTo(32 + Math.cos(a) * 10, 32 + Math.sin(a) * 10);
-        x.lineTo(32 + Math.cos(a) * (20 + Math.random() * 9), 32 + Math.sin(a) * (20 + Math.random() * 9)); x.stroke();
-      }
-      const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace;
-      this._holeGeo = new THREE.PlaneGeometry(0.22, 0.22);
-      this._holeMat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    }
-    // Manchas de sangue: mesmo padrão do furo de bala (geometria única + materiais
-    // pré-assados, zero alloc por tiro), mas ring buffer próprio com teto 64 — não evicta furo.
-    this.bloodDecals = [];
-    this._bloodPools = [];
-    this._bloodGeo = new THREE.PlaneGeometry(1, 1);   // escalado por colocação
-    this._bloodMats = [];
-    for (let i = 0; i < 5; i++) {
-      const t = this._makeBloodTex(i);
-      this._bloodMats.push(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, opacity: 0.92 }));
-    }
-    this._bloodPoolMat = new THREE.MeshBasicMaterial({ map: this._makeBloodPoolTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, opacity: 0.9 });
+    this._montaEfeitos();
     this.drops = [];
-    this.puffTex = this._makePuffTexture();
-    // GPU-batched particles: ALL muzzle flashes share one Points (additive), ALL impact puffs
-    // share another (soft smoke) — 1 draw call each, zero per-shot allocation (ring buffer).
-    this.flashFx = new GPUParticles(this.scene, this.camera, { tex: this.flashTex, additive: true });
-    this.puffFx = new GPUParticles(this.scene, this.camera, { tex: this.puffTex, additive: false });
-    // BUG-185 (29/09, decisão do dono): tiro não solta fumaça — só clarão, faíscas e
-    // tracer, como Valorant/CS. A fumaça de granada (_popSmoke) continua existindo.
-    // Muzzle flash (R7.5): 2 SPRITES additivos por tiro — estrela irregular com ruído +
-    // núcleo branco-quente — compactos (0.35-0.5m), na boca do VM (baixo-direita), vida
-    // ≤3 frames (~50ms). Era um cone de 8 segmentos + icosaedro escalado até 1.4 spawnado
-    // no EIXO da câmera: a "pirâmide laranja" que tapava 30-50% da tela (crítico R7.5).
-    // Pool reusado (0 alloc/tiro); luzes SEMPRE visíveis com intensidade 0 (nº constante
-    // de luzes -> sem recompilar shader/hitch).
-    this._mzFlashTex = this._makeFlashTex();
-    this._mzCoreTex = this._makeFlashCoreTex();
-    this._mzPool = []; this._mzActive = [];
-    for (let i = 0; i < 8; i++) {
-      const jetMat = new THREE.SpriteMaterial({ map: this._mzFlashTex, color: 0xffc26a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-      const coreMat = new THREE.SpriteMaterial({ map: this._mzCoreTex, color: 0xfff6dc, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-      const grp = new THREE.Group();
-      const jet = new THREE.Sprite(jetMat), core = new THREE.Sprite(coreMat);
-      grp.add(jet, core); grp.visible = false; grp.frustumCulled = false; this.scene.add(grp);
-      this._mzPool.push({ grp, jet, core, jetMat, coreMat, t: 0, life: 0.05 });
-    }
-    this._mzLights = []; this._mzLightActive = [];
-    for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffd28a, 0, 9, 2); this.scene.add(l); this._mzLights.push(l); }
-    // Flash de 1ª PESSOA (R7.6): pool de sprites FILHOS do vm.root — herdam kick/bob/ADS do
-    // frame, então a estrela fica COLADA na boca do cano mesmo durante o coice (era sprite
-    // no mundo spawnado de ponto fixo camera-local: 89-226px de distância no kick — crítico).
-    // Menor que o do mundo: a boca fica a ~0.35m da lente.
-    this._vmMzPool = []; this._vmMzActive = [];
-    this._mzSoftTex = this._makeFlashSoftTex();   // 1ª pessoa: brilho redondo, sem raios (CS 1.6)
-    for (let i = 0; i < 3; i++) {
-      const jetMat = new THREE.SpriteMaterial({ map: this._mzSoftTex, color: 0xffd27a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-      const coreMat = new THREE.SpriteMaterial({ map: this._mzCoreTex, color: 0xfff6dc, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-      const grp = new THREE.Group();
-      const jet = new THREE.Sprite(jetMat), core = new THREE.Sprite(coreMat);
-      grp.add(jet, core); grp.visible = false; grp.frustumCulled = false;
-      this.vm.root.add(grp);
-      this._vmMzPool.push({ grp, jet, core, jetMat, coreMat, t: 0, life: 0.05 });
-    }
-    // tracer mesh pool (shared unit geometry + material; reused, never disposed per shot).
-    // Estilo Claude-of-Duty (fx/tracers.js): rastro FINO branco-quente que VIAJA da boca ao
-    // alvo e some em ~50-60ms — projétil passando, não "raio laser" amarelo persistente.
-    this._tracerGeo = new THREE.CylinderGeometry(TRACER_STYLE.radius, TRACER_STYLE.radius * 0.3, 1, 6, 1, true);   // cabeça grossa, cauda fina
-    this._tracerMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-    this._tracerPool = [];
     // Pose de ADS (iron-sight) POR CLASSE (R7.5): delta aplicado ao vm.root conforme adsF
     // 0→1 — x/y/z deslocam, s = scale-down, rx/ry nivelam a pose baked. LIMITAÇÃO MEDIDA
     // (6 sweeps de captura, r75): o arms_rifle.glb é mesh ÚNICO com o cano baked em
@@ -1314,10 +1080,6 @@ export class Game extends comBots({
     // boca por ARMA medida no GLB pelo _vmFrame (origem do flash/tracer). Lookup
     // arma→fallback no _muzzleWorld.
     Object.assign(this._vmMuzzle, this._vmMuzzleExt || {});
-    // cápsulas (brass) ejetadas a cada tiro — geo/mat compartilhados, pool reusado
-    this._casingGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.05, 8);
-    this._casingMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1.0, roughness: 0.35, emissive: 0x3a2a10, emissiveIntensity: 0.4 });
-    this._casings = []; this._casingPool = [];
     // granada de fumaça: projétil (mesh) + nuvem de sprites billboard que bloqueia a visão dos bots
     this._grenades = []; this._smokes = this.scene.userData.smokes = [];
     this._grenGeo = new THREE.SphereGeometry(0.06, 8, 6);
@@ -1335,7 +1097,11 @@ export class Game extends comBots({
         const casco = this._grenTemplates.smoke || this._grenTemplates.frag;
         // a do Mint (abaixo) pode ter chegado antes: a provisória só ocupa a vaga vazia
         if (!this._grenTemplates.flash) this._grenTemplates.flash = FLASH_ON && casco ? this._flashProvisoria(casco) : null;
-        for (const model of Object.values(this._grenTemplates)) model?.traverse((object) => { object.castShadow = true; });
+        for (const model of Object.values(this._grenTemplates)) {
+          if (!model) continue;
+          model.traverse((object) => { object.castShadow = true; });
+          limparTexturas(model);
+        }
       }, undefined, () => {});
     }
     this._smokeTex = this._makeSmokeTex();
@@ -1388,6 +1154,7 @@ export class Game extends comBots({
     this._dom(montaHud);
     this._compra = this._ecoLigada ? new CompraPartida(this) : null;
     if (this._compra) { this.player.primary = null; this.player.weapon = 'pistol'; }
+    this.keys = {};
     this._input();
     this._applyQuality();
     // botões do HUD: configurações + liga/desliga falas (memes)
@@ -1406,51 +1173,12 @@ export class Game extends comBots({
     this.onAbrirChat = null; this._entradaTravada = false; this._chatDestravadoAte = 0;
     // Armas já em cache vestem o pickup agora; o refresh ocioso do main.js nunca roda com ?armaslazy=0.
     this.refreshPickupModels();
-    // Placeholders também assentam antes do preload; prova em VISUAL-CI-PARITY-CONTINUATION-20261031.md.
-    for (const pk of this.world.pickups || []) {
-      if (pk.mesh) this._assentarNoChao(pk.mesh, pk.x, pk.z, pk.folga ?? 0.01);
-    }
+    this._armasDoMapaPostas();
     this.cenario = cenarioDaPartida;
+    this._lente = miraLente && this.vmScene ? new miraLente(this) : null;   // sem o módulo fica a máscara de tela cheia
   }
 
   /* ================= setup ================= */
-  _dom(montaHud) {
-    const $ = id => document.getElementById(id);
-    this.el = {
-      hud: $('hud'), crosshair: $('crosshair'), hitmarker: $('hitmarker'), dmgNums: $('dmg-numbers'),
-      scope: $('scope-overlay'), vignette: $('damage-vignette'), dmgDir: $('dmg-dir'),
-      hpFill: $('hp-fill'), hpNum: $('hp-num'), killCount: $('kill-count'), weaponName: $('weapon-name'),
-      ammoMag: $('ammo-mag'), ammoRes: $('ammo-reserve'), reloadNote: $('reload-note'), smokeCount: $('smoke-count'),
-      ammoWeaponArt: $('ammo-weapon-art'), ammoBars: $('ammo-bars'),
-      roundTime: $('round-time'), roundsRow: $('rounds-row'),
-      scoreP: $('score-e'), scoreB: $('score-b'), killfeed: $('killfeed'), ctfHud: $('ctf-hud'),
-      /* Filhos cacheados: _updateHud roda por QUADRO. Antes ele montava a plaqueta
-         inteira com innerHTML; agora só escreve o número, e o brasão (data-f) só
-         muda quando a facção muda. Sem isto, pôr o brasão no HUD custaria um
-         reparse de HTML e uma imagem por quadro. */
-      scorePNum: $('score-e').querySelector('b'), scoreBNum: $('score-b').querySelector('b'),
-      crestP: $('crest-e'), crestB: $('crest-b'),
-      siglaP: $('sigla-e'), siglaB: $('sigla-b'),
-      banner: $('round-banner'), bannerTitle: $('banner-title'), bannerSub: $('banner-sub'),
-      respawn: $('respawn-overlay'), respawnCount: $('respawn-count'),
-      prot: $('prot-badge'), protCount: $('prot-count'),
-      scoreboard: $('scoreboard'), sbCols: $('sb-cols'),
-      matchEnd: $('match-end'), matchTitle: $('match-title'), matchSub: $('match-sub'), matchStats: $('match-stats'),
-      btnAgain: $('btn-again'), matchNext: $('match-next'),
-      pause: $('pause-menu'), radar: $('radar'),
-      // painel de botões do pause: a JANELA DE GUARDA (PAUSE_ARM_MS) desliga o ponteiro
-      // NELE, não no overlay inteiro — o fundo continua clicável, e é ele que retoma
-      pauseActions: document.querySelector('#pause-menu .pause-actions'),
-      radioMenu: $('radio-menu'), radioLog: $('radio-log'), mkBanner: $('mk-banner'),
-      emoteWheel: $('emote-wheel'),
-      lockHint: $('lock-hint'), hudSpeech: $('hud-speech'), hudSettings: $('hud-settings'),
-      pickupHint: $('pickup-hint'), weaponHud: $('weapon-hud'),
-    };
-    this.el.killStreak = $('kill-streak');
-    this.el.killStreakCount = $('kill-streak-count');
-    this.hud = montaHud?.({ el: this.el, sfx: this.sfx, movel: this.mobile }) ?? SEM_HUD;
-  }
-
   // IBL: env map procedural HDR-ish (equirect 512×256 em FLOAT) -> scene.environment.
   // ANTES: um gradiente sRGB 16×128 hardcoded. Como canvas é 8 bits, o "sol" não podia
   // passar de 1.0 linear — nenhum material tinha reflexo especular com range, e a mesma
@@ -1966,371 +1694,7 @@ export class Game extends comBots({
   // Textura de posse DESTE Game: registrada para o dispose devolver a VRAM no remount.
   _texLocal(t) { this._texLocais?.add(t); return t; }
 
-  _makePuffTexture() {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const x = c.getContext('2d');
-    const g = x.createRadialGradient(32, 32, 2, 32, 32, 30);
-    g.addColorStop(0, 'rgba(230,210,180,0.9)'); g.addColorStop(1, 'rgba(230,210,180,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-  // Respingo de sangue: `seed` gera 5 variantes estáveis pras manchas não repetirem.
-  // Vermelho escuro coagulado (#5a0608–#6e0a0c) de propósito — não vivo.
-  _makeBloodTex(seed = 0) {
-    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    const x = c.getContext('2d');
-    let rng = (seed + 1) * 9301 + 7; const rnd = () => { rng = (rng * 9301 + 49297) % 233280; return rng / 233280; };
-    const cx = S / 2, cy = S / 2;
-    const blob = (px, py, r, a) => {
-      const g = x.createRadialGradient(px, py, 0, px, py, r);
-      g.addColorStop(0, `rgba(${80 + (rnd() * 26 | 0)},7,9,${a})`);
-      g.addColorStop(0.7, `rgba(${62 + (rnd() * 22 | 0)},5,7,${(a * 0.82).toFixed(2)})`);
-      g.addColorStop(1, 'rgba(52,4,6,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
-    };
-    // 3 camadas de densidade decaindo: massa central, anel médio, spray fino
-    for (let i = 0; i < 6; i++) blob(cx + (rnd() - .5) * 26, cy + (rnd() - .5) * 26, 20 + rnd() * 16, 0.95);
-    for (let i = 0; i < 22; i++) { const a = rnd() * 7, d = 24 + rnd() * 26; blob(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 3 + rnd() * 7, 0.9); }
-    for (let i = 0; i < 30; i++) { const a = rnd() * 7, d = 40 + rnd() * 22; blob(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1 + rnd() * 3, 0.85); }
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-  // Poça sob o cadáver: mais redonda e densa que o respingo, com gotas em volta. Cresce em cena.
-  _makeBloodPoolTex() {
-    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    const x = c.getContext('2d');
-    let rng = 4242; const rnd = () => { rng = (rng * 9301 + 49297) % 233280; return rng / 233280; };
-    const cx = S / 2, cy = S / 2;
-    for (let i = 0; i < 10; i++) {
-      const px = cx + (rnd() - .5) * 28, py = cy + (rnd() - .5) * 28, r = 28 + rnd() * 22;
-      const g = x.createRadialGradient(px, py, 0, px, py, r);
-      g.addColorStop(0, 'rgba(74,6,8,0.96)'); g.addColorStop(0.75, 'rgba(58,5,7,0.9)'); g.addColorStop(1, 'rgba(50,4,6,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
-    }
-    for (let i = 0; i < 26; i++) {
-      const a = rnd() * 7, d = 42 + rnd() * 20, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d, r = 2 + rnd() * 6;
-      const g = x.createRadialGradient(px, py, 0, px, py, r);
-      g.addColorStop(0, 'rgba(68,6,8,0.9)'); g.addColorStop(1, 'rgba(55,4,6,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
-    }
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-  // Cola uma mancha de sangue numa superfície (normal do hit). `pool` usa a textura de poça.
-  // Ring buffer próprio (teto 64) — não briga com os furos de bala.
-  _bloodDecal(pos, normal, scale = 1, pool = false) {
-    if (!BLOOD || !normal) return null;
-    const mat = pool ? this._bloodPoolMat : this._bloodMats[(Math.random() * this._bloodMats.length) | 0];
-    const m = new THREE.Mesh(this._bloodGeo, mat);
-    m.position.copy(pos).add(normal.clone().multiplyScalar(0.013));
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal.clone().normalize());
-    m.rotateZ(Math.random() * Math.PI * 2);
-    m.scale.setScalar(scale);
-    m.renderOrder = 4;
-    this.scene.add(m);
-    this.bloodDecals.push(m);
-    if (this.bloodDecals.length > (this._limiteBloodDecals || 64)) { const old = this.bloodDecals.shift(); this.scene.remove(old); }
-    return m;
-  }
-  // Spray de sangue: SEMPRE vermelho em qualquer quality — não usa _tintFx de propósito
-  // (ele cai pro puff branco no 'low'). Compartilha o relógio do puff pra animar junto.
-  _makeBloodFx(additive = false) {
-    const c = document.createElement('canvas'); c.width = c.height = 32;
-    const g = c.getContext('2d');
-    const rad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    if (additive) {
-      // pop brilhante: some rápido, dá o "flash" de acerto
-      rad.addColorStop(0, 'rgba(255,64,52,1)'); rad.addColorStop(0.5, 'rgba(210,20,20,0.7)'); rad.addColorStop(1, 'rgba(150,0,0,0)');
-    } else {
-      // chunky: alpha alto até 62% do raio (lê como GOTA sólida, não fumaça esfumada)
-      rad.addColorStop(0, 'rgba(200,22,26,1)'); rad.addColorStop(0.62, 'rgba(150,12,16,0.95)'); rad.addColorStop(1, 'rgba(110,6,8,0)');
-    }
-    g.fillStyle = rad; g.fillRect(0, 0, 32, 32);
-    const tex = this._texLocal(new THREE.CanvasTexture(c));
-    const fx = new GPUParticles(this.scene, this.camera, { tex, additive, max: 384 });
-    if (this.puffFx) { fx.uniforms.uTime = this.puffFx.uniforms.uTime; fx.uniforms.uScale = this.puffFx.uniforms.uScale; }
-    fx.points.renderOrder = additive ? 7 : 6;   // por cima da fumaça de impacto
-    fx.setBudget(this._fxAdaptativa);
-    return fx;
-  }
-  // Mancha na parede ATRÁS do alvo (na direção da bala) + gota no chão sob ele.
-  // `footY` é a altura dos pés do alvo; o fallback é groundHeightAt na coluna do hit.
-  _bloodSpatter(pos, dir, head = false, footY = null) {
-    if (!BLOOD || !this.world) return;
-    // parede atrás (a "saída" do projétil): occluders são justamente as paredes/objetos altos
-    if (this.world.occluders && Math.random() < 0.75) {
-      this.ray.set(pos, dir); this.ray.far = 6;
-      const b = this.ray.intersectObjects(this.world.occluders, false)[0];
-      if (b && b.face) this._bloodDecal(b.point, b.face.normal, 0.5 + Math.random() * 0.5 + (head ? 0.4 : 0));
-    }
-    // O PISO NÃO É OCCLUDER (só h>1.2 entra em occluders) — raycast pra baixo falha.
-    // groundHeightAt dá a altura do chão em qualquer (x,z), inclusive rampa/degrau.
-    const gy = this.world.groundHeightAt ? this.world.groundHeightAt(pos.x, pos.z, pos.y) : footY;
-    if (gy != null && Math.random() < 0.7) {
-      const jx = (Math.random() - .5) * 0.7, jz = (Math.random() - .5) * 0.7;   // não empilha no mesmo ponto
-      this._bloodDecal(new THREE.Vector3(pos.x + jx, gy, pos.z + jz), new THREE.Vector3(0, 1, 0), 0.45 + Math.random() * 0.45);
-    }
-  }
-  // Poça que cresce sob o cadáver — chamada no _kill. Cresce de 0.3× ao máximo em ~0.6s.
-  // Piso via groundHeightAt (não é occluder). worldPos = posição do cadáver (pés).
-  _bloodPoolAt(worldPos) {
-    if (!BLOOD || !this.world || !this.world.groundHeightAt) return;
-    const gy = this.world.groundHeightAt(worldPos.x, worldPos.z, worldPos.y);
-    const pool = this._bloodDecal(new THREE.Vector3(worldPos.x, gy, worldPos.z), new THREE.Vector3(0, 1, 0), 0.4, true);
-    if (pool) this._bloodPools.push({ mesh: pool, t: 0, max: 2.1 + Math.random() * 1.1 });
-  }
-  _updateBlood(dt) {
-    for (let i = this._bloodPools.length - 1; i >= 0; i--) {
-      const p = this._bloodPools[i];
-      if (!p.mesh.parent) { this._bloodPools.splice(i, 1); continue; }   // evicta do ring buffer: para de animar
-      p.t += dt;
-      const k = Math.min(1, p.t / 0.6);
-      const ease = 1 - (1 - k) * (1 - k);
-      p.mesh.scale.setScalar(0.3 + (p.max - 0.3) * ease);
-      if (k >= 1) this._bloodPools.splice(i, 1);   // chegou no tamanho final: solta (o mesh fica na cena)
-    }
-  }
-  // Estrela de muzzle flash IRREGULAR (R7.5): glow quente + 8-11 raios radiais de
-  // comprimento/largura/ângulo aleatórios (seed fixo — textura única, a variação por tiro
-  // vem do material.rotation). Substitui a silhueta poligonal de arestas duras do cone.
-  _makeFlashTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const x = c.getContext('2d');
-    let seed = 41; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    x.globalCompositeOperation = 'lighter';
-    const g = x.createRadialGradient(64, 64, 2, 64, 64, 42);
-    g.addColorStop(0, 'rgba(255,240,200,0.95)'); g.addColorStop(0.4, 'rgba(255,180,80,0.45)'); g.addColorStop(1, 'rgba(255,140,40,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-    const R = 8 + Math.floor(rnd() * 4);
-    for (let i = 0; i < R; i++) {
-      const ang = (i / R) * Math.PI * 2 + rnd() * 0.7;
-      const len = 26 + rnd() * 36, w = 2.5 + rnd() * 5;
-      x.save(); x.translate(64, 64); x.rotate(ang);
-      const lg = x.createLinearGradient(0, 0, len, 0);
-      lg.addColorStop(0, 'rgba(255,230,170,0.9)'); lg.addColorStop(0.6, 'rgba(255,170,70,0.35)'); lg.addColorStop(1, 'rgba(255,150,50,0)');
-      x.fillStyle = lg;
-      x.beginPath(); x.moveTo(0, -w / 2); x.lineTo(len, 0); x.lineTo(0, w / 2); x.closePath(); x.fill();
-      x.restore();
-    }
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-  _makeFlashSoftTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-    const g = x.createRadialGradient(32, 32, 1, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,236,190,0.9)'); g.addColorStop(0.35, 'rgba(255,196,96,0.5)'); g.addColorStop(1, 'rgba(255,150,50,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-  // Núcleo branco-quente do flash (centro quase branco, borda quente suave).
-  _makeFlashCoreTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const x = c.getContext('2d');
-    const g = x.createRadialGradient(32, 32, 1, 32, 32, 30);
-    g.addColorStop(0, 'rgba(255,255,245,1)'); g.addColorStop(0.35, 'rgba(255,240,200,0.8)'); g.addColorStop(1, 'rgba(255,220,160,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-
   /* ================= input ================= */
-  _input() {
-    this.keys = {};
-    /* Chat de sala (#686): tecla e clique num campo de texto são do campo, não do jogo.
-       Null-safe: o arnês e o nó headless entregam alvos sem closest. */
-    const entradaPropria = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable === true
-      || !!(typeof t.closest === 'function' && t.closest('[data-entrada-propria]')));
-    this._kd = e => {
-      if (this._entradaTravada || entradaPropria(e.target)) return;
-      if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) this._showScoreboard(true); }
-      /* Em pointer lock, engole os atalhos do navegador que a página PODE cancelar
-         (Ctrl+S/D/A/R…). Os que ela NÃO pode — Ctrl+W à frente de todos — não passam por
-         aqui: são atalhos reservados e o `preventDefault` é ignorado. Este comentário já
-         registrou a derrota ("use C pra agachar"); quem venceu foi `_travaAtalhos()`, com
-         a Keyboard Lock API em tela cheia, mais a confirmação de saída do main.js. */
-      if ((e.ctrlKey || e.metaKey) && document.pointerLockElement) e.preventDefault();
-      // Firefox Quick Find: qualquer letra abre a barra de busca se não cancelar o evento.
-      // Em pointer lock o jogo é dono do teclado — engole tudo.
-      if (document.pointerLockElement) e.preventDefault();
-      // Y/U abrem o chat antes do portão _acceptInput (o espectador não tem pointer lock), nunca pausado;
-      // valem em roundEnd e matchEnd também: o §5 do contrato libera o fim de partida para todos
-      if ((e.code === 'KeyY' || e.code === 'KeyU') && !this.paused && this.state !== 'boot') {
-        e.preventDefault();
-        // `abrir` devolve false quando não há chat (partida local, ou nó sem MP_CHAT: o welcome
-        // vem sem `meta.chat`). Tecla morta e calada era o relato "o chat em jogo não abre".
-        const abriu = this.onAbrirChat ? this.onAbrirChat(e.code === 'KeyY' ? 'sala' : 'time') !== false : false;
-        if (!abriu) this._abilityNotice(this.online
-          ? tr('O chat desta sala está desligado no servidor.')
-          : tr('O chat é das salas online. Entre no multiplayer pra conversar.'));
-        return;
-      }
-      this.keys[e.code] = true;
-      if (this.radioOpen) {
-        const n = { Digit1: 1, Digit2: 2, Digit3: 3 }[e.code];
-        if (n) this._radioPick(n);
-        this.radioOpen = null; this._radioUi();
-        return;
-      }
-      if (!this._acceptInput()) return;
-      if (e.code === 'KeyZ') { this._radioShow('z'); return; }
-      if (e.code === 'KeyX') { this._radioShow('x'); return; }
-      if (e.code === 'KeyV') { this._radioShow('c'); return; }
-      if (this._compra?.tecla(e.code, e.repeat)) return;   // menu de compra aberto: 1-9 escolhem, 0 volta
-      if (e.code === 'KeyB') { this._compra?.alternar(); return; }
-      if (e.code === 'Comma' && !e.repeat) { this._compra?.comprarMunicao('primary'); return; }
-      if (e.code === 'Period' && !e.repeat) { this._compra?.comprarMunicao('secondary'); return; }
-      if (e.code === 'KeyN' && !e.repeat) {
-        if (e.shiftKey) this._swapShoulder();
-        else this._toggleCamView();
-        return;
-      }   // N: 1ª → 3ª → ombro · Shift+N: troca o ombro
-      if (e.code === 'KeyT' && !e.repeat) { this._emoteToggle(); return; }   // roda de dança
-      if (this.emoteOpen) {
-        // 1-8: danças procedurais (anel de dentro) · Shift+1-8: emotes de captura (anel de fora)
-        const n = /^Digit([1-8])$/.exec(e.code);
-        if (n) { this._emotePick(this._emoteAnel(e.shiftKey)?.[+n[1] - 1]?.id); return; }
-        if (e.code === 'Escape') { this._emoteClose(); return; }
-      }
-      // slot memory: 1 = last primary held, 2 = last sidearm held (not a hardcoded reset)
-      if (e.code === 'Digit1') this._switchWeapon(this._slotPrimaria());
-      if (e.code === 'Digit2') this._switchWeapon(this.player.secondary || 'pistol');
-      if (e.code === 'Digit3') this._switchWeapon('knife');
-      if (e.code === 'KeyQ' && this.player.lastInv && this.player.lastInv !== this.player.weapon)
-        this._switchWeapon(this.player.lastInv);   // #261: lastinv - Q alterna as duas últimas
-      if (e.code === 'KeyE') this._grabNearPickup();
-      // o cenário é uma cena fixa: lado, ponto, arma e câmera não trocam pelo M
-      if (e.code === 'KeyM' && !this.cenario) { if (this.onRequestSwitch) this.onRequestSwitch(); else this._switchTeam(); }
-      if (e.code === 'KeyR') this._startReload();
-      if (e.code === 'KeyI' && !e.repeat) this._inspectWeapon();
-      if (VM_QA_CICLO && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
-        this._qaCicloArma(e.code === 'BracketRight' ? 1 : -1);
-        return;
-      }
-      // 4/5/G EQUIPAM a utilidade; o arremesso é o botão do mouse (esquerdo longe, direito curto).
-      if (e.code === 'Digit4') this._equipNade('smoke');
-      if (e.code === 'Digit5') this._equipNade('frag');
-      // 6 = flash, seguindo a fileira 4/5 (o F do CS da comunidade é o ping do Treta Pop).
-      if (e.code === 'Digit6' && FLASH_ON) this._equipNade('flash');
-      if (e.code === 'KeyG') this._equipNade('smoke');
-      if (e.code === 'Space') e.preventDefault();
-    };
-    this._ku = e => {
-      if (this._entradaTravada || entradaPropria(e.target)) return;
-      if (e.code === 'Tab') this._showScoreboard(false);
-      this.keys[e.code] = false;
-    };
-    this._md = e => {
-      if (e.sourceCapabilities?.firesTouchEvents || (this.mobile && e.target?.closest?.('#touch-ui'))) return;
-      // com pointer lock o clique que fecha o compositor tem o canvas como alvo e chega já destravado
-      if (this._entradaTravada || entradaPropria(e.target) || this._chatSeguraPausa()) return;
-      if (this.radioOpen) { this.radioOpen = null; this._radioUi(); }
-      if (!this._acceptInput()) {
-        // pointer lock não engatou (ou caiu)? qualquer clique NO CANVAS retoma e tenta de novo.
-        // Inclui o caso pausado-por-perda-de-lock (ex.: depois do M): antes, clicar
-        // com o jogo pausado não fazia nada e travava até dar refresh.
-        // G2-R2: o gate agora exige que o alvo seja o CANVAS — antes qualquer mousedown
-        // no document (inclusive nos botões do pause) despausava e re-travava o ponteiro,
-        // então o clique no "SAIR PRO MENU" nunca disparava (o dono clicava e nada).
-        // MEDIDO DEPOIS (ver PAUSE_ARM_MS): com o menu de pausa no ar o canvas fica com
-        // 0,00 % da tela exposta, então este gate NUNCA passa enquanto pausado — o
-        // "clique pra voltar" virou código morto e todo clique do jogador só podia cair
-        // nos botões do pause. O FUNDO do menu (95,59 % da tela) reassume esse papel:
-        if (this.paused && this._pauseBackdrop(e.target)) {
-          this.setPaused(false);
-          this._requestLock();
-          return;
-        }
-        if (!this.testMode && (this.state === 'live' || this.state === 'countdown') && !document.pointerLockElement
-            && e.target === this.renderer.domElement) {
-          if (this.paused) this.setPaused(false);
-          this._adsAposLock = e.button === 2 && !this.player.nade && this.player.weapon !== 'knife';
-          this._requestLock();
-        }
-        return;
-      }
-      if (e.button === 0) { this.mouseDown0 = true; this._tryShoot(); }
-      if (e.button === 2) {
-        // Granada equipada: o direito é o lançamento CURTO (o esquerdo joga longe).
-        if (this.player.nade) { this._throwNade(this.player.nade, NADE_ESTOQUE[this.player.nade], 0.45); return; }
-        if (this.player.weapon === 'knife') {
-          this._tryKnifeAttack('heavy');
-          return;
-        }
-        // Sniper (arma com luneta): botão direito ALTERNA e TRAVA a mira — não precisa segurar
-        // (pedido de jogador). Demais armas: ADS enquanto segura (iron-sight).
-        const w = this.player.weapon;
-        if (WEAPONS[w] && WEAPONS[w].scope) this._scope(!this.player.scoped);
-        else this._scope(true);
-      }
-    };
-    this._mu = e => {
-      if (e.button === 0) this.mouseDown0 = false;
-      if (e.button === 2) {
-        const w = this.player.weapon;
-        if (!this.player.nade && w !== 'knife' && !(WEAPONS[w] && WEAPONS[w].scope)) {
-          this._adsAposLock = false;   // clique rápido: soltar antes do lock não pode mirar depois
-          this._scope(false);   // só solta o ADS das não-sniper
-        }
-      }
-    };
-    this._mm = e => {
-      if (!this._acceptInput()) return;
-      // SENSIBILIDADE MIRADA (G3-R1): era um degrau fixo de 0.45 pra qualquer arma — uma AWP
-      // com zoom 22 (3,2×) girava igual a uma pistola com zoom 48 (1,5×). Agora escala com o
-      // ZOOM REAL (fov atual / 70), com piso em 0.28 pra não travar. É o que faz a luneta
-      // parecer luneta: você acompanha o alvo em vez de varrer o mapa com meio centímetro.
-      const s = this.settings.sens * 0.0021 * (this.player.scoped ? Math.max(0.28, this.camera.fov / 70) : 1);
-      const invertY = this.settings.invertY ? -1 : 1;
-      if (this.camView !== 'first' && (e.altKey || this.keys.AltLeft || this.keys.AltRight)) {
-        this._tpOrbitYaw -= e.movementX * s;
-        this._tpOrbitPitch = Math.max(-0.8, Math.min(0.8, this._tpOrbitPitch - e.movementY * s * invertY));
-        return;
-      }
-      this.player.yaw -= e.movementX * s;
-      this.player.pitch -= e.movementY * s * invertY;
-      this.player.pitch = Math.max(-1.45, Math.min(1.45, this.player.pitch));
-      // viewmodel sway: saiu daqui (BUG-04). Quem produz o sway agora é o ViewModelRig, a
-      // partir do Δyaw/Δpitch REAL do quadro — que já embute a sensibilidade e não depende
-      // do DPI do mouse nem do framerate, como estes dois acumuladores dependiam.
-    };
-    this._wh = e => {
-      if (!this._acceptInput() || this.radioOpen) return;
-      if (document.pointerLockElement) e.preventDefault();
-      if (!e.deltaY) return;
-      const dir = e.deltaY > 0 ? 1 : -1;
-      if (e.timeStamp - (this._wheelLast ?? -Infinity) >= WHEEL_IDLE_MS) { this._wheelAcc = 0; this._wheelGesto = null; }
-      this._wheelLast = e.timeStamp;
-      if (e.deltaMode || (Math.abs(e.deltaY) >= WHEEL_NOTCH_PX && this._wheelGesto !== 'fino' && this._wheelGesto !== 'feito')) {
-        this._wheelGesto = 'clique'; this._cycleWeapon(dir); return;
-      }
-      if (this._wheelGesto === 'feito') return;
-      this._wheelGesto = 'fino';
-      if (Math.sign(this._wheelAcc) !== dir) this._wheelAcc = 0;
-      this._wheelAcc += e.deltaY;
-      if (Math.abs(this._wheelAcc) < WHEEL_NOTCH_PX) return;
-      this._wheelGesto = 'feito'; this._wheelAcc = 0; this._cycleWeapon(dir);
-    };
-    this._cc = e => e.preventDefault();
-    this._blur = () => this._releaseInput();
-    this._hiddenInput = () => { if (document.hidden) this._releaseInput(); };
-    this._plc = () => {
-      if (this._chatSeguraPausa()) return;
-      if (document.pointerLockElement && this._adsAposLock) {
-        this._adsAposLock = false;
-        if (this.state === 'live' || this.state === 'countdown') this._scope(true);
-      }
-      if (!document.pointerLockElement && !this.testMode && (this.state === 'live' || this.state === 'countdown') && !this.paused)
-        this.setPaused(true);
-    };
-    document.addEventListener('keydown', this._kd);
-    document.addEventListener('keyup', this._ku);
-    document.addEventListener('mousedown', this._md);
-    document.addEventListener('mouseup', this._mu);
-    document.addEventListener('mousemove', this._mm);
-    document.addEventListener('wheel', this._wh, { passive: false });
-    document.addEventListener('contextmenu', this._cc);
-    document.addEventListener('pointerlockchange', this._plc);
-    window.addEventListener('blur', this._blur);
-    document.addEventListener('visibilitychange', this._hiddenInput);
-    if (this.mobile) { this.hud.toque.monta(this._comandosDoToque(), { comFlash: FLASH_ON }); this._syncTouchWeps(); }
-  }
-
   /* O que cada toque faz. O desenho dos botões e o gesto do dedo moram em controles-toque.js. */
   _comandosDoToque() {
     const luneta = (w) => !!WEAPONS[w]?.scope;
@@ -2372,7 +1736,7 @@ export class Game extends comBots({
   _touchLook(dx, dy) {
     if (!this._acceptInput()) return;
     const sens = Number(this.settings.sensToque ?? this.settings.sens) || 1;
-    const s = sens * TOUCH_LOOK_RAD_PX * (this.player.scoped ? Math.max(0.3, this.camera.fov / 70) : 1);
+    const s = sens * TOUCH_LOOK_RAD_PX * this._escalaMira(0.3);
     const invertY = this.settings.invertY ? -1 : 1;
     this.player.yaw -= dx * s;
     this.player.pitch -= dy * s * invertY;
@@ -2413,54 +1777,6 @@ export class Game extends comBots({
     p.pitch += (tPitch - p.pitch) * k;
   }
 
-  _requestLock() {
-    if (this.mobile) return;   // sem pointer lock no toque
-    /* ESPECTADOR NÃO PRENDE O MOUSE. Ele não mira nada, e a barra de espectador (trocar de
-       alvo, entrar no time) só é clicável com cursor livre. */
-    if (this.espectando()) return;
-    try { this.renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch {}
-    this._travaAtalhos();
-  }
-
-  /* CTRL+W FECHAVA A ABA NO MEIO DO TIROTEIO (Windows/Linux) — relato do Daniel Diniz:
-     *"quando fica muito tempo com a tecla Control pressionada a página fecha"*. Não era o
-     Control sozinho: agachar é ControlLeft/Right (`_updatePlayer`, `wantCrouch`) e andar
-     pra frente é W. **Agachar andando pra frente É Ctrl+W**, que no Windows/Linux fecha a
-     aba. No Mac o atalho é Cmd+W, e por isso não reproduzia aqui. Mesma família: Ctrl+1/2/3
-     troca de aba, e 1/2/3 é a troca de arma.
-
-     O `preventDefault` do `_kd` NÃO resolve — Ctrl+W é atalho reservado do navegador e a
-     página não consegue cancelar (o comentário lá em cima já registrava a derrota). Quem
-     resolve é a Keyboard Lock API, e ela **só funciona em tela cheia** — por isso a tela
-     cheia entra junto, pedida cedo no `startGame` (main.js), enquanto o clique ainda vale
-     como gesto do usuário.
-
-     Escape fica DE FORA da lista de propósito: travado, ele passaria a exigir toque longo
-     pra sair da tela cheia, e Escape é como se abre o menu de pausa.
-
-     Chromium só. Firefox e Safari caem na segunda camada — a confirmação de saída do
-     `beforeunload` no main.js. Régua: `tools/eval/ctrlw-check.mjs`. */
-  _travaAtalhos() {
-    if (this.testMode || this._disposed || this.paused
-        || (this.state !== 'live' && this.state !== 'countdown')) return;
-    // Cada pedido pertence à sessão que o iniciou. Pausa e dispose a invalidam.
-    const gen = (this._atalhosGen = (this._atalhosGen || 0) + 1);
-    const trava = () => {
-      if (gen !== this._atalhosGen || this.testMode || this._disposed || this.paused
-          || (this.state !== 'live' && this.state !== 'countdown')
-          || !document.fullscreenElement) return;   // sem tela cheia não há Keyboard Lock
-      this._tevemosTelaCheia = true;
-      try { navigator.keyboard?.lock?.(['KeyW', 'KeyT', 'KeyN', 'KeyB', 'KeyR', 'KeyI', 'Comma', 'Period', 'Digit1', 'Digit2', 'Digit3'])?.catch?.(() => {}); } catch {}
-    };
-    if (document.fullscreenElement) { trava(); return; }
-    // Recupera somente a tela cheia que já tivemos (CW5 em ctrlw-check.mjs).
-    if (!this._tevemosTelaCheia) return;
-    try { document.documentElement.requestFullscreen?.()?.then?.(trava, () => {}); } catch {}
-  }
-  _soltaAtalhos() {
-    this._atalhosGen = (this._atalhosGen || 0) + 1;
-    try { navigator.keyboard?.unlock?.(); } catch {}
-  }
   /* Está ASSISTINDO? No multiplayer o servidor pode não ter dado corpo (sala cheia, ou o
      jogador pediu para assistir). Sem corpo não há mira, tiro, arma nem pointer lock. */
   espectando() { return !!(this.online && this._mp && this._mp.espectador); }
@@ -2468,7 +1784,7 @@ export class Game extends comBots({
   _acceptInput() {
     if (this._entradaTravada) return false;
     if (this.paused || this.state !== 'live' && this.state !== 'countdown') return false;
-    return this.testMode || this.mobile || !!document.pointerLockElement;   // mobile: toque, sem pointer lock
+    return this.testMode || this.mobile || this._ponteiroPreso();   // mobile: toque, sem pointer lock
   }
   /* Chat de sala aberto (#686): o pointer lock fica ligado e a cena continua, mas nenhuma
      tecla, clique ou stick chega ao jogador. Zera como o setPaused, sem o menu de pausa. */
@@ -2485,16 +1801,6 @@ export class Game extends comBots({
   }
   // o Esc que fecha o compositor também derruba o pointer lock: essa perda não é pedido de pausa
   _chatSeguraPausa() { return !!this._entradaTravada || this._now() < (this._chatDestravadoAte || 0); }
-  /* O clique caiu no FUNDO do menu de pausa (e não num botão dele)? Durante a janela de
-     guarda o painel está com `pointer-events:none`, então até o clique MIRADO num botão
-     chega aqui como fundo — que é o ponto: o tiro que já estava saindo volta pro jogo em
-     vez de virar REINICIAR/SAIR. */
-  _pauseBackdrop(t) {
-    if (!t || !this.el.pause || this.el.pause.classList.contains('hidden')) return false;
-    if (t !== this.el.pause && !(t.closest && t.closest('#pause-menu'))) return false;   // clique fora do overlay não conta
-    return !(t.closest && t.closest('.pause-actions'));
-  }
-
   /* ================= radio (CS-style voice commands) ================= */
   _radioShow(cat) {
     if (!this.player.alive || this.state !== 'live') return;
@@ -2680,34 +1986,8 @@ export class Game extends comBots({
     const bonus = this.playerCharId === 'motoca-cachorro-loko' && p._motocaPingReady ? 1 : 0;
     const duration = 2 + bonus;
     if (bonus) { p._motocaPingReady = false; p._motocaRun = 0; }
-    const pts = (p._routeTrail?.length ? p._routeTrail : [{ x: p.pos.x, z: p.pos.z }]).slice(-10);
-    const group = new THREE.Group();
-    const geo = new THREE.RingGeometry(0.12, 0.21, 12);
-    const mat = new THREE.MeshBasicMaterial({
-      color: this._teamColor(p.team), transparent: true, opacity: 0.82,
-      depthWrite: false, side: THREE.DoubleSide,
-    });
-    for (const q of pts) {
-      const ring = new THREE.Mesh(geo, mat);
-      const y = (this.world.groundHeightAt ? this.world.groundHeightAt(q.x, q.z) : 0) + 0.055;
-      ring.position.set(q.x, y, q.z); ring.rotation.x = -Math.PI / 2; group.add(ring);
-    }
-    group.userData.until = this.time + duration; group.userData.life = duration;
-    this.scene.add(group);
-    this._routePings = this._routePings || []; this._routePings.push(group);
+    this._desenhaRota(duration);
     return duration;
-  }
-
-  _tickRoutePings() {
-    for (let i = (this._routePings || []).length - 1; i >= 0; i--) {
-      const g = this._routePings[i], left = g.userData.until - this.time;
-      const opacity = Math.max(0, Math.min(0.82, left / Math.max(0.01, g.userData.life)));
-      for (const m of g.children) if (m.material) m.material.opacity = opacity;
-      if (left > 0) continue;
-      this.scene.remove(g);
-      const first = g.children[0]; first?.geometry?.dispose?.(); first?.material?.dispose?.();
-      this._routePings.splice(i, 1);
-    }
   }
 
   _objectiveInteractionMultiplier(pt, solo) {
@@ -2874,11 +2154,8 @@ export class Game extends comBots({
     // QA visual: congela o ADS somente nas URLs de debug para permitir validar
     // enquadramento/linha de mira sem depender de manter o RMB pressionado.
     this.player.scoped = VM_QA_ADS && this.player.weapon !== 'knife'; this.player.reloadUntil = 0;
-    for (const d of this.drops) this.scene.remove(d.mesh);
+    this._chaoVaiEsvaziar();
     this.drops = [];
-    // o destaque do pickup aponta pra uma mesh que acabou de sair da cena — sem zerar aqui,
-    // o próximo _updatePickups devolveria a altura original de uma arma que não existe mais
-    this._pkGlow = null;
     // mesas do armário do round anterior (senão empilha uma por round)
     if (!this._rackFurniture) this._rackFurniture = [];
     for (const f of this._rackFurniture) this.scene.remove(f);
@@ -3150,7 +2427,7 @@ export class Game extends comBots({
     }
     if (this._fimDaPartida())
       this.stateUntil = this.time + (objectiveResult?.duration || 4.5); // then match end
-    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner });
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner, origem: 'tempo' });
   }
   _roundWinnerVoice(team) {
     const characterId = team === this.playerTeam
@@ -3224,7 +2501,7 @@ export class Game extends comBots({
     /* Cada personagem tem duas artes estáticas: a tela mostra quem o jogador escolheu,
        na pose correspondente ao resultado. UIA1 garante o par antes do deploy. */
     const REP = { E: 'mst', B: 'bombado', U: 'metaleiro', C: 'bonzo', F: 'chave' };
-    const heroEl = this.el.meHero || (this.el.meHero = document.getElementById('me-hero'));
+    const heroEl = this._naPagina('meHero', 'me-hero');
     const rep = REP[this._factionOf(this.playerTeam)] || 'mst';
     const pose = mine ? 'vitoria' : 'derrota';
     const setHeroArt = (id) => { if (heroEl) heroEl.style.setProperty('--me-art', `url("/img/resultado/${id}-${pose}.webp")`); };
@@ -3233,7 +2510,7 @@ export class Game extends comBots({
     if (this.el.btnAgain) this.el.btnAgain.classList.toggle('hidden', !!this.online);
     if (this.el.matchNext) this.el.matchNext.classList.toggle('hidden', !this.online);
     this.el.matchEnd.classList.remove('hidden');
-    if (document.pointerLockElement) document.exitPointerLock();
+    this._soltaPonteiro();
     /* MAPA, MODO, PERSONAGEM E DURAÇÃO ENTRAM AQUI (07/08) porque sem eles o `match_end`
        não CRUZA com o `game_start`, que já mandava os três. O painel mostrava 1.1K
        `game_start` para 215 `match_end` e não havia como perguntar "que mapa as pessoas
@@ -3242,11 +2519,11 @@ export class Game extends comBots({
        diferente para o mesmo conceito é o que transforma dois eventos em dois relatórios
        que não conversam. */
     try {
-      window.va?.('event', { name: 'match_end', data: {
+      this._contaVisita('match_end', {
         winner, roundsP: this.roundsWon.E, roundsB: this.roundsWon.B,
         map: this._mapId, mode: this._modeId(),
         character: this.playerCharId, seconds: Math.round(this.time),
-      } });
+      });
     } catch {}
     try {
       this.onMatchEnd?.({
@@ -3261,73 +2538,6 @@ export class Game extends comBots({
     this._flushTraining();   // BOTBRAIN: envia o resto dos frames no fim da partida
     mine ? this.sfx.matchWin() : this.sfx.roundLose();
   }
-  /* -------- dollynho dançando na tela de round vencido (pedido do usuário) -------- */
-  // Canvas próprio dentro do placar de fim de round; toca o clipe de dança embutido
-  // (models/dollynho_dance.glb, Mixamo) num renderer separado e transparente.
-  _ensureDolly() {
-    /* game.js:2360 — DEFEITO DO PRINT: "o placar mostra o Dollynho com braços quebrados
-       no meio do painel". Duas coisas, e só uma é consertável nesta árvore:
-       (1) O LUGAR. As 9 telas de referência foram medidas (tools/eval/ref-ui.py): a tela
-           08 (PLACAR) é uma tabela de dois times e NENHUM mascote; quem tem personagem
-           grande é a 09 (RESULTADO DA PARTIDA), e lá ele é ARTE DE FUNDO, não um bloco
-           no miolo do painel. Além de destoar da referência, o canvas de 240×190 é o que
-           empurra o painel pra ~570 px de altura e faz o banner de round cruzar com ele
-           (ver `_showScoreboard`). Então ele sai do placar por padrão.
-       (2) OS BRAÇOS. É defeito de rig/retarget do clipe, e `public/models/dollynho_dance.glb`
-           NÃO EXISTE nesta árvore (só `characters/dollynho.glb`) — o loader falha calado
-           aqui e o defeito só aparece na máquina do dono. Sem o arquivo não dá pra medir
-           nem consertar, e mexer em rig de personagem é de outro agente nesta rodada.
-       Kill-switch: ?dolly=1 devolve o mascote ao placar sem recompilar nada. */
-    if (QS.get('dolly') !== '1') return null;
-    if (this._dolly) return this._dolly;
-    const canvas = document.createElement('canvas');
-    canvas.id = 'dollynho-dance';
-    this.el.scoreboard.appendChild(canvas);
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setSize(240, 190, false);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 1.1));
-    const dir = new THREE.DirectionalLight(0xffffff, 1.4); dir.position.set(2, 4, 3); scene.add(dir);
-    const camera = new THREE.PerspectiveCamera(38, 240 / 190, 0.1, 50);
-    camera.position.set(0, 1.35, 5.2); camera.lookAt(0, 0.95, 0);
-    const dolly = this._dolly = { canvas, renderer, scene, camera, mixer: null, mesh: null, sphere: new THREE.Sphere(), cx: 0, cy: 0.9, cz: 0, dist: 5.2 };
-    new GLTFLoader().load('models/dollynho_dance.glb', g => {
-      const box = new THREE.Box3().setFromObject(g.scene);
-      const s = 1.85 / (box.max.y - box.min.y);
-      g.scene.scale.setScalar(s);
-      g.scene.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
-      scene.add(g.scene);
-      // guarda a malha skinned p/ enquadrar pela bounding sphere animada a cada frame
-      g.scene.traverse(o => { if (!dolly.mesh && o.isSkinnedMesh) dolly.mesh = o; });
-      dolly.mixer = new THREE.AnimationMixer(g.scene);
-      dolly.mixer.clipAction(g.animations[0]).play();   // mixamo.com (7s) em loop
-    }, undefined, () => {});
-    return dolly;
-  }
-  _tickDolly(dt) {
-    if (!this._dolly) return;
-    const on = this.state === 'roundEnd' && !this.el.scoreboard.classList.contains('hidden');
-    this._dolly.canvas.style.display = on ? '' : 'none';
-    if (!on) return;
-    const d = this._dolly;
-    if (d.mixer) d.mixer.update(dt);
-    // enquadra pela bounding sphere da malha SKINNED (r160 já considera a pose animada):
-    // acompanha centro+raio suavizados — o Dollynho fica sempre INTEIRO no quadro
-    if (d.mesh) {
-      d.mesh.computeBoundingSphere();
-      d.sphere.copy(d.mesh.boundingSphere).applyMatrix4(d.mesh.matrixWorld);
-      const k = Math.min(1, dt * 5);
-      d.cx += (d.sphere.center.x - d.cx) * k;
-      d.cy += (d.sphere.center.y - d.cy) * k;
-      d.cz += (d.sphere.center.z - d.cz) * k;
-      d.dist += (d.sphere.radius * 3.0 - d.dist) * k;
-      d.camera.position.set(d.cx, d.cy + d.dist * 0.18, d.cz + d.dist);
-      d.camera.lookAt(d.cx, d.cy, d.cz);
-    }
-    d.renderer.render(d.scene, d.camera);
-  }
-
   setPaused(v) {
     if (this.state !== 'live' && this.state !== 'countdown') v = false;
     const entrou = v && !this.paused;
@@ -3336,7 +2546,7 @@ export class Game extends comBots({
     if (v) this._releaseInput();
     this.el.pause.classList.toggle('hidden', !v);
     this.hud.toque.marcaPausa(v);
-    if (v && document.pointerLockElement) document.exitPointerLock();
+    if (v) this._soltaPonteiro();
     /* PAUSADO OS ATALHOS VOLTAM A SER DO NAVEGADOR. A trava de Ctrl+W existe pra proteger
        quem está no tiroteio; segurar ela com o menu de pausa aberto seria sequestrar o
        navegador de quem está justamente tentando sair. O `_requestLock` do RETOMAR
@@ -3603,7 +2813,7 @@ export class Game extends comBots({
     const presentation = this._vmPresentation || { authored: false, melee: false, utility: false };
     const state = viewmodelVisibility({
       alive: this.player.alive,
-      firstPerson: this.camView === 'first',
+      firstPerson: this._olhoNaArma(),
       realScope,
       scopeMask,
       meleeReady: presentation.melee,
@@ -3714,26 +2924,6 @@ export class Game extends comBots({
       RECOIL_PATTERN[cls] = buildRecoilPattern(P);
     }
   }
-  _fxSet(p) { this._fxTune = { light: 1, flash: 1, spark: 1, ...(this._fxTune || {}), ...(p || {}) }; }
-  aplicarEfeitosAdaptativos(fator = 1) {
-    const f = Math.max(0.2, Math.min(1, Number(fator) || 1));
-    this._fxAdaptativa = f;
-    this._limiteCasings = Math.max(4, Math.round(24 * f));
-    this._limiteDecals = Math.max(10, Math.round(48 * f));
-    this._limiteBloodDecals = Math.max(12, Math.round(64 * f));
-    this.flashFx?.setBudget(f);
-    this.puffFx?.setBudget(f);
-    this._bloodFx?.setBudget(f);
-    this._bloodPop?.setBudget(f);
-    while (this.decals.length > this._limiteDecals) this.scene.remove(this.decals.shift());
-    while (this.bloodDecals.length > this._limiteBloodDecals) this.scene.remove(this.bloodDecals.shift());
-    while (this._casings.length > this._limiteCasings) {
-      const c = this._casings.shift();
-      this.scene.remove(c.m);
-      c.m.scale.setScalar(1);
-      this._casingPool.push(c);
-    }
-  }
   /* QA de viewmodel: anda pelo WEAPON_IDS. Só com `?debug=1` (`VM_QA_CICLO`). */
   _qaCicloArma(passo) {
     const atual = WEAPON_IDS.indexOf(this.player.weapon);
@@ -3831,7 +3021,7 @@ export class Game extends comBots({
     if (on) this._cancelInspect();
     if (p.scoped === on) return;
     p.scoped = on;
-    const showMask = on && !!(WEAPONS[w] && WEAPONS[w].scope);
+    const showMask = on && !!(WEAPONS[w] && WEAPONS[w].scope) && !this._lente?.prepara(w);
     this.el.scope.classList.toggle('on', showMask);
     // entra com opacity 0 NO MESMO FRAME do display:block — sem isso o compositor pinta a
     // máscara preta da luneta ainda no FOV 70 (o "frame quase preto" da transição de ADS);
@@ -3845,6 +3035,14 @@ export class Game extends comBots({
     const Z = { awp: 22, mosin: 20, rem700: 20, m400: 34, svd: 30, g3sg1: 30, sks: 32, lmg: 38 };
     return Z[w] || 66;
   }
+  // Com a lente só a ótica amplia: a sensibilidade segue o zoom dela, e não a câmera do mundo.
+  _escalaMira(piso) {
+    if (!this.player.scoped) return 1;
+    const l = this._lente, fov = l?.otica ? this.camera.fov + (this._zoomFov(this.player.weapon) - this.camera.fov) * l.f : this.camera.fov;
+    return Math.max(piso, fov / 70);
+  }
+  // Em 3ª pessoa a câmera entra na cabeça para usar a luneta: dali o que se vê é a arma de 1ª pessoa.
+  _olhoNaArma() { return this.camView === 'first' || !!(this._lente?.f > 0 && this.playerTP?.selfOccluded); }
   _reloading() { return this.time < this.player.reloadUntil; }
   _startReload() {
     const p = this.player, w = p.weapon;
@@ -4083,13 +3281,13 @@ export class Game extends comBots({
     const _cls = STATIC_CLASS[p.weapon] || 'rifle';
     // 3ª pessoa: clarão de MUNDO na boca da arma do corpo. O de 1ª pessoa é filho do vm.root,
     // que nem é desenhado em 3P — sobravam só faísca e luz, nascendo no viewmodel invisível.
-    const _boca3p = this.camView !== 'first' ? this._bocaDaArmaDoCorpo(this.playerTP?.group) : null;
+    const _boca3p = this._olhoNaArma() ? null : this._bocaDaArmaDoCorpo(this.playerTP?.group);
     if (_boca3p) this._flash(_boca3p, this.camera.getWorldDirection(new THREE.Vector3()));
     else this._flash(this._muzzleWorld(_cls), this.camera.getWorldDirection(new THREE.Vector3()), _cls);
     this._claraoLocalEm = this.time;   // o eco online do mesmo tiro não acende outro (netgame.tiroDeRede)
     this._ejectCasing();
     // bolt-action snipers drop the scope after each shot (CS-style); autos stay aimed
-    if (p.scoped && (p.weapon === 'awp' || p.weapon === 'mosin')) this._scope(false, true);
+    if (p.scoped && (p.weapon === 'awp' || p.weapon === 'mosin')) { this._lente?.segura(this.time); this._scope(false, true); }
     if (!this.online && a.mag === 0 && a.res > 0) this._startReload();
   }
   _tryKnifeAttack(kind = 'quick') {
@@ -4239,8 +3437,6 @@ export class Game extends comBots({
     cache.set(obj, s);
     return s;
   }
-  // Impacto em CARNE: puff vermelho curto + som próprio. Antes o único sinal de que você
-  // acertou uma PESSOA era o mesmo bip de acertar uma parede (grep blood = 0 ocorrências).
   _armoredTarget(ent, head = false) {
     if (ARMADURA && (ent?.armor || 0) > 0 && (!head || ent.helmet)) return true;
     return /colete|cota de malha|armadura|capacete/i.test(ent?.def?.blurb || '');
@@ -4249,9 +3445,8 @@ export class Game extends comBots({
   // `fracCabeca`: rajada de chumbo somada (bot) passa cabeça e corpo cada um pela sua regra (AR14).
   _entidadeEscolta(ent) { return ent === this.objective?.vip || Boolean(ent?._flavioPapel); }
   _aplicaArmadura(ent, dmg, weap, head, fracCabeca = null) {
-    if (!ARMADURA || !(ent.armor > 0)) return dmg;
-    if (this.online && !(this.dedicated && this._entidadeEscolta(ent))) return dmg;
-    if (ARMADURA_CHUMBO && fracCabeca > 0 && fracCabeca < 1) {
+    if (!(ent.armor > 0) || !(this.economiaDedicada || this._armaduraLigada(ent))) return dmg;
+    if ((this.economiaDedicada || ARMADURA_CHUMBO) && fracCabeca > 0 && fracCabeca < 1) {
       const cab = this._aplicaArmadura(ent, dmg * fracCabeca, weap, true);
       return cab + this._aplicaArmadura(ent, dmg * (1 - fracCabeca), weap, false);
     }
@@ -4261,6 +3456,7 @@ export class Game extends comBots({
   }
   _armaduraLigada(ent) { return ARMADURA && (!this.online || (this.dedicated && this._entidadeEscolta(ent))); }
   _equiparArmadura(ent) {
+    if (this.economiaDedicada && ent._carteira) return;   // o comprado só se perde morrendo
     const d = this._armaduraLigada(ent) ? ARMADURA_DEBUG : null;
     // com loja o colete é comprado e só se perde morrendo (CompraPartida.aoAbate)
     if (!d && this._compra && this._armaduraLigada(ent)) return;
@@ -4271,94 +3467,6 @@ export class Game extends comBots({
   _updateArmaduraHud(p) {
     const colete = ARMADURA && p.alive ? Math.max(0, Math.ceil(p.armor || 0)) : 0;   // morto não mostra o colete que sobrou
     this.hud.status.armadura(colete, p.helmet);
-  }
-  // Visual provisório (armadura-visual.js) segue o estado; barato porque só monta quando a chave do modelo muda.
-  _sincronizarArmaduraVisual() {
-    if (!ARMADURA) return;
-    const vestir = (ent, model) => model && vestirArmadura(model, { colete: ent.armor > 0, capacete: !!ent.helmet && ent.armor > 0 });
-    if (this.playerTP?.isGLB) vestir(this.player, this.playerTP.ctrl?.model);
-    for (const b of this.bots) if (b.mesh?.isGLB) vestir(b, b.mesh.ctrl?.model);
-  }
-  _fleshImpact(pos, dir, head, footY = null, byPlayer = true, armored = false) {
-    if (!GUNFEEL) return;
-    // acerto alheio (parceiro levando tiro, bot×bot): só rende se perto — longe, espirra sangue invisível e come frame
-    if (!byPlayer && this.camera.position.distanceToSquared(pos) > 3600) return;   // >60 m: pula
-    const voice = byPlayer && this._fxVoice(head ? 3 : 2);
-    // buffer maior (384): um cartucho de shotgun são 9 pellets × ~26 gotas num frame só.
-    const fx = this._bloodFx || (this._bloodFx = this._makeBloodFx());
-    const pop = this._bloodPop || (this._bloodPop = this._makeBloodFx(true));   // camada aditiva brilhante
-    const back = dir.clone().multiplyScalar(-1);
-    // A nuvem nasce 14 cm À FRENTE do corpo: na superfície do alvo, metade das partículas
-    // ficava atrás dele (tapada) e o sangue lia fraco.
-    const sp = pos.clone().addScaledVector(dir, -0.14);
-    // "pop" aditivo instantâneo (lê como acerto na hora) + 2 camadas de nuvem GORDA e vermelha.
-    // Sprites de GPUParticles encolhem com a distância — por isso os tamanhos são grandes.
-    pop.spawn(sp, { life: 0.10, size: head ? 1.1 : 0.75, grow: 2.4 });
-    fx.spawn(sp, { life: 0.30, size: head ? 1.4 : 0.95, grow: 3.2 });
-    fx.spawn(sp, { life: 0.44, size: head ? 0.9 : 0.6, grow: 4.2 });
-    // ~40% das gotas SAI PELA FRENTE (ferida de saída, CS 1.6). Sem BLOOD, volta ao mínimo antigo.
-    const n = Math.max(4, (((BLOOD ? (head ? 26 : 18) : (head ? 6 : 4)) * (byPlayer ? 1 : 0.6)) * (this._fxAdaptativa ?? 1)) | 0);
-    for (let i = 0; i < n; i++) {
-      const fwd = BLOOD && i % 5 < 2;
-      const v = (fwd ? dir : back).clone().multiplyScalar(2.0 + Math.random() * (fwd ? 5.5 : 3.5))
-        .add(new THREE.Vector3((Math.random() - .5) * 3.6, (Math.random() - .5) * 2.4 + 0.8, (Math.random() - .5) * 3.6));
-      fx.spawn(sp, { vel: v, life: 0.3 + Math.random() * 0.26, size: (BLOOD ? 0.16 : 0.06) + Math.random() * (BLOOD ? 0.24 : 0.03), grow: -0.05 });
-    }
-    // sangue grudado: mancha na parede atrás do alvo + gota no chão sob ele (footY = pés do alvo)
-    if (BLOOD) this._bloodSpatter(pos, dir, head, footY);
-    if (!voice) return;
-    const spatial = this._grenadeSpatial(pos, 55);
-    const s = this.sfx;
-    if (s.bodyImpact(head || armored, Math.max(.2, spatial.vol), spatial.pan, spatial.delay)) return;
-    s.ensure(); if (!s.ctx) return;
-    s._burst(0.05, head ? 0.30 : 0.20, head ? 420 : 620, 1.1);              // baque úmido
-    s._burst(0.08, 0.10, 1500, 2.2, 'bandpass', 0.012);
-  }
-  // Limitador de VOZES de foley de impacto: um cartucho de shotgun são 9 pellets = 9
-  // impactos no mesmo milissegundo. Sem isto o synth abre ~20 fontes de ruído de uma vez
-  // (estoura o limiter e come frame). Máx `n` sons por janela de 45 ms.
-  _fxVoice(n = 2) {
-    const now = this.time;
-    if (now - (this._fxvT || -9) > 0.045) { this._fxvT = now; this._fxvN = 0; }
-    if ((this._fxvN || 0) >= n) return false;
-    this._fxvN = (this._fxvN || 0) + 1;
-    return true;
-  }
-  // Som de impacto por MATERIAL (o projeto não expõe API de foley no Sfx — usa os helpers
-  // internos, mesmo padrão do _deploySfx). dist só atenua.
-  _impactSfx(surf, pos, dist = 0) {
-    if (!this._fxVoice(2)) return;
-    const a = Math.max(0.12, 1 - dist / 55);
-    const spatial = this._grenadeSpatial(pos, 55);
-    const s = this.sfx;
-    if (this.sfx.impact(surf, a, spatial.pan, spatial.delay)) return;
-    s.ensure(); if (!s.ctx) return;
-    if (surf === 'metal') { s._burst(0.05, 0.24 * a, 2000, 4, 'bandpass'); s._beep('triangle', 3200, 1500, 0.1, 0.06 * a, 0.006); }
-    else if (surf === 'madeira') { s._burst(0.05, 0.22 * a, 900, 1.6); s._burst(0.06, 0.09 * a, 2600, 2, 'bandpass', 0.008); }
-    else if (surf === 'vidro') { for (let i = 0; i < 3; i++) s._burst(0.05, 0.13 * a, 4200 + Math.random() * 2600, 6, 'bandpass', i * 0.03); }
-    else if (surf === 'agua') { s._burst(0.10, 0.22 * a, 420, 0.9); s._burst(0.14, 0.08 * a, 1300, 1.4, 'bandpass', 0.02); }
-    else if (surf === 'areia') s._burst(0.07, 0.16 * a, 620, 0.8);
-    else s._burst(0.055, 0.22 * a, 500, 1.2);   // concreto: pancada seca (era um bip de sine)
-  }
-  // Sistema de partículas COLORIDO sob demanda (poeira bege, faísca, sangue). Compartilha o
-  // uTime/uScale do puffFx de propósito: assim ele anima no update do puffFx e não precisa de
-  // um tick próprio no loop principal (que é de outra região do arquivo).
-  _tintFx(hex, additive, max = 128) {
-    // degradação segura: em quality 'low' não abre sistema novo (mais 1 draw call + 1
-    // textura por material) — reusa o puff branco existente.
-    if (this.settings && this.settings.quality === 'low') return this.puffFx;
-    const c = document.createElement('canvas'); c.width = c.height = 32;
-    const g = c.getContext('2d');
-    const col = new THREE.Color(hex), rgb = `${(col.r * 255) | 0},${(col.g * 255) | 0},${(col.b * 255) | 0}`;
-    const rad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    rad.addColorStop(0, `rgba(${rgb},1)`); rad.addColorStop(0.45, `rgba(${rgb},0.55)`); rad.addColorStop(1, `rgba(${rgb},0)`);
-    g.fillStyle = rad; g.fillRect(0, 0, 32, 32);
-    const tex = this._texLocal(new THREE.CanvasTexture(c));
-    const fx = new GPUParticles(this.scene, this.camera, { tex, additive, max });
-    const src = this.puffFx && this.puffFx.uniforms;
-    if (src) { fx.uniforms.uTime = src.uTime; fx.uniforms.uScale = src.uScale; }
-    fx.setBudget(this._fxAdaptativa);
-    return fx;
   }
   _damage(ent, dmg, attacker, weap = 'AWP', head = false, point = null, fracCabeca = null) {
     if (!ent.alive || this.state !== 'live') return;
@@ -4440,8 +3548,8 @@ export class Game extends comBots({
     if (this.arena) this._checkArenaWin();
     // Drop tem prazo e teto porque a versão sem eles foi retirada por virar lixo de mapa;
     // faca não dropa (todo mundo nasce com uma). Histórico e números: tools/eval/drop-check.mjs.
-    // com loja, quem morre larga a primária comprada (CS); `_economiaPartida` = nó dedicado.
-    const largar = (this._compra || this._economiaPartida) && ent.primary ? ent.primary : ent.weapon;
+    // com loja, quem morre larga a primária comprada (CS); `_economiaPartida` = nó dedicado antigo.
+    const largar = (this._compra || this.economiaDedicada || this._economiaPartida) && ent.primary ? ent.primary : ent.weapon;
     if (largar && largar !== 'knife' && this._pickupAllowed(largar)) {
       this._dropWeapon(ent.pos.x, ent.pos.z, largar, false, 0.01, this.time + DROP_TTL);
     }
@@ -4554,28 +3662,6 @@ export class Game extends comBots({
     // Headshot NÃO-letal toca normal (bug da rodada 4: ficava mudo).
     if (!isKill) this.sfx.hitmark();
   }
-  // Número de dano flutuante estilo CoD: projeta o ponto do hit 3D na tela,
-  // sobe e esmaece (~0.6s, CSS). Headshot = âmbar, kill = vermelho.
-  _dmgNumber(pos, dmg, head, kill) {
-    const wrap = this.el.dmgNums;
-    if (!wrap || !pos) return;
-    const w = new THREE.Vector3(pos.x, (pos.y || 0) + 1.15, pos.z);
-    const dist = this.camera.position.distanceTo(w);
-    const v = w.project(this.camera);
-    if (v.z > 1) return;   // atrás da câmera
-    const d = document.createElement('div');
-    d.className = 'dmg-num' + (kill ? ' kill' : head ? ' head' : '');
-    d.textContent = Math.round(dmg);
-    // tamanho escala com a distância (perto = maior), nunca abaixo de 24px efetivos
-    // (crítico R7.5: 18px sumia em cena clara) — contorno escuro já está no CSS.
-    let px = 23 * (7 / Math.max(2.5, dist));
-    if (kill) px *= 1.3; else if (head) px *= 1.15;
-    d.style.fontSize = Math.max(24, Math.min(36, px)).toFixed(0) + 'px';
-    d.style.left = ((v.x * 0.5 + 0.5) * innerWidth + (Math.random() * 32 - 16)).toFixed(0) + 'px';
-    d.style.top = ((-v.y * 0.5 + 0.5) * innerHeight + (Math.random() * 8 - 4)).toFixed(0) + 'px';
-    wrap.appendChild(d);
-    setTimeout(() => d.remove(), 900);
-  }
   _feed(attacker, victim, weap, head = false) {
     this.hud.abates.mostra({
       autor: attacker, vitima: victim, arma: weap, cabeca: head,
@@ -4583,172 +3669,6 @@ export class Game extends comBots({
     });
   }
 
-  /* ================= fx ================= */
-  _tracer(a, b, jogadorFp = false) {
-    if (jogadorFp && this.vm.authored?.active(this.player?.weapon)) {
-      (this._fxTiroPendente ||= []).push({ arma: this.player.weapon, alvo: b.clone() });
-      return;
-    }
-    const len = a.distanceTo(b);
-    if (len < 0.5) return;
-    // pooled mesh: shared unit cylinder, own material cloned once (never disposed per shot).
-    // O rastro é um SEGMENTO CURTO (≤2m) que viaja de a→b em ~50ms com a opacidade CAINDO
-    // ao longo do trajeto (era fade só no fim — lia como "lightsaber" em cena clara).
-    const t = this._tracerPool.pop() || { m: new THREE.Mesh(this._tracerGeo, this._tracerMat.clone()), ttl: 0 };
-    const m = t.m;
-    t.dir = (t.dir || new THREE.Vector3()).copy(b).sub(a).normalize();
-    t.a = (t.a || new THREE.Vector3()).copy(a);
-    t.dist = len;
-    // Segmento curto e viajante: cobre pixels suficientes para ler como bala, sem
-    // permanecer no quadro como um laser contínuo.
-    const travel = Math.max(TRACER_STYLE.minTravel, len / TRACER_STYLE.speed);
-    t.v = len / (GUNFEEL ? travel : 0.05);
-    t.seg = Math.min(len, GUNFEEL ? TRACER_STYLE.segment : 2.0);
-    t.t = 0;
-    t.life = (GUNFEEL ? travel + TRACER_STYLE.fade : 0.062);
-    t.ttl = t.life;
-    m.material.opacity = GUNFEEL ? 0.92 : 0.9;
-    m.position.copy(a);
-    m.scale.set(1, 0.01, 1);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), t.dir);
-    this.scene.add(m);
-    this.tracers.push(t);
-  }
-  _landingFx(pos, strength) {
-    const k = Math.max(0, Math.min(1, strength || 0));
-    if (!k) return 0;
-    const surface = this._footstepSurface(pos);
-    const style = LANDING_FX_STYLE[surface] || LANDING_FX_STYLE.concrete;
-    const key = `_fx_land_${style[0]}`;
-    const low = this.settings?.quality === 'low';
-    let fx = low ? this.puffFx : this[key];
-    if (!fx) {
-      fx = this._tintFx(style[1], false, 64);
-      this[key] = fx;
-      (this._landingFxSystems || (this._landingFxSystems = [])).push(fx);
-    }
-    const count = 3 + Math.round(k * 3);
-    const waterY = surface === 'water' ? this.world.waterSurfaceAt?.(pos.x, pos.z, pos.y) : null;
-    const y = Number.isFinite(waterY) ? waterY : pos.y;
-    const at = pos.clone();
-    const vel = new THREE.Vector3();
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 0.45 + k * (0.55 + Math.random() * 0.65);
-      at.set(pos.x + Math.cos(angle) * 0.14, y + 0.05, pos.z + Math.sin(angle) * 0.14);
-      vel.set(Math.cos(angle) * speed, 0.65 + k * (0.7 + Math.random() * 0.55), Math.sin(angle) * speed);
-      fx.spawn(at, { vel, life: 0.38 + k * 0.25, size: 0.18 + k * 0.16, grow: 0.8 + k * 0.8 });
-    }
-    return count;
-  }
-  _puff(pos, normal, surf = null, fumaca = true) {
-    // impact smoke: one GPU particle (batched, no allocation)
-    const p = pos.clone();
-    if (normal) p.add(normal.clone().multiplyScalar(0.12));
-    // GUNFEEL: todo impacto no mundo gerava o MESMO puff branco. Agora a nuvem tem cor de
-    // material e metal/vidro trocam poeira por FAÍSCA (poeira em aço não existe).
-    if (GUNFEEL && surf && surf !== 'concreto') {
-      const S = {
-        madeira: { c: 0x8a6033, life: 0.34, size: 0.3, grow: 1.6, spark: 0 },
-        areia:   { c: 0x9c7c4e, life: 0.5, size: 0.45, grow: 2.6, spark: 0 },
-        metal:   { c: 0xbfc6cc, life: 0.16, size: 0.14, grow: 0.6, spark: 6 },
-        vidro:   { c: 0xd8e6ee, life: 0.2, size: 0.16, grow: 0.8, spark: 4 },
-        agua:    { c: 0x9fd0e0, life: 0.42, size: 0.34, grow: 1.4, spark: 0 },
-      }[surf];
-      if (S) {
-        const key = '_fx_' + surf;
-        const fx = this[key] || (this[key] = this._tintFx(S.c, surf === 'metal' || surf === 'vidro'));
-        if (fumaca) fx.spawn(p, { life: S.life, size: S.size, grow: S.grow });
-        for (let i = 0, n = S.spark ? Math.max(1, Math.round(S.spark * (this._fxAdaptativa ?? 1))) : 0; i < n; i++) {
-          const v = (normal ? normal.clone() : new THREE.Vector3(0, 1, 0)).multiplyScalar(1.5 + Math.random() * 3)
-            .add(new THREE.Vector3((Math.random() - .5) * 4, (Math.random() - .5) * 4, (Math.random() - .5) * 4));
-          this.flashFx.spawn(pos, { vel: v, life: 0.09 + Math.random() * 0.09, size: 0.045, grow: -0.2 });
-        }
-      }
-    } else if (fumaca) this.puffFx.spawn(p, { life: 0.4, size: 0.4, grow: 2.2 });
-    // persistent bullet hole on the surface (capped ring buffer)
-    if (normal && surf !== 'agua') {
-      const m = new THREE.Mesh(this._holeGeo, this._holeDecalMat(surf));
-      m.position.copy(pos).add(normal.clone().multiplyScalar(0.012));
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal.clone().normalize());
-      m.rotateZ(Math.random() * Math.PI * 2);
-      m.scale.setScalar(0.7 + Math.random() * 0.6);
-      this.scene.add(m);
-      this.decals.push(m);
-      if (this.decals.length > (this._limiteDecals || 48)) { const old = this.decals.shift(); this.scene.remove(old); }
-    }
-  }
-  // Decal de furo TINGIDO por material (o mapa é o mesmo; só o multiplicador de cor muda).
-  // Materiais cacheados por superfície — nada de material novo por tiro.
-  _holeDecalMat(surf) {
-    if (!GUNFEEL || !surf || surf === 'concreto') return this._holeMat;
-    const C = { madeira: 0x7a5330, metal: 0xc6ccd4, areia: 0xa88a5c, vidro: 0xe2eef4 }[surf];
-    if (!C) return this._holeMat;
-    const cache = this._holeMats || (this._holeMats = {});
-    if (!cache[surf]) { const m = this._holeMat.clone(); m.color.setHex(C); cache[surf] = m; }
-    return cache[surf];
-  }
-  _flash(pos, dir, fpCls, poseFinal = false) {
-    if (fpCls && !poseFinal && this.camView === 'first' && this.vm.authored?.active(this.player?.weapon)) {
-      (this._fxTiroPendente ||= []).push({ arma: this.player.weapon, classe: fpCls });
-      return;
-    }
-    // muzzle flash: estrela irregular + núcleo branco-quente (sprites), point light pulsante,
-    // faíscas com velocidade e fumacinha. dir opcional (default = frente da câmera).
-    // fpCls (classe do VM) = tiro do PRÓPRIO jogador: a estrela nasce na vmScene como FILHA
-    // do vm.root na offset local da boca — segue o kick/bob colada no cano (R7.6).
-    let d = dir;
-    if (!d || d.lengthSq() < 1e-6) { d = new THREE.Vector3(); this.camera.getWorldDirection(d); }
-    else d = d.clone().normalize();
-    if (fpCls) {
-      const m = this._vmMzPool.pop();
-      if (m) {
-        let off = this._vmMuzzle[this.player?.weapon] || this._vmMuzzle[fpCls] || this._vmMuzzle.rifle;   // arma (supressor) → classe → fallback
-        const bocaVm = this.vm.authored?.muzzleVm?.(this.player?.weapon);   // arma autorada visível: boca real
-        if (bocaVm) { this.vm.root.updateWorldMatrix(true, false); off = this.vm.root.worldToLocal(bocaVm.clone()); }
-        m.armaFp = bocaVm ? this.player?.weapon : null;
-        m.grp.position.copy(off);
-        // a point light do flash também vai pra BOCA MEDIDA (era um ponto fixo em view space:
-        // com 26 armas de comprimentos diferentes ela iluminava o vazio ao lado do cano).
-        if (this._vmFlashLight) this._vmFlashLight.position.copy(bocaVm || off);
-        const s = 0.9 + Math.random() * 0.2;
-        const fxf = (this._fxTune && this._fxTune.flash) ?? 1;
-        const pf = PUNCH ? 1.3 : 1;
-        // dono 30/09: o do CS 1.6 é sutil — ~13% da altura da tela com PUNCH, qualquer que seja a distância
-        const prof = Math.max(0.2, -(bocaVm ? bocaVm.z : this.vm.root.localToWorld(off.clone()).z));
-        const alturaVm = 2 * prof * Math.tan(THREE.MathUtils.degToRad(this.vmCamera.fov) / 2);
-        m.jetS = 0.10 * alturaVm * s * fxf * pf; m.coreS = m.jetS * 0.35;
-        m.jet.scale.setScalar(m.jetS); m.core.scale.setScalar(m.coreS);
-        m.jetMat.rotation = Math.random() * Math.PI * 2;
-        m.jetMat.opacity = 1; m.coreMat.opacity = 1; m.grp.visible = true; m.t = 0;
-        this._vmMzActive.push(m);
-      }
-    } else {
-      const m = this._mzPool.pop();
-      if (m) {
-        m.grp.position.copy(pos).addScaledVector(d, 0.05);   // leve viés à frente da boca
-        const s = 0.85 + Math.random() * 0.5;                // variação por tiro (0.36–0.57m no sprite)
-        const fxf = (this._fxTune && this._fxTune.flash) ?? 1;
-        const pf = PUNCH ? 1.3 : 1;
-        m.jetS = 0.42 * s * fxf * pf; m.coreS = 0.15 * s * fxf * pf;
-        m.jet.scale.setScalar(m.jetS); m.core.scale.setScalar(m.coreS);
-        m.jetMat.rotation = Math.random() * Math.PI * 2;     // estrela nunca repete o ângulo
-        m.jetMat.opacity = 1; m.coreMat.opacity = 1; m.grp.visible = true; m.t = 0;
-        this._mzActive.push(m);
-      }
-    }
-    const l = this._mzLights.pop();
-    if (l) { l.position.copy(pos).addScaledVector(d, 0.12); l.intensity = 18 * ((this._fxTune && this._fxTune.light) ?? 1) * (PUNCH ? 1.35 : 1); this._mzLightActive.push({ l, t: 0, life: 0.05 }); }
-    // BUG-84: tiros alheios não acionam a luz exclusiva da arma em primeira pessoa.
-    if (fpCls && this._vmFlash) { this._vmFlash.t = 0; if (this._vmFlashLight) this._vmFlashLight.intensity = this._vmFlash.peak * ((this._fxTune && this._fxTune.light) ?? 1); }
-    // faíscas 3D; no tiro do PRÓPRIO jogador a boca fica a ~0.35m da lente, então
-    // velocidade/tamanho reduzidos pra não virar blob deslocado do cano (crítico R7.6).
-    const sparkMul = fpCls ? 0.35 : 1;
-    for (let i = 0, n = Math.max(1, Math.round(5 * ((this._fxTune && this._fxTune.spark) ?? 1) * (this._fxAdaptativa ?? 1))); i < n; i++) {
-      const v = d.clone().multiplyScalar((6 + Math.random() * 7) * sparkMul).add(new THREE.Vector3((Math.random() - 0.5) * 4.5 * sparkMul, (Math.random() - 0.5) * 4.5 * sparkMul, (Math.random() - 0.5) * 4.5 * sparkMul));
-      this.flashFx.spawn(pos, { vel: v, life: 0.06 + Math.random() * 0.05, size: fpCls ? 0.07 : 0.11, grow: -0.4 });
-    }
-  }
   // Boca do cano em WORLD SPACE no instante do tiro: offset local da classe transformada
   // pelo matrixWorld ATUAL do vm.root (com o kick acumulado) e depois pela câmera — usado
   // pelo tracer e pela luz/faísca do mundo no tiro do jogador (R7.6).
@@ -4767,7 +3687,7 @@ export class Game extends comBots({
   _muzzleWorld(cls) {
     // 3ª pessoa: a arma visível é a do CORPO. Vinha antes do viewmodel autorado de propósito —
     // ele continua carregado (só invisível) e devolvia a boca de uma arma que não está na tela.
-    if (this.camView !== 'first') {
+    if (!this._olhoNaArma()) {
       const boca = this._bocaDaArmaDoCorpo(this.playerTP?.group);
       if (boca) return boca;
     }
@@ -4822,7 +3742,7 @@ export class Game extends comBots({
   // Origem do traçante do PRÓPRIO jogador (offline e online): em 3P sai da arma do corpo; em
   // 1P, do raio câmera→boca do viewmodel (BUG-187), que é onde o cano aparece na tela.
   _origemTracerJogador(from, dir) {
-    if (this.camView !== 'first' && this.playerTP?.group) {
+    if (!this._olhoNaArma() && this.playerTP?.group) {
       const boca = this._bocaDaArmaDoCorpo(this.playerTP.group);
       if (boca) return boca;
       /* 3ª pessoa: o rastro nasce da ARMA DO CORPO (arma-glb/caixa do playerTP) e não da
@@ -4860,96 +3780,6 @@ export class Game extends comBots({
       d.panelL.position.x = d.closedL + (d.openL - d.closedL) * d.open;
       d.panelR.position.x = d.closedR + (d.openR - d.closedR) * d.open;
     }
-  }
-  _updateFx(dt) {
-    // A balística já terminou; só a emissão visual espera câmera, mixer e ADS do frame.
-    const pendentes = this._fxTiroPendente;
-    this._fxTiroPendente = null;
-    if (pendentes && this.camView === 'first' && this.player.alive) for (const fx of pendentes) {
-      if (fx.arma !== this.player.weapon) continue;
-      const dir = this.camera.getWorldDirection(new THREE.Vector3());
-      if (fx.classe) this._flash(this._muzzleWorld(fx.classe), dir, fx.classe, true);
-      else this._tracer(this._origemTracerJogador(this._aimOrigin(new THREE.Vector3()), dir), fx.alvo);
-    }
-    for (let i = this.tracers.length - 1; i >= 0; i--) {
-      const t = this.tracers[i];
-      t.t += dt; t.ttl -= dt;
-      // segmento viajante: cabeça avança a t.v, cauda segue t.seg atrás; fade pela vida total
-      const head = Math.min(t.dist, t.v * t.t);
-      const tail = Math.max(0, head - t.seg);
-      const vis = Math.max(0.01, head - tail);
-      t.m.scale.y = vis;
-      t.m.position.copy(t.a).addScaledVector(t.dir, tail + vis * 0.5);
-      t.m.material.opacity = 0.92 * Math.max(0, 1 - t.t / t.life);
-      if (t.ttl <= 0) { this.scene.remove(t.m); this._tracerPool.push(t); this.tracers.splice(i, 1); }
-    }
-    // cápsulas: gravidade + quica no chão + gira; encolhe e some no fim.
-    const groundY = this.camera.position.y - 1.55;
-    for (let i = this._casings.length - 1; i >= 0; i--) {
-      const c = this._casings[i];
-      c.ttl -= dt; c.v.y -= 9.8 * dt;
-      c.m.position.addScaledVector(c.v, dt);
-      if (c.m.position.y < groundY) { c.m.position.y = groundY; c.v.y = Math.abs(c.v.y) * 0.35; c.v.x *= 0.6; c.v.z *= 0.6; c.av.multiplyScalar(0.5); }
-      c.m.rotation.x += c.av.x * dt; c.m.rotation.y += c.av.y * dt; c.m.rotation.z += c.av.z * dt;
-      if (c.ttl < 0.3) c.m.scale.setScalar(Math.max(0.02, c.ttl / 0.3));
-      if (c.ttl <= 0) { this.scene.remove(c.m); c.m.scale.setScalar(1); this._casingPool.push(c); this._casings.splice(i, 1); }
-    }
-    this.flashFx.update(dt);
-    this.puffFx.update(dt);
-    this._updateBlood(dt);
-    // muzzle flash: sprites esmaecem rápido (≤3 frames), núcleo some antes; luzes decaem à 0
-    for (let i = this._mzActive.length - 1; i >= 0; i--) {
-      const m = this._mzActive[i]; m.t += dt; const k = m.t / m.life;
-      if (k >= 1) { m.grp.visible = false; this._mzActive.splice(i, 1); this._mzPool.push(m); continue; }
-      const op = 1 - k; m.jetMat.opacity = op; m.coreMat.opacity = op * op;
-      m.jet.scale.setScalar(m.jetS * (1 + k * 0.5)); m.core.scale.setScalar(m.coreS * (1 + k * 0.2));
-    }
-    // Clarão FP acompanha a pose enquanto vivo; o traçante já emitido continua no mundo.
-    for (let i = this._vmMzActive.length - 1; i >= 0; i--) {
-      const m = this._vmMzActive[i];
-      if (m.armaFp) {
-        const boca = m.armaFp === this.player.weapon && this.camView === 'first'
-          ? this.vm.authored?.muzzleVm?.(m.armaFp) : null;
-        if (!boca) { m.grp.visible = false; this._vmMzActive.splice(i, 1); this._vmMzPool.push(m); continue; }
-        this.vm.root.updateWorldMatrix(true, false);
-        m.grp.position.copy(this.vm.root.worldToLocal(boca.clone()));
-        if (this._vmFlashLight) this._vmFlashLight.position.copy(boca);
-      }
-      m.t += dt; const k = m.t / m.life;
-      if (k >= 1) { m.grp.visible = false; this._vmMzActive.splice(i, 1); this._vmMzPool.push(m); continue; }
-      const op = 1 - k; m.jetMat.opacity = op; m.coreMat.opacity = op * op;
-      m.jet.scale.setScalar(m.jetS * (1 + k * 0.5)); m.core.scale.setScalar(m.coreS * (1 + k * 0.2));
-    }
-    for (let i = this._mzLightActive.length - 1; i >= 0; i--) {
-      const e = this._mzLightActive[i]; e.t += dt; const k = e.t / e.life;
-      if (k >= 1) { e.l.intensity = 0; this._mzLightActive.splice(i, 1); this._mzLights.push(e.l); continue; }
-      e.l.intensity = 18 * ((this._fxTune && this._fxTune.light) ?? 1) * (1 - k) * (1 - k);
-    }
-    // pulso do flash na vmScene: decaimento quadrático, ~45ms (sincronizado com o jato 3D)
-    if (this._vmFlash && this._vmFlashLight) {
-      const f = this._vmFlash;
-      if (f.t < f.life) {
-        f.t += dt; const k = Math.min(1, f.t / f.life);
-        this._vmFlashLight.intensity = f.peak * ((this._fxTune && this._fxTune.light) ?? 1) * (1 - k) * (1 - k);
-      } else if (this._vmFlashLight.intensity !== 0) this._vmFlashLight.intensity = 0;
-    }
-    this._tickRoutePings();
-    }
-
-  _ejectCasing() {
-    if (this.player.weapon === 'knife') return;
-    if (this._casings.length >= (this._limiteCasings || 24)) return;
-    const c = this._casingPool.pop() || { m: new THREE.Mesh(this._casingGeo, this._casingMat), v: new THREE.Vector3(), av: new THREE.Vector3(), ttl: 0 };
-    c.m.position.copy(this.camera.localToWorld(new THREE.Vector3(0.28, -0.14, -0.7)));
-    const q = this.camera.quaternion;
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
-    const back = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-    c.v.copy(right).multiplyScalar(2.2 + Math.random() * 0.9).addScaledVector(up, 2.0 + Math.random() * 0.6).addScaledVector(back, 0.5 + Math.random() * 0.4);
-    c.av.set((Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24);
-    c.m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-    c.m.scale.setScalar(1); c.ttl = 2.2;
-    this.scene.add(c.m); this._casings.push(c);
   }
 
   // Pano da bandeira CTF: base clara (a cor do time multiplica), faixas de ondulação,
@@ -5038,405 +3868,6 @@ export class Game extends comBots({
     }).catch(falhou);
   }
 
-  // Zona de captura CTF: disco de terra compactada escura c/ borda irregular + anel pintado
-  // GASTO (amarelo sinalização desbotado). Substitui o círculo verde-chapado saturado que
-  // dominava o primeiro plano (crítico gauntlet R6). Só visual — raio/lógica intactos.
-  _makeCtfZoneTex() {
-    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-    const x = c.getContext('2d');
-    let seed = 149; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const cx = S / 2, cy = S / 2;
-    // terra compactada: blobs escuros sobrepostos (borda irregular, nunca um círculo perfeito)
-    for (let i = 0; i < 30; i++) {
-      const a = rnd() * Math.PI * 2, r = rnd() * 62;
-      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r, rr = 40 + rnd() * 42;
-      const g = x.createRadialGradient(px, py, 2, px, py, rr);
-      g.addColorStop(0, 'rgba(66,54,38,0.5)'); g.addColorStop(1, 'rgba(66,54,38,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill();
-    }
-    // grãos da terra pisada
-    for (let i = 0; i < 700; i++) {
-      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 108;
-      x.fillStyle = rnd() > 0.5 ? `rgba(40,32,22,${0.1 + rnd() * 0.25})` : `rgba(110,94,66,${0.1 + rnd() * 0.2})`;
-      x.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.7, 1.7);
-    }
-    // anel pintado gasto: arcos tracejados amarelo-sinalização desbotado, com falhas
-    x.lineWidth = 7; x.lineCap = 'butt';
-    for (let i = 0; i < 14; i++) {
-      if (rnd() < 0.2) continue;   // falhas (tinta sumiu)
-      const a0 = (i / 14) * Math.PI * 2 + rnd() * 0.12, a1 = a0 + (Math.PI * 2 / 14) * (0.55 + rnd() * 0.3);
-      x.strokeStyle = `rgba(226,204,140,${0.35 + rnd() * 0.35})`;
-      x.beginPath(); x.arc(cx, cy, 112, a0, a1); x.stroke();
-    }
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
-  }
-
-  _makeSmokeTex() {
-    const S = 256, M = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
-    let rng = 4177; const rnd = () => { rng = (rng * 9301 + 49297) % 233280; return rng / 233280; };
-    const novelo = (px, py, r, tom, alfa) => {
-      const g = x.createRadialGradient(px, py, r * 0.1, px, py, r), v = Math.round(tom * 255);
-      g.addColorStop(0, `rgba(${v},${v},${v},${alfa})`); g.addColorStop(0.55, `rgba(${v},${v},${v},${(alfa * 0.7).toFixed(2)})`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
-      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.29); x.fill();
-    };
-    // núcleo denso (BUG-186: corpo de fumaça, não véu); a borda é de novelos, não um disco
-    const nucleo = x.createRadialGradient(M, M, 4, M, M, M * 0.86);
-    nucleo.addColorStop(0, 'rgba(236,236,236,1)'); nucleo.addColorStop(0.78, 'rgba(230,230,230,0.86)'); nucleo.addColorStop(1, 'rgba(226,226,226,0)');
-    x.fillStyle = nucleo; x.beginPath(); x.arc(M, M, M, 0, 6.29); x.fill();
-    for (let i = 0; i < 18; i++) {
-      const a = (i + rnd() * 0.8) / 18 * 6.283, r = M * (0.14 + rnd() * 0.12), d = M * 0.98 - r;
-      novelo(M + Math.cos(a) * d, M + Math.sin(a) * d, r, 0.86 + rnd() * 0.14, 0.8);
-    }
-    // cada novelo: sombra embaixo e luz em cima, com o branco como teto (FOG1)
-    for (let i = 0; i < 46; i++) {
-      const a = rnd() * 6.283, d = Math.sqrt(rnd()) * M * 0.7, r = M * (0.12 + rnd() * 0.16), px = M + Math.cos(a) * d, py = M + Math.sin(a) * d;
-      novelo(px, py + r * 0.35, r, 0.7, 0.32); novelo(px, py - r * 0.2, r * 0.9, 1, 0.46);
-    }
-    const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-
-  _updateSmokeHud() {
-    if (this.el && this.el.smokeCount) this.el.smokeCount.textContent = '💨 ' + (this.player.smokes | 0) + '   🧨 ' + (this.player.frags | 0)
-      + (FLASH_ON && this.player.flashes > 0 ? '   ⚡ ' + (this.player.flashes | 0) : '');
-    // botão de toque da flash só aparece com flash no bolso (até a loja, quase ninguém tem)
-    this.hud.toque.mostraFlash(this.player.flashes > 0);
-  }
-
-  _grenadeSpatial(pos, maxDistance = 70) {
-    const origin = this.player?.pos || this.camera.position;
-    const dx = pos.x - origin.x, dz = pos.z - origin.z;
-    const d = Math.hypot(dx, dz);
-    const rel = Math.atan2(dx, dz) - (this.player?.yaw || 0);
-    return {
-      vol: Math.max(0, 1 - d / maxDistance),
-      pan: Math.max(-.9, Math.min(.9, Math.sin(rel) * .82)),
-      delay: Math.min(.25, d / 343),
-    };
-  }
-
-  // Spawner genérico: projétil físico com pavio; ao estourar vira fumaça OU explosão de frag.
-  // Usado pelo jogador (câmera) e pelos bots (olho + direção do alvo).
-  _spawnGrenade(origin, dir, kind, owner, forca = 1) {
-    if (kind === 'flash') this._carregarFlashMint();   // flash de outro (online/loja): da próxima em diante vem a do Mint
-    const template = this._grenTemplates[kind];
-    const mesh = template
-      ? template.clone(true)
-      : new THREE.Mesh(this._grenGeo, kind === 'frag' ? this._fragMat : kind === 'flash' ? this._flashMat : this._grenMat);
-    mesh.position.copy(origin).addScaledVector(dir, 0.5);
-    this.scene.add(mesh);
-    // forca 1 = arremesso cheio (botão esquerdo); 0,45 = lançamento curto (botão direito),
-    // com menos empuxo vertical para a granada cair logo à frente em vez de descrever arco.
-    const f = Math.max(0.15, Math.min(1, Number(forca) || 1));
-    this._grenades.push({
-      mesh, kind, owner,
-      // flash voa e estoura como a frag (pavio 1,5 s, o mesmo do CS): é granada de entrada.
-      v: dir.clone().multiplyScalar((kind === 'smoke' ? 15 : 17) * f).add(new THREE.Vector3(0, 3.2 * (0.45 + 0.55 * f), 0)),
-      fuse: kind === 'smoke' ? 2.2 : 1.5,
-    });
-    const spatial = this._grenadeSpatial(origin);
-    this.sfx.grenadeThrow(kind, spatial.vol, spatial.pan, spatial.delay);
-    avisa(this, 'granada', { granada: this._grenades[this._grenades.length - 1] });
-  }
-
-  /* A animação paga da granada (authoredvm.throwUtility) precede o lançamento; o
-     `release` é o que o servidor (online) ou o mundo (local) recebem — foi perdido no
-     rewrite do multiplayer (0e3d1cd71) e a régua eval:authored-vm acusou. */
-  _throwNade(kind, ammoKey, forca = 1) {
-    const p = this.player;
-    if (!p.alive || (p[ammoKey] | 0) <= 0 || this.time < (p._nextNade || 0)) return;
-    if (this.time < (p.nadeBusyUntil || 0)) return;   // uma granada por animação
-    if (kind === 'flash' && !this._flashLiberada()) return;
-    /* Online o servidor lança e o pedido só carrega o TIPO (netgame.pedirNade): sem campo
-       de força no protocolo, o botão direito lança igual ao esquerdo em partida online. */
-    const f = this.online ? 1 : forca;
-    p[ammoKey]--; p._nextNade = this.time + 0.6; this._updateSmokeHud();
-    this.sfx.grenadePin(kind);
-    const release = () => {
-      if (!p.alive) return;
-      if (this._mp?.pedirNade?.(kind)) return;   // online quem lança é o servidor (`nade`/`boom`)
-      const dir = new THREE.Vector3(); this.camera.getWorldDirection(dir);
-      this._spawnGrenade(this.camera.position, dir, kind, p, f);
-    };
-    // Sem utilidade sobrando o porte acaba junto com o arremesso: a arma volta à mão.
-    if ((p[ammoKey] | 0) <= 0 && p.nade === kind) { p.nade = null; this.vm.authored?.releaseUtility(); }
-    this._cancelReload();   // recarregando e jogou granada: a recarga cai (mesma regra do porte)
-    const ANIM_ARREMESSO = 1.05;
-    this.playerTP?.ctrl?.grenade?.(ANIM_ARREMESSO);
-    const animou = Boolean(this.vm.authored?.throwUtility(kind, ANIM_ARREMESSO, release));
-    /* Sem pacote pago (mobile/legado) a granada sai no ato e não há animação para proteger:
-       a janela é só a do arremesso que existe. */
-    p.nadeBusyUntil = this.time + (animou ? ANIM_ARREMESSO : 0);
-    if (!animou) release();
-    this._applyVmVisibility();
-    this._updateWeaponHud();
-  }
-  _throwSmoke(forca = 1) { this._throwNade('smoke', 'smokes', forca); }
-  _throwFrag(forca = 1) { this._throwNade('frag', 'frags', forca); }
-  /* Flash online só com servidor que a conheça (`meta.flash`, ver netgame.flashOn): o
-     servidor de hoje descarta `nade: 'flash'` e o estoque sumiria sem granada nenhuma. */
-  _flashLiberada() { return FLASH_ON && (!this.online || Boolean(this._mp?.flashOn)); }
-  // Apertar a mesma tecla guarda a utilidade de volta.
-  _equipNade(kind) {
-    const p = this.player;
-    const ammoKey = NADE_ESTOQUE[kind];
-    if (!ammoKey || !p.alive || this.state !== 'live') return false;
-    if (kind === 'flash' && !this._flashLiberada()) return false;
-    if (kind === 'flash') this._carregarFlashMint();
-    if (p.nade === kind) { this._unequipNade(); return false; }
-    if ((p[ammoKey] | 0) <= 0) return false;
-    this._cancelReload();   // granada na mão cancela a recarga (GRM2) — não a deixa correndo escondida
-    p.nade = kind;
-    this._scope(false, true);
-    this._cancelInspect();
-    this.vm.authored?.holdUtility(kind);
-    this._applyVmVisibility();
-    this._updateWeaponHud();
-    this._deploySfx('pistol');   // saque leve: a granada sai do cinto, não é troca de arma
-    return true;
-  }
-  _unequipNade() {
-    if (!this.player.nade) return false;
-    this.player.nade = null;
-    this.vm.authored?.releaseUtility();
-    this._applyVmVisibility();
-    this._updateWeaponHud();
-    return true;
-  }
-
-  // Explosão de frag: dano em área SÓ nos inimigos do dono (sem fogo amigo, arcade), com
-  // falloff radial, estilhaços visuais e clarão. Tremor de tela se o jogador estiver perto.
-  _explodeFrag(pos, owner) {
-    const R = 6.5;
-    this._flash(pos.clone());
-    for (let i = 0; i < 7; i++) this._puff(pos.clone().add(new THREE.Vector3((Math.random() - .5) * 1.4, Math.random() * 1.3, (Math.random() - .5) * 1.4)), null);
-    const spatial = this._grenadeSpatial(pos, 90);
-    if (this.sfx.explosion) this.sfx.explosion(spatial.vol, spatial.pan, spatial.delay);
-    const team = owner ? owner.team : this.playerTeam;
-    for (const c of this.combatants) {
-      if (this.online) break;   // dano é do servidor (fase 3 do `ev`); aqui só o efeito
-      if (!c.alive || c.team === team) continue;
-      const d = Math.hypot(c.pos.x - pos.x, c.pos.z - pos.z);
-      const dy = Math.abs((c.pos.y || 0) - pos.y);
-      if (d > R || dy > 4) continue;
-      const dmg = Math.round(95 * (1 - d / R));
-      if (dmg > 0) this._damage(c, dmg, owner || this.player, 'FRAG');
-    }
-    const pd = Math.hypot(this.player.pos.x - pos.x, this.player.pos.z - pos.z);
-    if (pd < R * 1.6 && this.el.vignette) {
-      this.el.vignette.style.transition = 'opacity 0.1s'; this.el.vignette.style.opacity = String(Math.min(0.85, (R * 1.6 - pd) / (R * 1.6)));
-      setTimeout(() => { if (this.el.vignette) this.el.vignette.style.opacity = '0'; }, 130);
-    }
-  }
-
-  // Flash do Mint (362 KB) só quando alguém tem flash (PMB7); sem o GLB fica a provisória.
-  // `?flashmodelo=provisoria` força a provisória.
-  _carregarFlashMint() {
-    if (this._flashMintPedida || NODE_RUNTIME || !FLASH_ON || QS.get('flashmodelo') === 'provisoria') return;
-    this._flashMintPedida = true;
-    new GLTFLoader().load(assetUrl('/models/granadas/flash-world.glb'), (gltf) => {
-      if (this._disposed) return;
-      const mint = gltf.scene.getObjectByName('UTILITY_FLASH_MINT');
-      if (!mint) return;
-      mint.traverse((object) => { object.castShadow = true; });
-      this._grenTemplates.flash = mint;
-    }, undefined, () => { console.warn('Flash pública indisponível; usando modelo provisório.'); });
-  }
-  // Casco provisório da flash: clona o da fumaça (cilindro M18), pinta de alumínio e põe
-  // duas faixas amarelas. Sai quando o modelo do Mint chegar.
-  _flashProvisoria(casco) {
-    const c = casco.clone(true);
-    c.name = 'flash-provisoria';
-    c.position.set(0, 0, 0); c.rotation.set(0, 0, 0);
-    c.traverse((o) => {
-      if (!o.isMesh) return;
-      o.material = Array.isArray(o.material) ? o.material.map(() => this._flashMat) : this._flashMat;
-    });
-    const faixa = new THREE.MeshStandardMaterial({ color: 0xf2c200, metalness: 0.2, roughness: 0.6 });
-    const geo = new THREE.CylinderGeometry(0.0335, 0.0335, 0.016, 20, 1, true);
-    for (const y of [0.018, -0.03]) { const m = new THREE.Mesh(geo, faixa); m.position.y = y; m.name = 'flash-provisoria-faixa'; c.add(m); }
-    return c;
-  }
-
-  /* Quanto UM observador fica cego com o estouro em `pos` (conta em flashbang.js).
-     A luz passa ou não pelo mesmo `_losClear` da visão dos bots: parede e fumaça opaca
-     tapam. O ponto sobe 15 cm para o raio não nascer dentro do chão. */
-  _cegueiraDe(olho, frente, pos) {
-    const estouro = this._flashTmp || (this._flashTmp = new THREE.Vector3());
-    estouro.set(pos.x, pos.y + 0.15, pos.z);
-    const ocluido = !this._losClear(estouro, olho);
-    return cegueiraFlash({ olho, frente, estouro, ocluido });
-  }
-
-  /* Estouro da flash: estampido + clarão no mundo, e cegueira de TODO mundo que vê,
-     inclusive o dono e o próprio time, como no CS. */
-  _popFlash(pos, owner) {
-    if (!FLASH_ON) return;
-    const spatial = this._grenadeSpatial(pos, 90);
-    this.sfx.flashPop?.(spatial.vol, spatial.pan, spatial.delay);
-    this._flash(pos.clone());
-    const resultado = [];
-    for (const b of this.bots) {
-      if (!b.alive) continue;
-      const frente = { x: Math.sin(b.yaw), y: 0, z: Math.cos(b.yaw) };
-      const c = this._cegueiraDe(this._botEye(b), frente, pos);
-      if (c.dur > 0 && this.time + c.dur > (b.cegoAte || 0)) {
-        b.cegoAte = this.time + c.dur;
-        // metade inicial (o branco cheio) = não enxerga; depois só a mira fica ruim
-        b.cegoTotalAte = this.time + Math.max(0, c.dur - 2.4);
-        // a visão some NO estouro, não no próximo `think` (até 0,22 s depois): fecha o gatilho já
-        if (b.cegoTotalAte > this.time && b.target) { b._losLost = true; b._lostAt = b._lostAt || this.time; }
-      }
-      resultado.push({ quem: b, ...c });
-    }
-    const p = this.player;
-    if (p && p.alive && !this.dedicated && !this.espectando?.()) {
-      const frente = new THREE.Vector3(); this.camera.getWorldDirection(frente);
-      const c = this._cegueiraDe(this.camera.position.clone(), frente, pos);
-      if (c.dur > 0) this._cegarJogador(c);
-      resultado.push({ quem: p, ...c });
-    }
-    this._ultimoFlash = resultado;   // lido pela régua e pelo QA no console
-    return resultado;
-  }
-
-  /* Jogador cego: tela branca + imagem retida (o último quadro, capturado logo depois do
-     render) + som abafado e zumbido. Uma flash nova só substitui a atual se cegar mais. */
-  _cegarJogador(c) {
-    const resta = this._cegoJ ? this._cegoJ.dur - (this.time - this._cegoJ.t0) : 0;
-    if (resta > c.dur) return;
-    this._cegoJ = { t0: this.time, dur: c.dur, pico: c.pico, forca: c.forca };
-    if (c.forca >= 0.25) this._flashCapturar = true;
-    this.sfx.flashSurdo?.(c.dur, c.forca);
-  }
-  _limparCegueira() {
-    this._cegoJ = null; this._flashCapturar = false;
-    if (this._flashBranco) this._flashBranco.style.opacity = '0';
-    if (this._flashRetida) this._flashRetida.style.opacity = '0';
-    this.sfx.flashSurdo?.(0, 0);
-  }
-  _tickCegueiraJogador() {
-    const cj = this._cegoJ;
-    if (!cj || NODE_RUNTIME || !this.el?.hud) return;
-    const t = this.time - cj.t0;
-    if (!this._flashBranco) {
-      // o #hud sobrevive à partida: some com overlay órfão de uma partida anterior
-      for (const velho of this.el.hud.querySelectorAll('[data-flash-overlay]')) velho.remove();
-      const mk = (tag, css) => { const e = document.createElement(tag); e.style.cssText = css; e.setAttribute('aria-hidden', 'true'); e.dataset.flashOverlay = '1'; this.el.hud.prepend(e); return e; };
-      // fica no começo do #hud: o branco cobre o mundo, o HUD continua legível por cima (CS)
-      this._flashRetida = mk('canvas', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;filter:grayscale(.6) brightness(1.6) blur(2px)');
-      this._flashBranco = mk('div', 'position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0');
-    }
-    const b = brancoEm(t, cj.dur, cj.pico), r = retidaEm(t, cj.dur, cj.forca);
-    this._flashBranco.style.opacity = b.toFixed(3);
-    this._flashRetida.style.opacity = r.toFixed(3);
-    if (b <= 0 && r <= 0 && t > 0) this._cegoJ = null;
-  }
-  // Chamado logo depois do render do quadro: o buffer WebGL ainda vale (sem preserveDrawingBuffer).
-  _capturarRetida() {
-    this._flashCapturar = false;
-    const cv = this._flashRetida, src = this.renderer?.domElement;
-    if (!cv || !src) return;
-    try {
-      cv.width = Math.max(1, (src.width / 4) | 0); cv.height = Math.max(1, (src.height / 4) | 0);
-      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
-    } catch { /* contexto perdido: fica só o branco */ }
-  }
-
-  /* COR DA FUMAÇA = O CÉU MEDIDO DO MAPA × ALBEDO (invariante FOG1).
-     O dono relatou "a tela lava pra branco, o mapa inteiro vira branco e dá pra ver só o
-     contorno da geometria". Foram medidos os três suspeitos (tools/eval/mat-check.mjs):
-       · EXPOSIÇÃO: cinza médio 0,18 linear sai em L* 61-69 nos 5 mapas. Não é estouro.
-       · NÉVOA: no pior caso (contraluz, fogFactor saturado) sai em L* 82,7-84,4 — mas ela só
-         satura depois de ~200 m (f = 0,35 a 100 m no praca_poderes). Não cobre a tela de perto.
-       · FUMAÇA: sai em L* 80,8-86,5 E cobre a tela inteira (alfa acumulado 0,999 medido com
-         a câmera dentro da nuvem, 14 dos 18 sprites cruzando o centro). Era ela.
-     A cor 0xcfd2d6 tinha radiância linear 0,642 contra 0,310 do CÉU MEDIDO do praca_poderes
-     (bloom.js:145-153, cores que o r3_fog.py extraiu de frames reais). Fumaça 2,07× mais
-     clara que o céu que a ilumina é IMPOSSÍVEL: albedo ≤ 1. Daí a regra, que não depende de
-     gosto nem de exposição (o AgX é monotônico, então limitar a RADIÂNCIA limita o L*):
-        radiância da fumaça = radiância do céu do mapa × SMOKE_ALBEDO.
-     E o sprite deixa de ser uma cor fixa para acompanhar o mapa — é o mesmo motivo pelo qual
-     a luz do viewmodel passou a seguir o orçamento do mapa: consistência gráfica é o mapa e
-     o efeito lerem a MESMA fonte, não dois números escritos à mão em lugares diferentes.
-     Kill-switch: ?smokealb=<0..1> (?smokealb=2.07 reproduz o branco antigo no praca_poderes). */
-  _corDaFumaca() {
-    if (this._smokeCol) return this._smokeCol;
-    // `skyRadiance` devolve a radiância do céu DESTE mapa já em espaço linear de trabalho
-    // (bloom.js), então multiplicar por escalar é escalar radiância. NÃO se usa `scene.fog`
-    // aqui de propósito: o piscina_treta é salão fechado e não tem névoa, mas o céu dele foi
-    // medido igual — a régua tem que valer nos 5, inclusive no que não tem névoa.
-    const ceu = skyRadiance(this._mapId);
-    const ov = parseFloat(QS.get('smokealb'));
-    const alb = isFinite(ov) ? ov : 0.75;
-    // BUG-186: cinza neutro com a MESMA luminância (FOG1 intacta) — tingida de céu, a
-    // nuvem lia como névoa do horizonte e sumia no fundo.
-    const l = (0.2126 * ceu.r + 0.7152 * ceu.g + 0.0722 * ceu.b) * alb;
-    this._smokeCol = ceu.setRGB(l, l, l);
-    return this._smokeCol;
-  }
-
-  _popSmoke(pos) {
-    const spatial = this._grenadeSpatial(pos, 70);
-    this.sfx.smokePop(spatial.vol, spatial.pan, spatial.delay);
-    const R = 2.6;
-    const group = new THREE.Group();
-    group.position.set(pos.x, Math.max(0.1, pos.y), pos.z);
-    const sprites = [];
-    const cor = this._corDaFumaca();
-    // BUG-186: domo ACIMA do chão. Com centros em 0-2,6 m metade de cada sprite ficava
-    // enterrada e a nuvem virava uma faixa rente ao piso.
-    for (let i = 0; i < 24; i++) {
-      const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * R, h = 1.4 + Math.random() * 1.6 - r * 0.3;
-      // giro e tom saem de `a` e `h`: sorteio novo aqui mudaria a partida com semente
-      const tom = cor.clone().multiplyScalar(0.8 + 0.2 * Math.min(1, Math.max(0, (h - 0.6) / 1.9)));
-      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: tom, rotation: (a * 7) % 1.4 - 0.7, transparent: true, opacity: 0, depthWrite: false });
-      const sp = new THREE.Sprite(mat);
-      sp.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
-      sp.scale.setScalar(3 + Math.random() * 2.2);
-      sp.userData = { baseOp: 0.85 + Math.random() * 0.15 };
-      group.add(sp); sprites.push(sp);
-    }
-    this.scene.add(group);
-    this._smokes.push({ center: group.position.clone().setY(group.position.y + 1.5), radius: R + 1.4, born: this.time, dur: 13, group, sprites, op: 0, _opaque: false });
-  }
-
-  _updateGrenades(dt) {
-    for (let i = this._grenades.length - 1; i >= 0; i--) {
-      const g = this._grenades[i];
-      g.fuse -= dt; g.v.y -= 12 * dt;
-      g.mesh.position.addScaledVector(g.v, dt);
-      if (g.mesh.position.y < 0.1) {
-        const impact = Math.abs(g.v.y);
-        g.mesh.position.y = 0.1; g.v.y = impact * 0.4; g.v.x *= 0.6; g.v.z *= 0.6;
-        if (impact > 1.35 && this.time - (g._lastBounce || -9) > .11) {
-          g._lastBounce = this.time;
-          const spatial = this._grenadeSpatial(g.mesh.position, 50);
-          this.sfx.grenadeBounce(g.kind, spatial.vol * Math.min(1, impact / 8), spatial.pan, spatial.delay);
-        }
-      }
-      if (g.fuse <= 0) {
-        avisa(this, 'estouro', { granada: g });
-        if (g.kind === 'frag') this._explodeFrag(g.mesh.position.clone(), g.owner);
-        else if (g.kind === 'flash') this._popFlash(g.mesh.position.clone(), g.owner);
-        else this._popSmoke(g.mesh.position.clone());
-        this.scene.remove(g.mesh); this._grenades.splice(i, 1);
-      }
-    }
-    this._tickCegueiraJogador();
-    for (let i = this._smokes.length - 1; i >= 0; i--) {
-      const s = this._smokes[i], age = this.time - s.born;
-      if (age >= s.dur) { this.scene.remove(s.group); this._smokes.splice(i, 1); continue; }
-      const grow = Math.min(1, age / 0.8);
-      let op = grow;
-      if (age > s.dur - 2.5) op = Math.max(0, (s.dur - age) / 2.5);
-      s.group.scale.setScalar(0.5 + 0.5 * grow);
-      for (const sp of s.sprites) sp.material.opacity = op * sp.userData.baseOp;
-      s.op = op;
-      s._opaque = op > 0.45;
-    }
-  }
-
   // ---------------- Capture the Flag (?ctf=1) ----------------
   // Cor do time pelo LADO (ESQUERDA vermelho, DIREITA azul): online `_factionOf` do lado do
   // jogador é a categoria do corpo e pintava o próprio time de rosa/ouro/roxo/cinza.
@@ -5473,7 +3904,6 @@ export class Game extends comBots({
       : (this._uiV3() ? this.roundsWon[side] : this.roundKills[side]);
     this.hud.status.placa(side, numero, this._teamTag(side));
   }
-  _uiV3() { return typeof document !== 'undefined' && document.documentElement?.dataset?.ui === 'v3'; }
   _mirror(side) { return side === this.enemyTeam && this.enemyFaction === this.playerFaction; }
   /* Rim e braçadeira saem de `def.team`; com pool misturado eles precisam da cor do LADO. */
   _defNoLado(def, side) { const f = this._factionOf(side); return !def || def.team === f ? def : { ...def, team: f }; }   // inimigo = mesma facção
@@ -5503,7 +3933,8 @@ export class Game extends comBots({
       // gradiente e borda gasta — a cor do time multiplica o pano dessaturado.
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xbfc3c9, metalness: 0.6, roughness: 0.5 }));
       pole.position.set(x, gy + 2.1, z);
-      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05, 6, 3), new THREE.MeshBasicMaterial({ map: this._flagTexFor(null), color: 0xaaaaaa, side: THREE.DoubleSide }));
+      // O desfiado é clearRect (alpha 0): alphaTest recorta o furo em vez de pintá-lo preto.
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05, 6, 3), new THREE.MeshBasicMaterial({ map: this._flagTexFor(null), color: 0xaaaaaa, side: THREE.DoubleSide, alphaTest: 0.5 }));
       // ondulação estática do pano (vértices em seno — sem custo de animação)
       {
         const pos = flag.geometry.attributes.position;
@@ -5645,7 +4076,7 @@ export class Game extends comBots({
     // dominação é vitória INSTANTÂNEA da rodada, mas continua sendo uma RODADA: se ela foi
     // a 3ª vitória (ou a 5ª rodada), a pausa estica pra tela de fim, igual ao _endRound.
     if (this._fimDaPartida()) this.stateUntil = this.time + 4.5;
-    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team });
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team, origem: 'dominacao' });
   }
 
   // Fora do Captura a faixa some e é limpa: a da partida anterior ficava na tela.
@@ -5655,312 +4086,6 @@ export class Game extends comBots({
   }
 
   /* ================= player physics ================= */
-  /* COLISOR COM ROTAÇÃO (`ry`) — BUG-21, segunda e definitiva rodada.
-     O defeito do dono: "o box do ônibus não deixa você andar perto e é como se fosse um
-     quadrado, mas o ônibus está em diagonal". O motor só tinha AABB, então TODO prop girado
-     bloqueava pelo retângulo circunscrito. A rodada anterior picou o ônibus em 18 AABBs e
-     baixou a parede fantasma de 2,33 m para 0,68 m — meio passo, e ele continuou sentindo.
-     Agora o teste roda no ESPAÇO LOCAL do prop e o erro é ZERO por construção.
-
-     CUSTO: `_collide` roda para jogador e bots todo frame. Por isso o caminho girado é um
-     RAMO, não o caso geral: colisor sem `ry` (a esmagadora maioria) continua fazendo
-     exatamente as 6 comparações de antes. O `minX..maxZ` de um colisor girado continua
-     preenchido com a AABB CONSERVADORA do mundo — ela é a rejeição barata aqui e mantém
-     válido todo consumidor que só sabe ler AABB (`_freeSpot`, `blocked()` dos mapas que
-     ainda não olham `ry`, `map-check`, `pickup-check`). Só quem passa pela rejeição paga
-     o seno/cosseno, e os senos vêm precomputados do mapa. Medido no botsim (determinístico,
-     60 s × 6 mapas): ver o commit desta correção. */
-  _collide(pos, r, colliders = this.world.colliders) {
-    // Grade só filtra quem não pode encostar; empurrão que sair da folga refaz a varredura linear.
-    const grade = colliders.length > 32 && !this.__mutColideLinear ? gradeColisores(colliders) : null;
-    if (!grade || !this._collideGrade(pos, r, colliders, grade)) for (const c of colliders) {
-      const nx = Math.max(c.minX, Math.min(pos.x, c.maxX));
-      const nz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
-      const dx = pos.x - nx, dz = pos.z - nz;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < r * r && pos.y + 1.5 > c.minY && pos.y + 0.3 < c.maxY) {
-        if (c.ry) { this._collideRot(pos, r, c); continue; }
-        if (d2 < 1e-8) { pos.x += r; continue; }
-        const d = Math.sqrt(d2), push = (r - d) / d;
-        pos.x += dx * push; pos.z += dz * push;
-      }
-    }
-    const B = this.world.bounds;
-    pos.x = Math.max(B.minX + r, Math.min(B.maxX - r, pos.x));
-    pos.z = Math.max(B.minZ + r, Math.min(B.maxZ - r, pos.z));
-  }
-  _collideGrade(pos, r, colliders, grade) {
-    const x0 = pos.x, z0 = pos.z;
-    if (!Number.isFinite(x0) || !Number.isFinite(z0)) return false;
-    const n = candidatosColisao(grade, x0, z0, r + COLIDE_FOLGA), ids = grade.ids, lim2 = COLIDE_FOLGA * COLIDE_FOLGA / 4;
-    for (let k = 0; k < n; k++) {
-      const c = colliders[ids[k]];
-      const nx = Math.max(c.minX, Math.min(pos.x, c.maxX));
-      const nz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
-      const dx = pos.x - nx, dz = pos.z - nz;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < r * r && pos.y + 1.5 > c.minY && pos.y + 0.3 < c.maxY) {
-        if (c.ry) this._collideRot(pos, r, c);
-        else if (d2 < 1e-8) pos.x += r;
-        else { const d = Math.sqrt(d2), push = (r - d) / d; pos.x += dx * push; pos.z += dz * push; }
-        if ((pos.x - x0) ** 2 + (pos.z - z0) ** 2 > lim2) { pos.x = x0; pos.z = z0; return false; }
-      }
-    }
-    return true;
-  }
-  /* Empurra `pos` para fora de um colisor GIRADO. Mesma matemática do caso AABB, só que em
-     (lx, lz) — o eixo do prop. A convenção de mundo↔local é a do three (`rotation.y`):
-       mundo = (lx·cos + lz·sin ,  −lx·sin + lz·cos)
-       local = (wx·cos − wz·sin ,   wx·sin + wz·cos)
-     e é a mesma que o occluder do prop usa, o que é justamente o ponto: colisão e bala
-     passam a concordar sobre onde a lataria está. */
-  _collideRot(pos, r, c) {
-    const cs = c.cos, sn = c.sin;
-    const wx = pos.x - c.cx, wz = pos.z - c.cz;
-    const lx = wx * cs - wz * sn, lz = wx * sn + wz * cs;
-    const qx = Math.max(-c.hx, Math.min(lx, c.hx)), qz = Math.max(-c.hz, Math.min(lz, c.hz));
-    let ex = lx - qx, ez = lz - qz;
-    const e2 = ex * ex + ez * ez;
-    if (e2 >= r * r) return;                       // dentro da AABB, FORA da caixa real: livre
-    if (e2 < 1e-8) {                               // dentro do prop: sai pela face local mais perto
-      const dl = lx + c.hx, dr = c.hx - lx, db = lz + c.hz, df = c.hz - lz;
-      const m = Math.min(dl, dr, db, df);
-      if (m === dl) { ex = -(dl + r); ez = 0; } else if (m === dr) { ex = dr + r; ez = 0; }
-      else if (m === db) { ex = 0; ez = -(db + r); } else { ex = 0; ez = df + r; }
-    } else {
-      const e = Math.sqrt(e2), push = (r - e) / e;
-      ex *= push; ez *= push;
-    }
-    pos.x += ex * cs + ez * sn;
-    pos.z += -ex * sn + ez * cs;
-  }
-  /* MAPA DE ALCANCE A PÉ — trava anti-exploit: o pouso do mantle só vale sobre chão que a
-     caminhada já alcança. Medições e custos: cabeçalho de tools/eval/mantle-check.mjs. */
-  _mantleAlcance() {
-    if (this._mAlc) return this._mAlc;
-    const W = this.world, B = W.bounds, G = MANTLE_GRID;
-    const CG = MANTLE_COLLIDER_GRID;
-    const cnx = Math.max(1, Math.ceil((B.maxX - B.minX) / CG));
-    const cnz = Math.max(1, Math.ceil((B.maxZ - B.minZ) / CG));
-    const col = new Map();
-    for (const c of W.colliders) {
-      const i0 = Math.max(0, Math.floor((c.minX - 0.38 - B.minX) / CG));
-      const i1 = Math.min(cnx - 1, Math.floor((c.maxX + 0.38 - B.minX) / CG));
-      const k0 = Math.max(0, Math.floor((c.minZ - 0.38 - B.minZ) / CG));
-      const k1 = Math.min(cnz - 1, Math.floor((c.maxZ + 0.38 - B.minZ) / CG));
-      for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) {
-        const key = i * cnz + k;
-        const bucket = col.get(key);
-        if (bucket) bucket.push(c); else col.set(key, [c]);
-      }
-    }
-    const perto = (x, z) => {
-      const i = Math.floor((x - B.minX) / CG), k = Math.floor((z - B.minZ) / CG);
-      if (i < 0 || i >= cnx || k < 0 || k >= cnz) return EMPTY_COLLIDERS;
-      return col.get(i * cnz + k) || EMPTY_COLLIDERS;
-    };
-    const nx = Math.max(1, Math.floor((B.maxX - B.minX) / G));
-    const nz = Math.max(1, Math.floor((B.maxZ - B.minZ) / G));
-    const alt = new Float32Array(nx * nz).fill(NaN);
-    const p = new THREE.Vector3();
-    /* PONTO REPRESENTATIVO, não o centro: num degrau o centro da célula pode cair no único
-       ponto ruim e a escada inteira aparecer interrompida (caso medido no fy_lajes). */
-    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
-      const cx = B.minX + (i + 0.5) * G, cz = B.minZ + (k + 0.5) * G;
-      for (const [ox, oz] of [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) {
-        const x = cx + ox, z = cz + oz, y = W.groundHeightAt(x, z, 1e3);
-        p.set(x, y, z); this._collide(p, 0.38, perto(x, z));
-        if (Math.abs(p.x - x) < 1e-3 && Math.abs(p.z - z) < 1e-3) { alt[i * nz + k] = y; break; }
-      }
-    }
-    const vis = new Uint8Array(nx * nz), fila = [];
-    for (const lista of Object.values(W.spawns || {})) for (const s of (lista || [])) {
-      const i = Math.round((s.x - B.minX) / G - 0.5), k = Math.round((s.z - B.minZ) / G - 0.5);
-      if (i < 0 || i >= nx || k < 0 || k >= nz) continue;
-      const c = i * nz + k;
-      if (!Number.isNaN(alt[c]) && !vis[c]) { vis[c] = 1; fila.push(c); }
-    }
-    for (let h = 0; h < fila.length; h++) {
-      const c = fila[h], i = (c / nz) | 0, k = c % nz;
-      for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const j = i + di, l = k + dk;
-        if (j < 0 || j >= nx || l < 0 || l >= nz) continue;
-        const d = j * nz + l;
-        if (vis[d] || Number.isNaN(alt[d])) continue;
-        /* MESMA regra do corpo (subir só até STEP_H), conferida ao LONGO do trecho:
-           comparar só as pontas aliasa escada — no fy_lajes um degrau entre centros reprovava a laje. */
-        const ax0 = B.minX + (i + 0.5) * G, az0 = B.minZ + (k + 0.5) * G;
-        let y = alt[c], ok = true;
-        for (let s = 1; s <= 3; s++) {
-          const sx = ax0 + di * G * (s / 3), sz = az0 + dk * G * (s / 3);
-          const sy = W.groundHeightAt(sx, sz, y + STEP_H);
-          if (sy - y > STEP_H) { ok = false; break; }
-          y = sy;
-        }
-        if (ok) { vis[d] = 1; fila.push(d); }
-      }
-    }
-    this._mAlc = { nx, nz, G, minX: B.minX, minZ: B.minZ, alt, vis, CG, cnx, cnz, col };
-    return this._mAlc;
-  }
-  _mantleColliders(x, z) {
-    const M = this._mAlc || this._mantleAlcance();
-    const i = Math.floor((x - M.minX) / M.CG);
-    const k = Math.floor((z - M.minZ) / M.CG);
-    if (i < 0 || i >= M.cnx || k < 0 || k >= M.cnz) return EMPTY_COLLIDERS;
-    return M.col.get(i * M.cnz + k) || EMPTY_COLLIDERS;
-  }
-  /* O ponto (x, z) na cota `y` é chão que a caminhada já alcança? Olha a vizinhança de uma
-     célula porque a grade é grossa de propósito; a cota tem que BATER (dentro do degrau),
-     senão um beco alcançável a 1 m de distância aprovaria a laje que está 3,5 m acima. */
-  _mantleAlcancavel(x, z, y) {
-    const M = this._mantleAlcance();
-    const i0 = Math.round((x - M.minX) / M.G - 0.5), k0 = Math.round((z - M.minZ) / M.G - 0.5);
-    for (let i = i0 - 1; i <= i0 + 1; i++) for (let k = k0 - 1; k <= k0 + 1; k++) {
-      if (i < 0 || i >= M.nx || k < 0 || k >= M.nz) continue;
-      const c = i * M.nz + k;
-      if (M.vis[c] && Math.abs(M.alt[c] - y) <= STEP_H) return true;
-    }
-    return false;
-  }
-  /* ALVO DE MANTLE: devolve o ponto de pouso `{x, y, z}` ou null. ÚNICA autoridade da
-     decisão — tools/eval/mantle-check.mjs chama este método em vez de reimplementar a regra. */
-  _mantleTarget(pos, dx, dz) {
-    if (!MANTLE) return null;
-    const W = this.world;
-    if (!W || typeof W.groundHeightAt !== 'function') return null;   // degradação segura
-    const n = Math.hypot(dx, dz);
-    if (!(n > 1e-4)) return null;
-    dx /= n; dz /= n;
-    const chao = W.groundHeightAt(pos.x, pos.z, pos.y);
-    const teto = chao + MANTLE_H;
-    const p = this._mantleProbe || (this._mantleProbe = new THREE.Vector3());
-    for (let d = MANTLE_D0; d <= MANTLE_ALC + 1e-6; d += MANTLE_SCAN) {
-      const px = pos.x + dx * d, pz = pos.z + dz * d;
-      const py = W.groundHeightAt(px, pz, teto + 0.5);   // Y do teto: resolve mapa multinível
-      p.set(px, py, pz); this._collide(p, 0.38, this._mantleColliders(px, pz));
-      if (Math.abs(p.x - px) > 1e-3 || Math.abs(p.z - pz) > 1e-3) continue;
-      if (py <= chao + STEP_H) continue;   // ainda é o mesmo chão; a beirada pode estar mais adiante
-      if (py > teto) return null;
-      // APOIO: a superfície tem que continuar plana MANTLE_APOIO adiante, senão o corpo
-      // não cabe em cima e o mantle entrega o jogador a uma queda.
-      const ax = px + dx * MANTLE_APOIO, az = pz + dz * MANTLE_APOIO;
-      const ay = W.groundHeightAt(ax, az, py + 0.5);
-      if (Math.abs(ay - py) > STEP_H) return null;
-      p.set(ax, ay, az); this._collide(p, 0.38, this._mantleColliders(ax, az));
-      if (Math.abs(p.x - ax) > 1e-3 || Math.abs(p.z - az) > 1e-3) return null;
-      if (!this._mantleAlcancavel(ax, az, ay)) return null;   // território novo: ver _mantleAlcance
-      return { x: ax, y: ay, z: az };
-    }
-    return null;
-  }
-
-  /* A decisão fica em `_mantleTarget`; esta trajetória determinística é compartilhada por
-     predição e servidor e sobe antes de cruzar a parede. */
-  _beginMantle(p, target) {
-    const rise = target.y - p.pos.y;
-    p.mantle = {
-      x0: p.pos.x, y0: p.pos.y, z0: p.pos.z,
-      x1: target.x, y1: target.y, z1: target.z,
-      t: 0,
-      dur: Math.max(MANTLE_T_MIN, Math.min(MANTLE_T_MAX, 0.24 + rise * 0.10)),
-    };
-    p.mantleF = 0;
-    p.vel.set(0, 0, 0);
-    p.grounded = false;
-    p.jumpBufferedUntil = 0;
-    p.coyoteUntil = 0;
-    this.sfx.jump();
-  }
-
-  _stepMantle(p, dt) {
-    const m = p.mantle;
-    if (!m) return false;
-    m.t = Math.min(m.dur, m.t + dt);
-    const f = m.t / m.dur;
-    const smooth = (v) => v * v * (3 - 2 * v);
-    const up = smooth(Math.min(1, f / 0.68));
-    const across = smooth(Math.max(0, (f - 0.18) / 0.82));
-    p.pos.x = m.x0 + (m.x1 - m.x0) * across;
-    p.pos.z = m.z0 + (m.z1 - m.z0) * across;
-    p.pos.y = m.y0 + (m.y1 - m.y0) * up + Math.sin(f * Math.PI) * 0.04;
-    p.vel.set(0, 0, 0);
-    p.grounded = false;
-    p.mantleF = f;
-    if (f < 1) return true;
-    p.pos.set(m.x1, m.y1, m.z1);
-    p.grounded = true;
-    p.mantle = null;
-    p.mantleF = 0;
-    p.landDip = Math.max(p.landDip || 0, 0.22);
-    this.sfx.land();
-    return true;
-  }
-  /* PONTO ANDÁVEL MAIS PRÓXIMO (usado pelo armário do spawn).
-     Empurra (x,z) pra fora de qualquer colisor/limite usando a MESMA física do jogador —
-     se o _collide não mexe no ponto, o jogador consegue ficar em pé nele; é essa a
-     definição de "andável" aqui, e é a única que importa pra pegar arma.
-     Roda só no _resetPositions (25 armas × 2 times = 50 chamadas por round), então iterar
-     é barato. `r` um pouco maior que o raio do jogador (0,38) deixa folga pra ele encostar. */
-  _freeSpot(x, z, r = 0.5) {
-    // ponto DENTRO de um colisor: o _collide sozinho só sabe empurrar +x (dx=dz=0 → push
-    // degenerado), o que daria um resultado imprevisível. Saímos antes pela face mais perto.
-    for (const c of this.world.colliders) {
-      if (x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ && 1.5 > c.minY && 0.3 < c.maxY) {
-        const dl = x - c.minX, dr = c.maxX - x, db = z - c.minZ, df = c.maxZ - z;
-        const m = Math.min(dl, dr, db, df);
-        if (m === dl) x = c.minX - r; else if (m === dr) x = c.maxX + r;
-        else if (m === db) z = c.minZ - r; else z = c.maxZ + r;
-      }
-    }
-    const p = new THREE.Vector3(x, 0, z);
-    for (let i = 0; i < 6; i++) {                 // colisores encostados exigem várias passadas
-      const px = p.x, pz = p.z;
-      this._collide(p, r);
-      if (Math.abs(p.x - px) < 1e-4 && Math.abs(p.z - pz) < 1e-4) break;
-    }
-    return { x: p.x, z: p.z };
-  }
-  /* EXISTE CAMINHO RETO ANDÁVEL de (sx,sz) até (tx,tz)? Mesma física do jogador: _collide
-     (colisores + bounds) e groundHeightAt pro degrau.
-     ATENÇÃO — NÃO É CRITÉRIO DE ALCANCE, e por isso está DESLIGADO por padrão desde 08/2026
-     (só roda com `?rackreta=1`, ver RACK_RETA em game.js:~176 e o uso em game.js:~1861).
-     A crítica adversarial provou por flood-fill que reta limpa ⊄ alcançável: uma arma que
-     exige contornar meio metro de colisor reprova aqui e é perfeitamente alcançável a pé.
-     Usado como critério de colocação ele moveu 52 das 202 armas do armário e destruiu a
-     fileira (vão de 7,53 m em loja_h B, centro do armário 3,72 m longe do spawn em
-     praca_poderes P). A pergunta certa — "existe célula andável alcançada a partir do spawn a
-     ≤ 1 m da arma?" — é respondida por flood-fill em tools/eval/pickup-check.mjs, fora do
-     jogo. Mantido só pra reproduzir o A/B; não promova a padrão. */
-  _retaAndavel(sx, sz, tx, tz, r = 0.42, degrau = 0.30) {
-    const gh = (x, z) => (this.world.groundHeightAt ? this.world.groundHeightAt(x, z) : 0);
-    const dx = tx - sx, dz = tz - sz, dist = Math.hypot(dx, dz);
-    const n = Math.max(2, Math.ceil(dist / 0.25));   // amostra a cada 25 cm: menor que o raio do corpo
-    let gPrev = gh(sx, sz);
-    const p = new THREE.Vector3();
-    for (let i = 1; i <= n; i++) {
-      const t = i / n, px = sx + dx * t, pz = sz + dz * t;
-      const g = gh(px, pz);
-      if (Math.abs(g - gPrev) > degrau) return false;          // degrau alto: não se sobe andando
-      gPrev = g;
-      p.set(px, g, pz);
-      this._collide(p, r);
-      if (Math.abs(p.x - px) > 1e-3 || Math.abs(p.z - pz) > 1e-3) return false;   // bateu em algo
-    }
-    return true;
-  }
-  /* Quantos metros de chão ANDÁVEL existem a partir do spawn na direção `back`?
-     É o que decide se o armário cabe todo atrás do spawn ou se uma fileira tem que ir pra
-     frente. Antes esse número era assumido (3,25 m) — e em ferro_velho/loja_h ele é 2,1. */
-  _walkDepth(cx, sz, back, max = 5.4) {
-    let d = 0;
-    for (let t = 0.4; t <= max + 1e-6; t += 0.4) {
-      const s = this._freeSpot(cx, sz + back * t, 0.45);
-      if (Math.abs(s.x - cx) > 0.05 || Math.abs(s.z - (sz + back * t)) > 0.05) break;
-      d = t;
-    }
-    return d;
-  }
   /* ================= FEEDBACK DE MORTE =================
      "Você morre olhando pro chão sem saber quem, de onde, com o quê" era o item mais grave da
      crítica: sem entender a causa, não há aprendizado — a morte vira azar. _noteHit registra
@@ -5985,561 +4110,58 @@ export class Game extends comBots({
       behind: Math.abs(rel) < Math.PI / 2, quad: q, pos: by.pos.clone(), total: p._lifeDmg,
     };
   }
-  _deathFeedback(dt) {
-    const h = this._lastHit;
-    // só o dano que REALMENTE matou: registro velho (>6s) é de outra vida/outro contexto —
-    // apontar a câmera pra um sujeito que não te matou seria pior que não apontar nada.
-    if (!h || this.time - h.at > 6 || QS.get('killcam') === '0') return;
-    if (!this._deathPanel && this.el.respawn) {
-      /* BUG DO DONO ("tem 2 me eliminando, está confuso" — print /root/iss/16.59.51.jpg, com
-         TRÊS blocos 'MORTO POR' empilhados, de três assassinos diferentes).
-         Causa: `#respawn-overlay` é um nó do DOM que vive no index.astro e SOBREVIVE à
-         partida; `this._deathPanel` é um campo da INSTÂNCIA de Game. Toda revanche/nova
-         partida cria um Game novo, que não encontra o seu próprio painel (campo zerado),
-         cria mais um <div class="death-info"> e o pendura no MESMO overlay. Os painéis das
-         partidas anteriores ficam lá, congelados no último "MORTO POR" delas — e o jogador
-         lê três assassinos para uma morte só. Não era dano duplicado nem evento duplo: era
-         lixo de DOM entre partidas. A varredura abaixo remove qualquer painel órfão antes
-         de criar o desta partida. */
-      for (const old of Array.from(this.el.respawn.querySelectorAll?.('.death-info') || [])) old.remove();
-      const d = document.createElement('div');
-      d.className = 'death-info';
-      d.style.cssText = 'margin-top:10px;font:600 13px/1.55 system-ui,sans-serif;letter-spacing:.05em;color:#ffd9a0;text-shadow:0 2px 8px #000;text-align:center;max-width:100%;overflow-wrap:anywhere';
-      this.el.respawn.appendChild(d);
-      this._deathPanel = d;
-    }
-    if (this._deathPanel && this._deathShown !== h.at) {
-      this._deathShown = h.at;
-      const tier = { ruim: 'PERNA DE PAU', medio: 'MEDIANO', bom: 'BOM', muitobom: 'MONSTRO' }[h.tier] || '';
-      this._deathPanel.innerHTML =
-        `<div style="font-size:15px;color:#fff">MORTO POR <b>${escapeClanName(h.name)}</b>${tier ? ` <span style="opacity:.65;font-size:11px">(${tier})</span>` : ''}</div>` +
-        `<div>${h.weap} · ${h.dist.toFixed(0)} m · ${h.head ? 'NA CABEÇA' : h.dmg + ' de dano'}</div>` +
-        `<div style="opacity:.75;font-size:11px">veio ${h.quad || (h.behind ? '⚠ PELAS COSTAS' : 'DA SUA FRENTE')} · ${Math.round(h.total)} de dano nesta vida</div>`;
-    }
-    // killcam: a cabeça do defunto vira pro assassino (2 rad/s) — mostra a linha de tiro que
-    // te pegou. Sem corte de câmera: continua a mesma, então nada de FX/pós muda.
-    if (h.pos) {
-      const c = this.camera, dx = h.pos.x - c.position.x, dz = h.pos.z - c.position.z;
-      const dist = Math.hypot(dx, dz) || 1;
-      let dy = Math.atan2(-dx, -dz) - c.rotation.y;
-      while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      c.rotation.y += dy * Math.min(1, dt * 3.5);
-      const wantPitch = Math.atan2((h.pos.y + 1.4) - c.position.y, dist);
-      c.rotation.x += (wantPitch - c.rotation.x) * Math.min(1, dt * 3.5);
-    }
-  }
-  // Cicla 1ª → 3ª (longe) → ombro (perto, vê braços) → 1ª (tecla N). Constrói o
-  // corpo 3ª pessoa na primeira vez (lazy).
-  _toggleCamView() {
-    // first = 1ª pessoa (só-arma, padrão do jogo) · third = OTS SOCOM (cintura pra cima) ·
-    // shoulder = OTS colado (vê a arma de perto). A 1ª-pessoa-com-corpo (fpbody) foi removida.
-    const order = ['first', 'third', 'shoulder'];
-    this.setCamView(order[(order.indexOf(this.camView) + 1) % order.length]);
-  }
-  _swapShoulder() {
-    this._tpShoulderSide = -(this._tpShoulderSide || 1);
-    this._tpBoomClear = undefined;
-    this._tpBoomBlockedGrace = 0;
-    this._tpBoomLastBlocked = undefined;
-    return this._tpShoulderSide;
-  }
-  setCamView(mode) {
-    if (!['first', 'third', 'shoulder'].includes(mode)) return false;
-    this.camView = mode;
-    this._tpOrbitYaw = 0;
-    this._tpOrbitPitch = 0;
-    this._tpBoomClear = undefined;
-    this._tpBoomBlockedGrace = 0;
-    this._tpBoomLastBlocked = undefined;
-    this.settings.camView = mode;
-    if (mode !== 'first') this._ensurePlayerTP();
-    this._syncCamViewVis();
-    const realScope = this.player.scoped && !!WEAPONS[this.player.weapon].scope;
-    this._syncVmPresentation(realScope);
-    this.onCamViewChange?.(mode);
-    return true;
-  }
-
-  // Visibilidade base ao alternar: corpo TP em qualquer modo 3ª pessoa. Os braços FP são
-  // governados por frame no _updatePlayer, pra não brigar com o force-visible do ADS.
-  _syncCamViewVis() {
-    const tp = this.camView !== 'first';
-    if (this.playerTP && this.playerTP.group) this.playerTP.group.visible = tp;
-    if (this.vm && this.vm.root && !tp) this.vm.root.visible = true;
-  }
-
-  // (Re)constrói o corpo TP com a arma ATUAL na mão, pelo mesmo caminho dos bots. Sem GLB
-  // ainda, cai no box e faz upgrade quando o asset chegar. Ver docs/RIG-PEGA-ARMA.md.
-  _ensurePlayerTP() {
-    if (this._disposed || this.dedicated) return;
-    const w = this.player.weapon, def = this._defNoLado(this.playerDef, this.playerTeam);
-    // A pintura equipada também vale em 3ª pessoa; a faca vive em campo próprio (pack). Kill-switch: ?skin3p=0.
-    const skinTP = QS.get('skin3p') === '0' ? null : (w === 'knife' ? (this.playerKnifeSkinId || null) : (this.playerWeaponSkins?.[w] || null));
-    const gloveId = gloveSkinStyle(this.playerGloveId)?.id || null;
-    const weaponChanged = this.playerTP && (this._tpWeapon !== w || this._tpDefId !== def.id || this._tpSkinId !== (def.skinId || null) || this._tpEyewearId !== (def.eyewearId || null) || this._tpArmaSkin !== skinTP);
-    const wantUpgrade = this.playerTP && !this.playerTP.isGLB && hasModel(def.id, def.skinId);
-    const gloveHandle = this.playerTP?.isGLB && !weaponChanged ? this.playerTP.gloveHandle : getGloveHandle(def.id, def.skinId);
-    const gloveKey = gloveHandle?.key || null;
-    const demandKey = JSON.stringify([gloveKey, gloveId]);
-    if (this._tpGloveDemand?.key !== demandKey) {
-      this._tpGloveDemand = { key: demandKey, retried: false };
-      this._tpGloveAsked?.clear();
-    }
-    const demand = this._tpGloveDemand;
-    const gloveReady = Boolean(gloveId && gloveHandle?.ready);
-    if (gloveId && gloveHandle && !gloveReady) {
-      const asked = this._tpGloveAsked ||= new Set();
-      if (!asked.has(gloveKey)) {
-        asked.add(gloveKey);
-        void gloveHandle.preload().catch((e) => {
-          if (e instanceof GloveManifestUnavailable) {
-            e.warn();
-            if (!this._disposed && this._tpGloveDemand === demand && !demand.retried) {
-              demand.retried = true;
-              asked.delete(gloveKey);
-            }
-          } else console.warn('[luvas] pacote TP indisponível');
-        });
-      }
-    }
-    const gloveChanged = this.playerTP?.isGLB && !this._tpDead
-      && (this._tpGloveId !== gloveId || this._tpGloveReady !== gloveReady || this._tpGloveKey !== gloveKey);
-    if (gloveChanged && !weaponChanged && !wantUpgrade && this.playerTP.setGloveSkin) {
-      const tp = this.playerTP;
-      const { removed, added } = tp.setGloveSkin(this.playerGloveId);
-      const old = new Set(removed);
-      tp.selfMeshes = tp.selfMeshes.filter(item => !old.has(item.object));
-      for (const mesh of added) {
-        mesh.userData.noHit = true;
-        mesh.userData.selfBody = true;
-        tp.selfMeshes.push({ object: mesh, visible: mesh.visible });
-        if (tp.selfOccluded) mesh.visible = false;
-      }
-      this._tpGloveId = gloveId;
-      this._tpGloveReady = gloveReady;
-      this._tpGloveKey = gloveKey;
-      return;
-    }
-    if (this.playerTP && !weaponChanged && !wantUpgrade && !gloveChanged) return;
-    // Tenta o GLB (grip real). Se ainda não carregou e já temos algo, mantém o atual —
-    // evita reconstruir o box a cada frame enquanto os clips não chegam.
-    const glb = buildCharacterModel(def, { weaponId: w, weaponSkinId: skinTP, gloveSkinId: this.playerGloveId });
-    if (!glb && this.playerTP && !weaponChanged) return;
-    if (this.playerTP && this.playerTP.group) {
-      this.scene.remove(this.playerTP.group);
-      if (!this.playerTP.isGLB) this.playerTP.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-    }
-    const tp = glb || buildCharacter(def);
-    tp.selfMeshes = [];
-    tp.group.traverse(o => {
-      o.userData.noHit = true;
-      o.userData.selfBody = true;
-      if (o.isMesh) tp.selfMeshes.push({ object: o, visible: o.visible });
-    });
-    tp.group.visible = (this.camView === 'third');
-    this.scene.add(tp.group);
-    this.playerTP = tp;
-    if (weaponChanged) tp.ctrl?.draw?.();
-    this._tpGloveId = gloveId;
-    this._tpGloveReady = gloveReady;
-    this._tpGloveKey = tp.gloveHandle?.key || null;
-    this._tpWeapon = w;
-    this._tpDefId = def.id; this._tpSkinId = def.skinId || null; this._tpEyewearId = def.eyewearId || null;
-    this._tpArmaSkin = skinTP;
-  }
-
-  // Anima o corpo TP a partir do estado do jogador e põe a câmera atrás dele.
-  // `sp` = velocidade horizontal real; `eye` = altura do olho já com crouch/dip.
-  _updatePlayerTP(dt, sp, eye) {
-    this._ensurePlayerTP();
-    const tp = this.playerTP, p = this.player;
-    if (!tp) return;
-    // corpo: posição + yaw do jogador (mesma convenção dos bots: rotation.y = yaw).
-    tp.group.visible = true;
-    tp.group.position.copy(p.pos);
-    tp.group.rotation.set(0, p.yaw + Math.PI, 0);   // +180°: o corpo olha pra onde a câmera olha (de costas p/ ela)
-    // animação: locomoção pela velocidade + agachado + mira da cabeça pelo pitch.
-    if (tp.ctrl) {
-      tp.ctrl.setCrouch?.(p.crouchF > 0.5);
-      tp.ctrl.setMantle?.(p.mantle ? p.mantleF : null);
-      tp.ctrl.setAr?.(p.grounded === false);
-      tp.ctrl.aimPitch = p.pitch;
-      const back = -(p.vel.x * Math.sin(p.yaw) + p.vel.z * Math.cos(p.yaw)) < -0.25;
-      // lateral no espaco do corpo (F x up): alimenta o lean do ctrl.
-      const lateral = p.vel.x * Math.cos(p.yaw) - p.vel.z * Math.sin(p.yaw);
-      tp.ctrl.update(dt, sp > 0.6 ? 1 : 0, false, sp, back, lateral);
-    } else if (tp.mixer) {
-      tp.mixer.update(dt);
-    }
-    this._updatePlayerTPCamera(dt, eye);
-  }
-
-  // Câmera de 3ª pessoa (viva OU morta): enquadramento, boom/oclusão e máscara própria.
-  // Extraído fiel de _updatePlayerTP — o morto reutiliza sem religar o relógio de animação.
-  _updatePlayerTPCamera(dt, eye, anchor = null) {
-    const tp = this.playerTP, p = this.player;
-    if (!tp) return;
-    this._tpEul.set(Math.max(-1.45, Math.min(1.45, p.pitch + this._tpOrbitPitch)), p.yaw + this._tpOrbitYaw, 0, 'YXZ');
-    const fwd = this._tpFwd.set(0, 0, -1).applyEuler(this._tpEul);
-    const right = this._tpRight.set(1, 0, 0).applyEuler(this._tpEul);
-    const cam = this.camera;
-    // 'third' = over-the-shoulder perto, cintura pra cima (estilo SOCOM): ~1,7 m atrás,
-    // ~1,8 m de altura olhando reto → pernas caem fora. 'shoulder' = mais colado ainda.
-    const shoulder = this.camView === 'shoulder';
-    const ads = p.scoped ? Math.min(1, (this._tpAdsF || 0) + dt / 0.11) : Math.max(0, (this._tpAdsF || 0) - dt / 0.11);
-    this._tpAdsF = ads;
-    // Abre o enquadramento do Reborn vivo sem alterar a câmera de morte nem a mira estabilizada.
-    const rebornHip = !shoulder && p.alive && p.def?.id === 'bebe-reborn' ? 1 - ads : 0;
-    const orbitBlend = Math.min(1, Math.abs(this._tpOrbitYaw) / 0.45);
-    /* Dancando, a camera de COMBATE cola nas costas e esconde o passo: afasta e sobe
-       enquanto o emote roda (rampa pra nao dar solavanco). */
-    this._emoteCamK = (this._emoteCamK || 0) + ((this._emoteAtual ? 1 : 0) - (this._emoteCamK || 0)) * Math.min(1, dt * 5);
-    const danca = this._emoteCamK;
-    const TP_DIST = (shoulder ? 0.85 : 1.7) + 0.35 * rebornHip
-      + (shoulder ? 0.30 : 0.50) * ads + (shoulder ? 0.85 : 0) * orbitBlend + 1.5 * danca;
-    const TP_UP = shoulder ? 0.10 : 0.18 - 0.14 * rebornHip;
-    const TP_SIDE = (shoulder ? 0.34 : 0.28 - 0.06 * rebornHip) + (shoulder ? 0.16 : 0.22) * ads;
-    const eyePos = this._tpEyePos || (this._tpEyePos = new THREE.Vector3());
-    if (anchor) eyePos.copy(anchor);
-    else eyePos.set(p.pos.x, p.pos.y + eye, p.pos.z);
-    cam.position.copy(eyePos).addScaledVector(fwd, -TP_DIST).addScaledVector(right, TP_SIDE * (this._tpShoulderSide || 1));
-    cam.position.y += TP_UP - 0.45 * orbitBlend + 0.35 * danca;
-    const gy = this.world.groundHeightAt(cam.position.x, cam.position.z, cam.position.y) + 0.2;
-    if (cam.position.y < gy) cam.position.y = gy;   // não atravessa o chão
-    /* OCLUSÃO DO BOOM: câmera de 3ª pessoa não entra em prop atrás do jogador (relato
-       out/2026). Occluders seguram bala; world.camBlockers é PANO (câmera para, tiro passa). */
-    const boom = this._tpBoom || (this._tpBoom = new THREE.Vector3());
-    boom.copy(cam.position).sub(eyePos);
-    const boomLen = boom.length();
-    if (boomLen > 1e-4) {
-      boom.multiplyScalar(1 / boomLen);
-      let claro = boomLen;
-      // Cinco probes paralelos dão 12 cm de volume à lente e seguram quinas que o raio
-      // central atravessava, sem criar geometria ou outra convenção de collider.
-      const probeOrigin = this._tpBoomProbe || (this._tpBoomProbe = new THREE.Vector3());
-      const probeRight = this._tpBoomProbeRight || (this._tpBoomProbeRight = new THREE.Vector3());
-      const probeUp = this._tpBoomProbeUp || (this._tpBoomProbeUp = new THREE.Vector3());
-      probeRight.copy(right).addScaledVector(boom, -right.dot(boom)).normalize();
-      probeUp.crossVectors(boom, probeRight).normalize();
-      const hits = this._tpBoomHits || (this._tpBoomHits = []);
-      const pt = this._tpBoxPt || (this._tpBoxPt = new THREE.Vector3());
-      for (let probe = 0; probe < 5; probe++) {
-        const lateral = probe === 1 ? 0.12 : probe === 2 ? -0.12 : 0;
-        const vertical = probe === 3 ? 0.10 : probe === 4 ? -0.10 : 0;
-        probeOrigin.copy(eyePos).addScaledVector(probeRight, lateral).addScaledVector(probeUp, vertical);
-        this.ray.set(probeOrigin, boom);
-        this.ray.far = boomLen;
-        if (this.world.occluders?.length) {
-          hits.length = 0;
-          this.ray.intersectObjects(this.world.occluders, true, hits);
-          const hit = hits[0];
-          if (hit && hit.distance < claro) claro = hit.distance;
-        }
-        if (this.world.camBlockers?.length) {
-          for (const box of this.world.camBlockers) {
-            if (this.ray.ray.intersectBox(box, pt)) {
-              const d = probeOrigin.distanceTo(pt);
-              if (d < claro) claro = d;
-            }
-          }
-        }
-      }
-      // GLB com grupos/triângulos adjacentes pode perder um único raycast na emenda.
-      // Segura o último bloqueio por 80 ms: entra na hora, não pulsa um frame para fora.
-      const bloqueado = claro < boomLen - 1e-3;
-      let piso = bloqueado ? Math.max(0, claro - 0.18) : boomLen;
-      if (bloqueado) {
-        this._tpBoomLastBlocked = piso;
-        this._tpBoomBlockedGrace = 0.08;
-      }
-      const segurando = !bloqueado && (this._tpBoomBlockedGrace || 0) > 0 && Number.isFinite(this._tpBoomLastBlocked);
-      if (segurando) {
-        piso = Math.min(piso, this._tpBoomLastBlocked);
-        this._tpBoomBlockedGrace = Math.max(0, this._tpBoomBlockedGrace - dt);
-      }
-      const atual = this._tpBoomClear ?? boomLen;
-      // 5 m/s para acompanhar um bloqueio que recua ou recompor depois da janela estável.
-      this._tpBoomClear = bloqueado
-        ? (piso < atual ? piso : Math.min(piso, atual + dt * 5))
-        : segurando ? Math.min(atual, piso) : (piso < atual ? piso : Math.min(boomLen, atual + dt * 5));
-      if (this._tpBoomClear < boomLen - 1e-3)
-        cam.position.copy(eyePos).addScaledVector(boom, this._tpBoomClear);
-    }
-    // Dentro da cápsula local não existe enquadramento útil: oculta só as malhas próprias
-    // até o boom recuperar, sem afetar o rig, a arma dos demais ou a silhueta à distância.
-    const selfOccluded = (this._tpBoomClear ?? boomLen) < 0.38 + cam.near;
-    if (selfOccluded) {
-      for (const item of tp.selfMeshes) item.object.visible = false;
-    } else if (tp.selfOccluded) {
-      for (const item of tp.selfMeshes) item.object.visible = item.visible;
-    }
-    tp.selfOccluded = selfOccluded;
-    if (tp.isGLB) ocultarArmadura(tp.ctrl?.model, selfOccluded);   // colete/capacete entram depois de selfMeshes
-    // Cruz no alvo do raio autoritativo a distância de combate; o tiro continua
-    // saindo do olho com yaw/pitch, igual ao servidor multiplayer.
-    const aimPoint = this._tpAimPoint || (this._tpAimPoint = new THREE.Vector3());
-    aimPoint.copy(anchor || this._eyeWorld).addScaledVector(fwd, 12 * (1 - orbitBlend));
-    aimPoint.y -= 0.7 * orbitBlend;
-    cam.lookAt(aimPoint);
-  }
-
-  // BUG-181: em câmera deslocada, a cruz projeta o primeiro impacto do raio do olho.
-  _updateCrosshairParallax() {
-    const el = this.el.crosshair;
-    if (this.camView === 'first') {
-      el.style.visibility = 'visible';
-      el.style.left = '50%'; el.style.top = '50%';
-      return;
-    }
-    const dir = this._tpReticleDir || (this._tpReticleDir = new THREE.Vector3());
-    this._tpAimEul.set(this.player.pitch, this.player.yaw, 0, 'YXZ');
-    dir.set(0, 0, -1).applyEuler(this._tpAimEul);
-    const cameraDir = this._tpReticleCameraDir || (this._tpReticleCameraDir = new THREE.Vector3());
-    cameraDir.set(0, 0, -1).applyQuaternion(this.camera.quaternion);
-    if (dir.dot(cameraDir) <= 0) {
-      el.style.visibility = 'hidden';
-      return;
-    }
-    const enemyGroups = this.bots.filter(b => b.alive && b.team !== this.player.team).map(b => b.mesh.group);
-    // A profundidade vista pela câmera evita cruz falsa atrás da cobertura.
-    this.ray.set(this.camera.position, cameraDir);
-    this.ray.far = 200;
-    const cChar = enemyGroups.length ? this.ray.intersectObjects(enemyGroups, true)[0] : null;
-    const cWorld = this.ray.intersectObjects(this.world.occluders, false)[0];
-    const cHit = cChar && (!cWorld || cChar.distance < cWorld.distance) ? cChar : cWorld;
-    const point = this._tpReticlePoint || (this._tpReticlePoint = new THREE.Vector3());
-    const depth = cHit ? Math.max(0.1, point.copy(cHit.point).sub(this._eyeWorld).dot(dir)) : 200;
-    point.copy(this._eyeWorld).addScaledVector(dir, depth);
-    // Cobertura entre olho e plano de mira bloqueia o tiro antes do alvo.
-    this.ray.set(this._eyeWorld, dir);
-    const eChar = enemyGroups.length ? this.ray.intersectObjects(enemyGroups, true)[0] : null;
-    const eWorld = this.ray.intersectObjects(this.world.occluders, false)[0];
-    const eHit = eChar && (!eWorld || eChar.distance < eWorld.distance) ? eChar : eWorld;
-    if (eHit && eHit.distance < depth - 0.02) point.copy(eHit.point);
-    // A pose da câmera acabou de mudar neste tick; project() não atualiza a
-    // matrixWorldInverse por conta própria. Sem isso a cruz usa o quadro anterior.
-    this.camera.updateMatrixWorld(true);
-    point.project(this.camera);
-    if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || point.z < -1 || point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) {
-      el.style.visibility = 'hidden';
-      return;
-    }
-    el.style.visibility = 'visible';
-    el.style.left = `${((point.x + 1) * 50).toFixed(3)}%`;
-    el.style.top = `${((1 - point.y) * 50).toFixed(3)}%`;
-  }
-
-  // Morte em 3ª pessoa: toca a animação de queda no corpo TP e o mantém caindo
-  _tpDeath(dt) {
-    this._ensurePlayerTP();
-    const tp = this.playerTP, p = this.player;
-    if (!tp) return;
-    /* P2 31/10 (CRITICO-MOTION-REAL-R2): a câmera de morte em 1ª pessoa fica no olho,
-       dentro do próprio crânio — o corpo só é visível na queda vista em third/shoulder. */
-    const first = this.camView === 'first';
-    if (first) {
-      tp.group.visible = false;
-      if (!tp.selfOccluded) {
-        for (const item of tp.selfMeshes) item.object.visible = false;
-        if (tp.isGLB) ocultarArmadura(tp.ctrl?.model, true);
-        tp.selfOccluded = true;
-      }
-    } else {
-      // Saiu de first ainda morto: devolve grupo/flags ORIGINAIS; a máscara do boom abaixo
-      // volta a decidir se o corpo some (câmera dentro da cápsula). Respeita item.visible.
-      tp.group.visible = true;
-      if (tp.selfOccluded) {
-        for (const item of tp.selfMeshes) item.object.visible = item.visible;
-        tp.selfOccluded = false;
-      }
-      if (tp.isGLB) ocultarArmadura(tp.ctrl?.model, false);
-    }
-    if (!this._tpDead) {
-      this._tpDead = true;
-      tp.group.position.copy(p.pos);
-      tp.group.rotation.set(0, p.yaw + Math.PI, 0);
-      if (tp.ctrl && tp.ctrl.die) tp.ctrl.die(p._matadorPos ? { x: p.pos.x - p._matadorPos.x, z: p.pos.z - p._matadorPos.z } : null);
-    }
-    if (tp.ctrl) tp.ctrl.update(dt, 0, false, 0, false);
-    else if (tp.mixer) tp.mixer.update(dt);
-    if (!first) {
-      // O cadáver desloca a cabeça em XYZ; câmera e boom acompanham a pose animada.
-      // Sem âncora válida, permanece o enquadramento anterior, sem alterar a posição física.
-      const eye = 1.62 - 0.52 * p.crouchF;
-      let anchor = null;
-      const head = tp.ctrl?.headBone || tp.parts?.head;
-      if (head) {
-        tp.group.updateMatrixWorld(true);
-        const point = head.getWorldPosition(this._tpDeathHead || (this._tpDeathHead = new THREE.Vector3()));
-        if (point.toArray().every(Number.isFinite)) {
-          point.y = Math.max(p.pos.y + 0.3, Math.min(p.pos.y + eye, point.y));
-          anchor = point;
-        }
-      }
-      if (anchor) this._eyeWorld.copy(anchor);
-      else this._eyeWorld.set(p.pos.x, p.pos.y + eye, p.pos.z);
-      this._updatePlayerTPCamera(dt, eye, anchor);
-    }
-  }
-
-  /* Desarma o _tpDeath no respawn. No online o respawn vem por SNAPSHOT e não passa pelo
-     _respawnPlayer — sem esta reversão o corpo TP ficava DEITADO pra sempre, arrastado pelo
-     mundo (BUG-86, KNOWN-BUGS.md). Chamado pelo _respawnPlayer (SP) e pelo netgame (MP). */
-  _tpRevive() {
-    this._tpDead = false;
-    this.player.mantle = null;
-    this.player.mantleF = 0;
-    const tp = this.playerTP;
-    if (!tp) return;
-    if (tp.selfOccluded) {
-      for (const item of tp.selfMeshes) item.object.visible = item.visible;
-      tp.selfOccluded = false;
-    }
-    if (tp.isGLB) ocultarArmadura(tp.ctrl?.model, false);
-    if (tp.ctrl && tp.ctrl.revive) tp.ctrl.revive();
-    if (tp.group) {
-      tp.group.visible = this.camView !== 'first';
-      tp.group.rotation.set(0, this.player.yaw + Math.PI, 0);
-    }
-  }
-
-  /* Física do corpo do jogador. O servidor aplica ESTA função ao slot remoto — duas
-     implementações divergiriam e o jogo viveria em rubber-band. Ver docs/MULTIPLAYER.md. */
-  _moveEntity(p, inp, dt) {
-    let landImpact = 0;
-    // Crouch (CTRL/C) vale NO AR também, e a transição é assimétrica como no CS2.
-    // Números e motivo: docs/MULTIPLAYER.md.
-    const wantCrouch = !!inp.crouch;
-    p.crouchF = Math.max(0, Math.min(1, p.crouchF + (wantCrouch ? dt * 7 : -dt * (MOVE2 ? 4.2 : 7))));
-    const walking = MOVE2 && !!inp.shift;   // Shift = ANDAR (silencioso)
-    const sprint = !MOVE2 && !!inp.shift && p.crouchF < 0.3;
-    if (p.mantle) {
-      p._spaceHeld = !!inp.jump;
-      this._stepMantle(p, dt);
-      this.sfx._quiet = true;
-      return { sp: 0, walking, sprint: false, mantling: true, landImpact };
-    }
-    const slowMul = this.world.slowAt && this.world.slowAt(p.pos.x, p.pos.z) ? 0.45 : 1;  // água/lago
-    // velocidade base × ARMA (MOVE_MUL) × andar × ADS × agachado × água
-    const wpnMul = MOVE2 ? (MOVE_MUL[p.weapon] !== undefined ? MOVE_MUL[p.weapon] : 0.9) : 1;
-    /* Crouch freia NO AR também (relato 01/10): o carve-out antigo devolvia corrida cheia a
-       um corpo agachado no ar — pulo agachado agora anda igual/menos que em pé. Gancho __mutCrouchAr da régua pulo-tiro-recarga B. */
-    const crouchNoAr = this.__mutCrouchAr ? (p.grounded ? 1 : 0) : 1;
-    const maxSp = MOVE2
-      ? PLAYER_SPEED * wpnMul * (walking ? WALK_MUL : 1) * (p.scoped ? 0.55 : 1) * (1 - 0.48 * p.crouchF * crouchNoAr) * slowMul
-      : (sprint && slowMul === 1 ? 6.6 : 4.7) * (p.scoped ? 0.5 : 1) * (1 - 0.5 * p.crouchF) * slowMul;
-    this._maxSp = maxSp;   // lido em `running` (outra função depois do merge com a main)
-    let ix = inp.ax, iz = inp.az;
-    const il = Math.hypot(ix, iz) || 1; ix /= il; iz /= il;
-    const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
-    // camera: forward = (-sin, -cos), right = (cos, -sin)  →  wish = right*ix + forward*(-iz)
-    const wx = ix * cos + iz * sin, wz = -ix * sin + iz * cos;
-    // 48 m/s² chega a 90% em 0,167 s; ar mantém 25% de autoridade. `__mutAccel`
-    // alimenta as réguas movimento-golden e movimento-fluidez.
-    const accel = (p.grounded ? 48 : 12) + (this.__mutAccel || 0);
-    const spBefore = Math.hypot(p.vel.x, p.vel.z);
-    p.vel.x += wx * accel * dt; p.vel.z += wz * accel * dt;
-    if (!p.grounded) {
-      const spAir = Math.hypot(p.vel.x, p.vel.z);
-      const cap = Math.max(spBefore, MOVE2 ? PLAYER_SPEED * wpnMul : 4.7);
-      if (spAir > cap) { p.vel.x *= cap / spAir; p.vel.z *= cap / spAir; }
-    }
-    if (p.grounded) {
-      // friction applied ALWAYS (smooth controlled stop), stronger with no input
-      const f = Math.max(0, 1 - (ix || iz ? 7 : 11) * dt);
-      p.vel.x *= f; p.vel.z *= f;
-      // COUNTER-STRAFE (CS): apertar a direção OPOSTA à do movimento mata a inércia em
-      // ~110ms, em vez dos ~330ms do atrito sozinho. É o que permite parar-atirar-andar sem
-      // esperar a "derrapada" — sem isto o duelo em movimento é loteria e o jogador não tem
-      // como se estabilizar de propósito. Só a componente CONTRÁRIA é freada (a lateral
-      // continua fluida, senão o strafe fica travado).
-      if (MOVE2 && (ix || iz)) {
-        const dot = p.vel.x * wx + p.vel.z * wz;
-        if (dot < 0) {
-          const kill = Math.min(1, 15 * dt);
-          p.vel.x -= wx * dot * kill; p.vel.z -= wz * dot * kill;
-        }
-      }
-    }
-    const sp = Math.hypot(p.vel.x, p.vel.z);
-    if (sp > maxSp) { p.vel.x *= maxSp / sp; p.vel.z *= maxSp / sp; }
-    // Shift silencioso: gate global do sfx.step (instalado no constructor) + ninguém escuta.
-    this.sfx._quiet = MOVE2 && walking && sp < PLAYER_SPEED * wpnMul * (WALK_MUL + 0.06);
-    // jump: coyote time (90ms) + jump buffer (130ms). Segurar Espaço mantém a intenção
-    // de mantle durante o arco: o jogador pode pular cedo e agarrar a beirada ao alcançá-la.
-    p.coyoteUntil = p.grounded ? this.time + 0.09 : (p.coyoteUntil || 0);
-    if (inp.jump && !p._spaceHeld) p.jumpBufferedUntil = this.time + 0.13;
-    p._spaceHeld = !!inp.jump;
-    const aceitaMovimento = this._acceptInput();
-    if (!inp.jump) p._mantleScanAt = 0;
-    const podeEscanear = aceitaMovimento && inp.jump && (ix || iz) && p.crouchF < 0.7
-      && this.time >= (p._mantleScanAt || 0);
-    const target = podeEscanear ? this._mantleTarget(p.pos, wx, wz) : null;
-    if (podeEscanear) p._mantleScanAt = this.time + MANTLE_SCAN_DT;
-    if (target) this._beginMantle(p, target);
-    else if ((p.jumpBufferedUntil || 0) > this.time && this.time < (p.coyoteUntil || 0) && aceitaMovimento) {
-      /* 5.0 -> 5.6 (relato do dono, 31/10: "seria bom o personagem poder pular mais e
-         subir nas estruturas"): ápice ~0.61 -> ~0.76 m com a gravidade 20.6; mapa que
-         declara jumpImpulse próprio (lajes 5.85) continua mandando. */
-      p.vel.y = this.world.jumpImpulse ?? 5.6;
-      p.grounded = false;
-      p.jumpBufferedUntil = 0;
-      p.coyoteUntil = 0;
-      this.sfx.jump();
-    }
-    if (p.mantle) {
-      this._stepMantle(p, dt);
-      this.sfx._quiet = true;
-      return { sp: 0, walking, sprint: false, mantling: true, landImpact };
-    }
-    const followStepDown = this.world.snapDownSteps === true && p.grounded && p.vel.y <= 0;
-    p.vel.y -= 20.6 * dt;   // gravidade exagerada do CoD — arco de pulo "snappy", não flutuante
-    // integrate with step-limit so platform fronts block
-    /* CHÃO MULTINÍVEL: o 3º argumento é o Y de quem pergunta. Onde há mais de uma
-       superfície no mesmo (x,z) — hoje o vão embaixo das escadas da Havan — o mapa devolve
-       a camada que ESTE corpo alcança de um passo, em vez do topo sempre. Mapa que não
-       implementa camadas ignora o argumento e nada muda. Ver map_havan.js/groundHeightAt. */
-    const oldG = this.world.groundHeightAt(p.pos.x, p.pos.z, p.pos.y);
-    // STEP-UP CONFIÁVEL: degrau até STEP_H sobe no MESMO frame, sem perder velocidade (antes
-    // o corpo só era realinhado no snap de gravidade do frame seguinte — subir meio-fio/degrau
-    // "engasgava"). Acima disso é parede: além de bloquear, ZERA a velocidade daquele eixo,
-    // senão o jogador segue acelerando contra o degrau e a arma treme parada no obstáculo.
-    /* STEP_H mora no topo do módulo desde o mantle: é a MESMA fronteira degrau/beirada. */
-    const tryAxis = (dx, dz, ax) => {
-      const nx = p.pos.x + dx, nz = p.pos.z + dz;
-      const g = this.world.groundHeightAt(nx, nz, p.pos.y);
-      const rise = g - oldG;
-      if (rise > STEP_H && p.pos.y < g - 0.2) { if (MOVE2) { if (ax) p.vel.z = 0; else p.vel.x = 0; } return; } // wall-like step
-      p.pos.x = nx; p.pos.z = nz;
-      if (MOVE2 && p.grounded && rise > 0.02 && rise <= STEP_H && p.pos.y < g) { p.pos.y = g; if (p.vel.y < 0) p.vel.y = 0; }
-    };
-    const px0 = p.pos.x, pz0 = p.pos.z;
-    tryAxis(p.vel.x * dt, 0, 0); tryAxis(0, p.vel.z * dt, 1);
-    this._collide(p.pos, 0.38);
-    // Gait usa deslocamento XZ após colisão, limitado a maxSp; reconciliação fica fora.
-    // Contratos e controles: docs/visual-consistency/MOVIMENTO-1P.md.
-    const effectiveSp = Math.min(maxSp, dt > 0 ? Math.hypot(p.pos.x - px0, p.pos.z - pz0) / dt : 0);
-    const teto=this.world.ceilingHeightAt?.(p.pos.x,p.pos.z,p.pos.y,alturaCabeca(p.crouchF))??Infinity;
-    p.pos.y += p.vel.y * dt;
-    if(p.pos.y>teto){p.pos.y=teto;p.vel.y=Math.min(0,p.vel.y);}
-    const referenciaPiso = this.world.crossingFloor ? p.pos.y - Math.min(0,p.vel.y * dt) : p.pos.y;
-    const g2 = this.world.groundHeightAt(p.pos.x, p.pos.z, referenciaPiso);
-    // Opt-in para escadaria íngreme: acompanha um passo descendente sem lançar o corpo
-    // no ar. Pulo já desarmou grounded; quedas maiores que STEP_H continuam livres.
-    if (followStepDown && oldG >= g2 && oldG - g2 <= STEP_H && p.pos.y > g2 && p.pos.y - g2 <= STEP_H) {
-      p.pos.y = g2; p.vel.y = 0; p.grounded = true;
-    }
-    if (p.pos.y <= g2) {
-      if (!p.grounded && p.vel.y < -4) {
-        landImpact = Math.min(1, Math.max(0, (-p.vel.y - 4) / 10));
-        this.sfx.land(landImpact);
-        p.landDip = Math.min(1, -p.vel.y / 14);
-      }
-      p.pos.y = g2; p.vel.y = 0; p.grounded = true;
-    } else if (p.pos.y > g2 + 0.05) p.grounded = false;
-    return { sp: effectiveSp, walking, sprint, landImpact };
-  }
-
+  // HUD, teclado, mouse, ponteiro e tela cheia: pagina-da-partida.js, para quem vê a partida.
+  _dom() { this.el = PAGINA_MUDA; this.hud = SEM_HUD; }
+  _input() {}
+  _soltaPagina() {}
+  _requestLock() {}
+  _ponteiroPreso() { return false; }
+  _soltaPonteiro() {}
+  _travaAtalhos() {}
+  _soltaAtalhos() {}
+  _uiV3() { return false; }
+  _naPagina() { return null; }
+  _contaVisita() {}
+  _dmgNumber() {}
+  _teamMarkTex() { return null; }
+  _ensureDolly() { return null; }
+  _tickDolly() {}
+  _dollyDescartado() {}
+  // Telas de morte, clarão e aviso: telas-da-partida.js, para quem vê a partida.
+  _banner() {}
+  _deathFeedback() {}
+  _cegarJogador() {}
+  _limparCegueira() {}
+  _tickCegueiraJogador() {}
+  _capturarRetida() {}
+  _telasDescartadas() {}
+  _makeSmokeTex() { return null; }
+  _makeCtfZoneTex() { return null; }
+  _brilhoDoCeu() { return new THREE.Color(1, 1, 1); }
+  // Clarão, rastro, impacto, sangue e cápsula: efeitos.js.
+  _montaEfeitos() {}
+  _updateFx() {}
+  _desenhaRota() {}
+  _fxSet() {}
+  _flash() {}
+  _tracer() {}
+  _puff() {}
+  _impactSfx() {}
+  _fleshImpact() {}
+  _bloodSpatter() {}
+  _bloodPoolAt() {}
+  _landingFx() {}
+  _ejectCasing() {}
+  // Corpo e câmera em 3ª pessoa: corpo-3p.js, para quem vê a partida.
+  setCamView() { return false; }
+  _toggleCamView() {}
+  _swapShoulder() {}
+  _ensurePlayerTP() {}
+  _updatePlayerTP() {}
+  _updateCrosshairParallax() {}
+  _tpDeath() {}
+  _tpRevive() {}
+  _sincronizarArmaduraVisual() {}
 
   _updatePlayer(dt) {
     const p = this.player;
@@ -6548,7 +4170,7 @@ export class Game extends comBots({
     if (!p.alive) {
       const left = p.respawnAt - this.time;
       // VIP jogador da Operação Flávio não renasce (respawnAt = Infinity): sem "Infinity" na tela.
-      const respawnCount = this.el.respawnCount || (this.el.respawnCount = document.getElementById('respawn-count'));
+      const respawnCount = this._naPagina('respawnCount', 'respawn-count');
       if (respawnCount) respawnCount.textContent = Number.isFinite(left) ? Math.max(0, left).toFixed(1) : '—';
       this._deathFeedback(dt);
       this._tpDeath(dt);   // corpo TP cai (item: "boneco não caía morto")
@@ -6584,7 +4206,7 @@ export class Game extends comBots({
     // mobile: stick direito olha por TAXA (velocidade angular × dt), não por delta.
     // Mora aqui e não no _moveEntity: mira é do jogador local, o remoto vem pela rede.
     if (this.touchLook && (this.touchLook.x || this.touchLook.y) && this._acceptInput()) {
-      const ls = this.settings.sens * 2.6 * dt * (p.scoped ? Math.max(0.3, this.camera.fov / 70) : 1);
+      const ls = this.settings.sens * 2.6 * dt * this._escalaMira(0.3);
       const invY = this.settings.invertY ? -1 : 1;
       p.yaw -= this.touchLook.x * ls;
       p.pitch -= this.touchLook.y * ls * invY;
@@ -6648,8 +4270,10 @@ export class Game extends comBots({
       }
     }
     // Lunetas ocultam a arma; ADS sem luneta usa foco com a cruz como referência do tiro.
-    const realScope = p.scoped && !!WEAPONS[p.weapon].scope;
-    const tFov = p.scoped ? this._zoomFov(p.weapon) : (sprint && moving ? 76 : 70);
+    const lente = !!WEAPONS[p.weapon].scope && !!this._lente?.prepara(p.weapon);
+    const realScope = p.scoped && !!WEAPONS[p.weapon].scope && !lente;
+    const zMundo = lente ? this._lente.fovMundo : this._zoomFov(p.weapon);
+    const tFov = p.scoped ? zMundo : (sprint && moving ? 76 : 70);
     // ZOOM EM <=120 ms (G3-R1): era um lerp exponencial dt*16 (~63% em 62 ms, mas ~250 ms pra
     // fechar) — a luneta ficava meio-caminho e a tela sem arma, sem mira e sem luneta. Agora é
     // rampa de DURAÇÃO FIXA sobre a distância que falta, então o ADS fecha sempre no mesmo
@@ -6669,6 +4293,7 @@ export class Game extends comBots({
       const z = 1 + PUNCH_ZOOM * Math.min(1, this._punchF);
       if (Math.abs((this.camera.zoom || 1) - z) > 0.0004) { this.camera.zoom = z; this.camera.updateProjectionMatrix(); }
     } else if (this._punchF) { this._punchF = 0; this.camera.zoom = 1; this.camera.updateProjectionMatrix(); }
+    this.camera3p?.aproxima(this, 1 + PUNCH_ZOOM * Math.min(1, this._punchF || 0));
     // LUNETA (G3-R1 — conserto da "faixa preta"). A máscara é um overlay circular de borda
     // escura cuja opacidade acompanha o progresso do zoom (smoothstep). O que quebrava antes
     // não era a máscara e sim a ORDEM: arma e crosshair sumiam no frame do clique, enquanto a
@@ -6679,7 +4304,7 @@ export class Game extends comBots({
     // progresso da mirada por FOV (0 = quadril, 1 = totalmente mirado) — única fonte pro
     // spread (_tryShoot) e pra sensibilidade do mouse: vale pra iron-sight E pra luneta.
     {
-      const z1 = this._zoomFov(p.weapon);
+      const z1 = zMundo;
       this._aimF = z1 >= 70 ? 0 : Math.min(1, Math.max(0, (70 - this.camera.fov) / (70 - z1)));
     }
     let mask = 0;
@@ -6687,7 +4312,7 @@ export class Game extends comBots({
       const zf = Math.min(1, Math.max(0, (70 - this.camera.fov) / (70 - this._zoomFov(p.weapon))));
       mask = zf * zf * (3 - 2 * zf);
       this.el.scope.style.opacity = mask.toFixed(3);
-    } else if (this.el.scope.style.opacity) this.el.scope.style.opacity = '';
+    } else if (this.el.scope.style.opacity) { this.el.scope.style.opacity = ''; this.el.scope.classList.remove('on'); }
     this._scopeMask = mask;
     this.el.crosshair.style.display = mask > 0.88 ? 'none' : 'block';
     // crosshair fina de precisão no ADS: a arma NÃO desliza pra fora, então o gatilho é o
@@ -6701,7 +4326,7 @@ export class Game extends comBots({
         adsF: this._aimF, bloom: this.bloom, scoped: p.scoped }, WEAPONS[p.weapon]);
       // Piso menor no ADS: a AK agachada já tem cone estreito; com 3 px a
       // primeira rajada ficava quase indistinguível do repouso (3 → 3,3 px).
-      gap = Math.max(2, Math.min(26, Math.tan(spread * 0.5) / Math.tan(this.camera.fov * Math.PI / 360) * innerHeight / 2));
+      gap = Math.max(2, Math.min(26, Math.tan(spread * 0.5) / Math.tan(this.camera.fov * Math.PI / 360) * (this.camera3p?.base ?? 1) * innerHeight / 2));
     }
     this.el.crosshair.style.setProperty('--ch', gap.toFixed(1) + 'px');
     this._updateCrosshairParallax();
@@ -6742,13 +4367,18 @@ export class Game extends comBots({
     // G3-R1: mesma rampa de duração fixa do FOV (ADS_T=0.11 s) — arma e zoom chegam JUNTOS.
     // O lerp dt*12 antigo levava ~250 ms e deixava a arma atrasada em relação ao zoom.
     const adsWant = p.scoped && !realScope ? 1 : 0;
-    {
+    const naLente = this._lente?.passo(dt, { arma: p.weapon, mirando: !!adsWant, coice: this.vm.kick,
+      livre: p.alive && (!lente || (!this._reloading() && !this._utilidadeNaMao())),
+      giroX: p.yaw - (this._vmYaw ?? p.yaw), giroY: p.pitch - (this._vmPit ?? p.pitch) }) || null;
+    const subida = !!this._lente?.ligada;   // a arma sobe no tempo da mira-lente.js; ?lente=0 é a rampa de 0,11 s
+    if (subida) this.vm.adsF = this._lente.f;
+    else {
       const cur = this.vm.adsF || 0;
       const stp = dt / 0.11;
       this.vm.adsF = adsWant > cur ? Math.min(adsWant, cur + stp) : Math.max(adsWant, cur - stp);
     }
     const a0 = this.vm.adsF;
-    const a = a0 * a0 * (3 - 2 * a0);   // smoothstep: entra sem estalo, sem overshoot
+    const a = subida ? a0 : a0 * a0 * (3 - 2 * a0);   // smoothstep: entra sem estalo, sem overshoot
     /* ===== RIG PROCEDURAL DO VIEWMODEL (BUG-04) =====
        `rg.pos`/`rg.rot` são OFFSETS somados ao enquadramento — nunca posição absoluta —, e
        valem ZERO em repouso. É isso que deixa o enquadramento medido (VM1/VM5/VM9/VM12/…)
@@ -6764,7 +4394,7 @@ export class Game extends comBots({
     this.vm.rig.setAds(adsWant === 1);
     const rg = this.vm.rig.update(dt, {
       speed: sp, grounded: p.grounded !== false, crouch: p.crouchF > 0.5,
-      lookDX: dYaw, lookDY: -dPit,
+      lookDX: dYaw, lookDY: -dPit, vy: p.vel.y, landImpact,
     });
     // POSE DE ADS (G3-R1). O autorado alinha o pacote e o offset de foco da config
     // libera a cruz; o tiro segue o eixo da câmera, não a malha da arma.
@@ -6821,7 +4451,7 @@ export class Game extends comBots({
     const movingEf = spEf > 0.6 && p.grounded;
     this.vm.authored?.update(dt, {
       ads: a, sway: rg, speed: spEf, grounded: p.grounded !== false, scoped: !!p.scoped,
-      stepPhase: p.stepPhase, moving: movingEf,
+      stepPhase: p.stepPhase, moving: movingEf, lente: naLente, arco: subida && !lente ? this._lente.arco : null,
     });
     if (authoredActive || meleeActive) {
       // O clipe já inclui perspectiva e movimento; somar IK ou offsets quebraria contatos.
@@ -6833,7 +4463,7 @@ export class Game extends comBots({
         // Pistolas aproximam as duas mãos do olho; abrir a projeção delas
         // preserva o alvo sem encolher a arma abaixo da referência aprovada.
         const shortGun = p.weapon === 'revolver38' || p.weapon === 'deagle' || p.weapon === 'pistol';
-        const mira = authoredActive && !this._utilidadeNaMao() ? a : 0;
+        const mira = authoredActive && !lente && !this._utilidadeNaMao() ? a : 0;
         const opticalWidth = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * (1 + (shortGun ? 0.35 : 0.50) * mira);
         const fov = THREE.MathUtils.radToDeg(2 * Math.atan(opticalWidth));
         if (Math.abs(this.vmCamera.fov - fov) > 0.01) {
@@ -6988,69 +4618,10 @@ export class Game extends comBots({
       }
     }
     this.nearPickup = sel && p.alive ? { pk: sel.pk, dropIdx: sel.idx } : null;
-    /* DESTAQUE FÍSICO da arma selecionada: ela sobe 10 cm do chão. Com 25 armas juntas, ler
-       o nome no HUD não basta — o jogador precisa VER qual delas o E vai pegar. Guardamos a
-       altura original pra devolver quando a seleção muda (e o _resetPositions zera o campo,
-       porque as meshes do round anterior saem da cena). */
-    const selMesh = this.nearPickup ? this.nearPickup.pk.mesh : null;
-    if (this._pkGlow && this._pkGlow !== selMesh) { this._pkGlow.position.y = this._pkGlowY; this._pkGlow = null; }
-    if (selMesh && this._pkGlow !== selMesh) { this._pkGlow = selMesh; this._pkGlowY = selMesh.position.y; selMesh.position.y = this._pkGlowY + 0.10; }
-    /* PROMPT DO [E] — DEFEITO 1 DO DONO (11 de 16 screenshots com a tarja no centro-baixo,
-       por cima da arma). MEDIDO em tools/eval/ui-check.mjs (UI2, 5 mapas × 2 modos × 2
-       cenários × 90 s): 96,7% do tempo aceso no pior caso (piscina_treta, jogador no spawn).
-       Não era "aparece demais": ele NUNCA APAGA enquanto houver uma arma no raio de 1,9 m —
-       e o armário do spawn põe 25 armas exatamente onde o jogador nasce e renasce.
-
-       Três condições novas, cada uma com um motivo:
-       (a) ARMA IGUAL COM MUNIÇÃO CHEIA não vira prompt. Pegar a mesma arma com pente e
-           reserva cheios não faz NADA (game.js:_grabPickup só toca sfx.uiClick) — anunciar
-           uma ação sem efeito é o pior tipo de ruído. Se falta munição, o prompt volta,
-           porque aí o [E] resolve alguma coisa.
-       (b) TEMPO DE VIDA de 4 s por seleção. O prompt é uma INSTRUÇÃO, não um medidor: ele
-           some depois de lido. 4 s = a string mais longa que o jogo escreve
-           ("[E] PEGAR REVÓLVER .38 · mire pra escolher", 41 caracteres ≈ 7 palavras) lida a
-           ~3,5 palavras/s — metade da leitura contínua de 250 ppm, porque num FPS o olho
-           volta pra mira entre sacadas — dá 2 s, e o dobro disso é a folga.
-       (c) PERÍODO REFRATÁRIO de 14 s entre uma exibição e a próxima. É ele que dá a
-           GARANTIA, não a sorte da simulação: acesa no máximo HINT_ON a cada
-           HINT_ON+HINT_OFF, o prompt não passa de 4/18 = 22,2% do tempo em NENHUM cenário
-           possível — abaixo do teto de 25% da UI2 por construção. Sem isso o número ainda
-           dependia do mapa: com o rack de 25 armas e o respawn de pickup de 8 s
-           (PICKUP_RESPAWN), a arma selecionada troca sozinha e cada troca reacendia a
-           tarja; medido com só (a)+(b), piscina_treta/CTF parado no spawn ainda dava 37,6% e
-           ferro_velho andando dava 31,3%.
-           Os relógios correm MESMO FORA DE ALCANCE, então voltar pra arma 14 s depois
-           mostra o prompt de novo — o que se perde é a repetição em rajada, não o aviso. */
-    const HINT_ON = 4, HINT_OFF = 14;
-    if (this.el.pickupHint) {
-      const sel2 = this.nearPickup;
-      const w = sel2 ? sel2.pk.weapon : null;
-      let util = !!sel2 && this.state === 'live' && !this.espectando();   // quem assiste não tem corpo pra pegar nada (BUG-117)
-      if (util && w === p.weapon) {
-        const a = p.ammo[w], W = WEAPONS[w];
-        util = !(a && W && a.mag >= W.mag && a.res >= W.reserve);   // (a) mesma arma + munição cheia = nada a ganhar
-      }
-      if (!util) this._pkHintW = null;   // saiu do alcance: voltar conta como informação nova
-      else if (this._pkHintW !== w && this.time >= (this._pkHintLivre || 0)) {          // (c)
-        this._pkHintW = w;
-        this._pkHintAte = this.time + HINT_ON;                                          // (b)
-        this._pkHintLivre = this.time + HINT_ON + HINT_OFF;
-      }
-      if (util && this._pkHintW === w && this.time < (this._pkHintAte || 0)) {
-        // com várias armas ao alcance, o HUD ensina o gesto em vez de deixar o jogador adivinhar.
-        // No mobile não existe tecla E — o gesto é o botão PEGAR (abaixo), então o texto tira o "[E]".
-        const pre = this.mobile ? 'PEGAR ' : '[E] PEGAR ';
-        this.el.pickupHint.textContent = pre + WEAPONS[w].short + (inReach > 1 ? ' · mire pra escolher' : '');
-        this.el.pickupHint.classList.remove('hidden');
-      } else this.el.pickupHint.classList.add('hidden');
-      // BOTÃO PEGAR (toque): visível SEMPRE que há arma útil no alcance (não segue o timer do
-      // texto, que some após lido — a ação precisa ficar acessível enquanto o jogador mira nela).
-      this.hud.toque.mostraPegar(util ? WEAPONS[w].short : '');
-    }
+    this._armaAoAlcance(inReach);
     for (const pk of list) {
-      // respawn a taken weapon
-      if (pk.mesh && !pk.mesh.visible && this.time >= pk.readyAt) pk.mesh.visible = true;
       if (this.time < pk.readyAt) continue;        // still taken
+      this._armaDisponivel(pk);
       // bot grab (andando por cima) — slot humano e corpo remoto não: o servidor decide (`pick`)
       for (const b of this.bots) {
         if (!this._botPegaArma(b)) continue;
@@ -7133,75 +4704,30 @@ export class Game extends comBots({
         this._switchWeapon(w, { pickup: true });
         // dropa a arma antiga no chão (estilo CS) — MAS não no rack: o rack é armário, você
         // só troca de arma lá sem largar a anterior (senão o spawn vira um monte de armas).
-        if (oldW && oldW !== w && oldW !== 'knife' && pk.mesh && !pk.rack && !this.online) this._dropWeapon(pk.mesh.position.x, pk.mesh.position.z, oldW, false);   // online o servidor manda o `drop`
+        if (oldW && oldW !== w && oldW !== 'knife' && !pk.rack && !this.online) this._dropWeapon(pk.x, pk.z, oldW, false);   // online o servidor manda o `drop`
       }
     } else {
       who.weapon = w === 'knife' ? 'awp' : w;      // bot grabs it
     }
     // Rack (armário do spawn) é PERSISTENTE: fica visível e nunca some (bug: antes o rack
     // esvaziava porque a arma pega era removida de vez). Só pickups não-rack somem+respawnam.
-    if (pk.mesh && !pk.rack) pk.mesh.visible = false;
-    if (!pk.rack) pk.readyAt = this.time + PICKUP_RESPAWN;
+    if (!pk.rack) { this._armaPega(pk); pk.readyAt = this.time + PICKUP_RESPAWN; }
     return true;
   }
-  /* ASSENTA a arma no chão LOCAL — o único jeito que funciona pros 26 GLBs.
-     DEFEITO QUE ISTO CONSERTA (game.js:4208 antigo): `mesh.position.set(x, y, z)` usava y
-     ABSOLUTO de mundo. Em mapa plano coincide com o chão; em piscina_treta o fundo da piscina
-     vale −1,5 m (map_piscina.js:267) e as duas contas divergem 1,6 m — e na praca_old, cujo
-     chão vale 1,4 m, a arma nascia 1,3 m ENTERRADA (medido: vão −1,312).
-     E "chão local + constante" também não serve: a arma é deitada de lado (roll π/2) e a
-     meia-espessura muda de GLB pra GLB — 0,088 m no fallback procedural, outro valor em cada
-     arma real. Então não se chuta altura: MEDE-SE a bbox do mesh já posicionado E rotacionado
-     e desloca-se y até a BASE encostar no chão. `folga` é o milímetro de ar que evita
-     z-fighting com o piso. Chamado por _dropWeapon e pelo swap de pickup do mapa
-     (game.js:498), pra não existirem duas contas de altura no projeto. */
-  _assentarNoChao(mesh, x, z, folga = 0.01) {
-    const chao = this.world && this.world.groundHeightAt ? this.world.groundHeightAt(x, z) : 0;
-    mesh.position.set(x, chao + folga, z);
-    mesh.updateWorldMatrix(true, true);
-    const b = new THREE.Box3().setFromObject(mesh);
-    // bbox degenerada (grupo sem geometria) → fica na altura nominal em vez de virar NaN
-    if (isFinite(b.min.y)) mesh.position.y += (chao + folga) - b.min.y;
-    mesh.updateWorldMatrix(true, true);
-    return mesh.position.y;
-  }
-  refreshPickupModels() {
-    const replace = (pk, mapPickup) => {
-      if (!pk.mesh) return;
-      if (pk.mesh.userData.weaponSource && pk.mesh.userData.weaponRequested === pk.mesh.userData.weaponSource) return;
-      const rw = weaponModel(pk.weapon);
-      if (!rw) return;
-      rw.rotation.set(0, pk.mesh.rotation.y, mapPickup ? 0.12 : pk.mesh.rotation.z);
-      rw.visible = pk.mesh.visible;
-      rw.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-      pk.mesh.removeFromParent();
-      this.scene.add(rw);
-      pk.mesh = rw;
-      this._assentarNoChao(rw, pk.x, pk.z, pk.folga ?? 0.01);
-    };
-    for (const pk of this.world.pickups || []) replace(pk, true);
-    for (const pk of this.drops || []) replace(pk, false);
-    const pendentes = [...(this.world.pickups || []), ...(this.drops || [])]
-      .some((pk) => pk.mesh?.userData.weaponProceduralFallback);
-    if (!pendentes && this._pickupFallbackTpl) {
-      this._pickupFallbackTpl.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-      this._pickupFallbackTpl = null;
-    }
-  }
+  // O que se vê das armas do chão está em itens-no-chao.js; aqui só mudam de lugar e de dono.
+  refreshPickupModels() {}
+  _armasDoMapaPostas() {}
+  _armaCaiu() {}
+  _armaPega() {}
+  _armaDisponivel() {}
+  _armaSumiu() {}
+  _armaAoAlcance() {}
+  _chaoVaiEsvaziar() {}
+  _chaoDescartado() {}
   // CS: morto larga a arma no chão
   _dropWeapon(x, z, weapon, rack = false, folga = 0.01, expiraEm = 0) {
-    const loaded = weaponModel(weapon);
-    const mesh = loaded || (this._pickupFallbackTpl ||= buildRifle()).clone(true);
-    if (!loaded) mesh.userData.weaponProceduralFallback = true;
-    // lay it FLAT on its side (roll 90° about the barrel) so it rests on the ground
-    // instead of standing on its belly. Rack drops (spawn weapon rows) get an aligned
-    // yaw so they read as a tidy line; death drops/scatter get a random yaw.
-    // ROTAÇÃO ANTES do assentamento: quem decide a altura é a bbox girada, não a de repouso.
-    mesh.rotation.set(0, rack ? (Math.random() - 0.5) * 0.18 : Math.random() * Math.PI * 2, Math.PI / 2);
-    this._assentarNoChao(mesh, x, z, folga);
-    mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    this.scene.add(mesh);
-    const drop = { x, z, weapon, readyAt: 0, mesh, rack, folga, expiraEm };
+    const drop = { x, z, weapon, readyAt: 0, mesh: null, rack, folga, expiraEm };
+    this._armaCaiu(drop);
     this.drops.push(drop);
     // só quem tem prazo entra na fila do teto: rack de spawn e troca de arma nunca são despejados
     if (expiraEm) {
@@ -7216,7 +4742,7 @@ export class Game extends comBots({
   _sumirDrop(i) {
     const d = this.drops[i];
     if (!d) return;
-    d.mesh?.removeFromParent();
+    this._armaSumiu(d);
     this.drops.splice(i, 1);
     // `nearPickup` guarda ÍNDICE, e ele desliza quando a lista encolhe: sem isto o E entre
     // dois quadros entregava a arma vencida e removia o drop que herdou o índice.
@@ -7337,31 +4863,6 @@ export class Game extends comBots({
   }
 
   /* ================= bots ================= */
-  _losClear(from, to) {
-    const dir = this._losDir.subVectors(to, from), dist = dir.length();
-    if (dist < 0.5) return true;
-    this.ray.set(from, dir.normalize()); this.ray.far = dist - 0.3;
-    if (this.world.rayOccluded ? this.world.rayOccluded(this.ray) : this._raioBloqueado(this.ray)) return false;
-    // fumaça bloqueia a visão dos bots: se o segmento cruza uma nuvem opaca, sem linha de visão.
-    for (const s of this._smokes) {
-      if (!s._opaque) continue;
-      const ab = this._losAb.subVectors(to, from);
-      const t = Math.max(0, Math.min(1, this._losTmp.subVectors(s.center, from).dot(ab) / (ab.lengthSq() || 1)));
-      if (this._losTmp.copy(from).addScaledVector(ab, t).distanceToSquared(s.center) <= s.radius * s.radius) return false;
-    }
-    return true;
-  }
-  // Basta um acerto: para no primeiro occluder em vez de juntar e ordenar todos.
-  _raioBloqueado(ray) {
-    // `__mutLosTodos`: gancho da régua bots-perf (mesmo precedente do __mutBotYaw) — volta a juntar todos.
-    if (this.__mutLosTodos) return ray.intersectObjects(this.world.occluders, false).length > 0;
-    const hits = this._losHits;
-    for (const o of this.world.occluders) {
-      hits.length = 0; ray.intersectObject(o, false, hits);
-      if (hits.length) { hits.length = 0; return true; }
-    }
-    return false;
-  }
   /* ===================== MARCADOR DE TIME (halo + chevron) =====================
      Dono: "ia ser legal se tivesse um halo no chão, ou uma seta em cima deles mostrando que
      time eram, caso um mapa tenha 2 times com o mesmo time (time-bs x time-bs)".
@@ -7379,29 +4880,6 @@ export class Game extends comBots({
      gênero); o de INIMIGO é testado em profundidade — some atrás da parede, então NÃO é
      wallhack: ele só responde "quem é esse que eu estou vendo?".
      Kill-switch: ?teammark=0. */
-  _teamMarkTex(kind) {
-    this._tmTex = this._tmTex || {};
-    if (this._tmTex[kind]) return this._tmTex[kind];
-    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
-    g.lineCap = 'round';
-    if (kind === 'haloAlly' || kind === 'haloEnemy') {
-      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 17;
-      if (kind === 'haloEnemy') g.setLineDash([16, 13]);
-      g.beginPath(); g.arc(S / 2, S / 2, 48, 0, Math.PI * 2); g.stroke();   // contorno escuro: lê em piso claro
-      g.strokeStyle = '#fff'; g.lineWidth = 10;
-      g.beginPath(); g.arc(S / 2, S / 2, 48, 0, Math.PI * 2); g.stroke();
-    } else {
-      // chevron apontando PRA BAIXO (aponta o dono do marcador), com contorno escuro
-      const tri = (sc) => { g.beginPath(); g.moveTo(64 - 40 * sc, 30); g.lineTo(64 + 40 * sc, 30); g.lineTo(64, 96); g.closePath(); };
-      g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = 13; g.lineJoin = 'round'; tri(1); g.stroke();
-      if (kind === 'chevAlly') { g.fillStyle = '#fff'; tri(1); g.fill(); }
-      else { g.strokeStyle = '#fff'; g.lineWidth = 11; tri(1); g.stroke(); }   // inimigo = vazado
-    }
-    const t = this._texLocal(new THREE.CanvasTexture(c));
-    t.colorSpace = THREE.SRGBColorSpace;
-    return (this._tmTex[kind] = t);
-  }
   _makeTeamMark(bot) {
     if (QS.get('teammark') === '0') return;
     const ally = bot.team === this.player.team;
@@ -7445,13 +4923,14 @@ export class Game extends comBots({
     if (!bot || !bot.def || !WEAPONS[weapon]) return false;
     bot.weapon = weapon;
     if (bot._meshWeapon === weapon) return false;
-    const old = bot.mesh, oldGroup = old?.group;
+    const old = bot.mesh, oldGroup = old?.group, { saque } = perfilArma(weapon);
+    if (bot._remote && bot._meshWeapon && bot.alive && oldGroup?.visible && old.ctrl?.guardaArma?.(saque)) return false;
     const veste = this._defNoLado(bot.def, bot.team);
     const next = buildCharacterModel(veste, { weaponId: weapon }) || buildCharacter(veste);
     if (!next?.group) return false;
     if (oldGroup) {
       next.group.position.copy(oldGroup.position);
-      next.group.quaternion.copy(oldGroup.quaternion);
+      next.group.rotation.copy(oldGroup.rotation);   // pelo quaternion, yaw além de 90° voltava como 0 e o quadril girava
       next.group.scale.copy(oldGroup.scale);
       next.group.visible = oldGroup.visible;
       this.scene.remove(oldGroup);
@@ -7461,7 +4940,7 @@ export class Game extends comBots({
     next.group.traverse((o) => { o.userData.botOwner = bot; });
     this.scene.add(next.group);
     bot.mesh = next;
-    if (oldGroup) next.ctrl?.draw?.();
+    if (oldGroup) next.ctrl?.draw?.(old.ctrl, saque);
     bot._meshWeapon = weapon;
     return true;
   }
@@ -7561,18 +5040,6 @@ export class Game extends comBots({
   }
 
   /* ================= HUD ================= */
-  _banner(title, sub) {
-    const b = this.el.banner;
-    this.el.bannerTitle.textContent = title;
-    this.el.bannerSub.textContent = sub;
-    b.classList.remove('hidden', 'show');
-    void b.offsetWidth;   // reinicia a animação de entrada (slide/scale + letter-spacing settle)
-    b.classList.add('show');
-    clearTimeout(this._bannerT);
-    this._bannerT = setTimeout(() => b.classList.remove('show'), 2600);
-    clearTimeout(this._bannerT2);
-    this._bannerT2 = setTimeout(() => b.classList.add('hidden'), 3000);   // espera o fade-out
-  }
   /* game.js:5941 — O RESULTADO DA RODADA É O TÍTULO DO PLACAR, NÃO UM BANNER SOLTO.
      Defeito do print do dono: "TIME B LEVARAM O ROUND" atravessando o painel do
      placar. Causa exata: `_endRound` acendia o #round-banner (top:30%, título de 52 px,
@@ -7716,9 +5183,11 @@ export class Game extends comBots({
     // hint de pointer lock: visível só quando o jogo está ativo mas sem lock
     if (this.el.lockHint)
       this.el.lockHint.classList.toggle('hidden',
-        this.testMode || this.mobile || this.paused || !!document.pointerLockElement || this.espectando() ||
+        this.testMode || this.mobile || this.paused || this._ponteiroPreso() || this.espectando() ||
         (this.state !== 'live' && this.state !== 'countdown'));
     this._rafFrames = (this._rafFrames || 0) + 1;   // fps REAL de render (lido pelo overlay de rede)
+    this._lente?.desenha(this.renderer, this.scene, this.camera, this.vmCamera, this._zoomFov(this.player.weapon));
+    if (this._lente?.aberta > 0.88) this.el.crosshair.style.display = 'none';
     this.renderer.render(this.scene, this.camera);
     // VM overlay SEM pós (quality low / ?bloom=0): o composer não existe, então desenha
     // a vmScene por cima do mundo aqui (com pós, o RenderPass do bloom.js já faz isso).
@@ -7741,10 +5210,7 @@ export class Game extends comBots({
   dispose() {
     this._fxTiroPendente = null;
     this._disposed = true;
-    clearTimeout(this._bannerT); clearTimeout(this._bannerT2);
-    this._bannerT = this._bannerT2 = null;
-    this._limparCegueira();
-    this._flashBranco?.remove(); this._flashRetida?.remove();
+    this._telasDescartadas(); this._lente?.dispose();
     this._releaseInput();
     clearInterval(this._vmPrecisionQaTimer); this._vmPrecisionQaTimer = null;
     document.getElementById('vm-precision-qa')?.remove();
@@ -7758,16 +5224,7 @@ export class Game extends comBots({
     this.objective = null;
     try { this.sfx.stopRound(); } catch {}   // vinheta não sobrevive ao fim da partida   // lazy-load de VM em voo (_ensureStaticVm) aborta no then
     if (this._envRT) { this._envRT.dispose(); this._envRT = null; this._vmEnv = null; this.scene.environment = null; if (this.vmScene) this.vmScene.environment = null; }   // libera o env map (IBL)
-    document.removeEventListener('keydown', this._kd);
-    document.removeEventListener('keyup', this._ku);
-    document.removeEventListener('mousedown', this._md);
-    document.removeEventListener('mouseup', this._mu);
-    document.removeEventListener('mousemove', this._mm);
-    document.removeEventListener('wheel', this._wh);
-    document.removeEventListener('contextmenu', this._cc);
-    document.removeEventListener('pointerlockchange', this._plc);
-    window.removeEventListener('blur', this._blur);
-    document.removeEventListener('visibilitychange', this._hiddenInput);
+    this._soltaPagina();
     this.hud.toque.desmonta();   // overlay de toque some com a partida
     this._compra?.descartar();
     this._soltaAtalhos();   // fora da partida os atalhos do navegador voltam a ser do navegador
@@ -7790,12 +5247,12 @@ export class Game extends comBots({
     this.el.lockHint.classList.add('hidden');
     this.el.scoreboard.classList.add('hidden');
     this.el.vignette.style.opacity = 0;
-    if (this._dolly) { this._dolly.renderer.dispose(); this._dolly.canvas.remove(); this._dolly = null; }
+    this._dollyDescartado();
     this.world.ambience?.dispose();
     this.soundscape?.dispose(); this.soundscape = null;
     this.vm?.authored?.dispose();
     this.vm?.melee?.dispose();
-    this._pickupFallbackTpl?.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    this._chaoDescartado();
     this.renderer.liberaPosDaCena?.(this.scene);
     /* VRAM: descarta só texturas locais desta partida; texturas compartilhadas do
        bundle e dos mapas permanecem vivas para o próximo Game. */

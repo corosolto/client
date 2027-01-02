@@ -29,7 +29,7 @@ export function loadAccount() {
   return accountRequest;
 }
 export function loadAuthOptions() {
-  if(!configRequest)configRequest=socialApi('/api/social-auth?action=providers').finally(()=>configRequest=null);
+  if(!configRequest)configRequest=socialApi('/api/social-auth?action=providers').catch((e)=>{configRequest=null;throw e;});
   return configRequest;
 }
 export function accountError(e){return ERRORS[e.message] || 'A conta não respondeu. Tente novamente; você pode continuar como convidado.';}

@@ -64,6 +64,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { initTextures, bootGame, confirmGate, CONFIRM_MIN_MS } from './harness.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -80,7 +81,10 @@ const put = (id, desc, ok, evid) => out.push({ id, desc, ok, evid });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const GAME_JS = readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
-let MAIN_JS = readFileSync(join(ROOT, 'public/js/main.js'), 'utf8');
+/* A entrega de `quitToMenu` ao lobby online é lista de nomes, não chamada: sai da varredura, com as linhas no lugar. */
+const semEntrega = (s) => [/^ligaLobbyOnline\(\{[\s\S]*?\n\}\);/m, /^let app,[\s\S]*?;$/m, /^export function ligaLobbyOnline[\s\S]*?\n\}/m]
+  .reduce((t, re) => { if (!re.test(t)) throw new Error(`a entrega ao lobby online mudou de forma: ${re}`); return t.replace(re, (x) => x.replace(/[^\n]/g, '')); }, s);
+let MAIN_JS = semEntrega(codigoDaPagina());
 if (MUTANTE === 'automenu') MAIN_JS += '\nsetTimeout(quitToMenu, 1000); // MUTANTE PAUSA5\n';
 if (MUTANTE === 'automenu-mp') MAIN_JS += '\nsetTimeout(mpSair, 1000); // MUTANTE PAUSA5 (multiplayer)\n';
 
@@ -190,7 +194,7 @@ put('PAUSA4', 'clique no BOTÃO (armado) não retoma — o menu de pausa continu
     const porClique = /\.onclick\s*=|addEventListener\(\s*['"]click['"]|addEventListener\(\s*['"]keydown['"]|needsConfirm\(/.test(ctx);
     const porHistoricoSeguro = !chamada && /show\(\s*['"]main-menu['"]\s*\)/.test(L)
       && /restoreHubRoute = \(\) =>/.test(linhas.slice(Math.max(0, i - 20), i).join('\n'))
-      && /settingsReturn === 'main-menu'/.test(ctx)
+      && /ajustesVoltamAoMenu\(\)/.test(ctx)
       && /\(!game \|\| !\['live', 'roundEnd', 'countdown'\]\.includes\(game\.state\)\)/.test(ctx);
     const porConfirmacao = !chamada && i > charConfirmIni && i < charConfirmFim
       && /else if \(HUB_ENABLED\)/.test(linhas.slice(Math.max(charConfirmIni, i - 8), i).join('\n'));
@@ -199,8 +203,10 @@ put('PAUSA4', 'clique no BOTÃO (armado) não retoma — o menu de pausa continu
       && /window\.__CS_MAIN_READY__ = true/.test(linhas.slice(i + 1, i + 8).join('\n'));
     const saidaCenario = L.trim() === "addEventListener('popstate', () => { if (cenario) quitToMenu(); else restoreHubRoute(); });"
       || L.trim() === "addEventListener('popstate', () => { if (cenario) quitToMenu(); });"
-      || (L.trim() === "if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }"
-        && /^async function (abrirMultiplayer|mpEntrar)\(/.test(linhas[i - 1]));
+      || (L.trim() === 'if (cenario && app.game?.cenario) { quitToMenu(); return; }'
+        && /^(export )?async function (abrirMultiplayer|mpEntrar)\(/.test(linhas[i - 1]))
+      || (L.trim() === "if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { if (online) quitToMenu(); else repetirCenario(); return; }"
+        && /^async function startGame\(/.test(linhas[i - 2]));
     if (!porClique && !porHistoricoSeguro && !porConfirmacao && !porBoot && !saidaCenario) suspeitas.push(`${i + 1}: ${L.trim().slice(0, 90)}`);
   }
   const reais = suspeitas.filter((s) => !/isMobile/.test(s));

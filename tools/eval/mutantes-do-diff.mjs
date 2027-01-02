@@ -13,19 +13,22 @@
    A régua em si roda sempre. Sem lista, ou com lista ilegível, o runner roda tudo.
    O PR do staging para a main não usa a lista: lá todo mutante roda antes da produção.
 
-   uso: node tools/eval/mutantes-do-diff.mjs --base=<ref> [--saida=<json>] */
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+   uso: node tools/eval/mutantes-do-diff.mjs --base=<ref> [--saida=<json>]
+        MUTANTES_DO_DIFF=<json> node tools/eval/mutantes-do-diff.mjs --roda <passo>   (fora do runner) */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const TODAS = ['package-lock.json', 'tools/eval/runner.mjs', 'tools/eval/mutantes-do-diff.mjs', '.github/actions/setup-ci-environment/action.yml'];
-const EH_MUTANTE = /\s--mut[a-z]*(?:[=\s]|$)/;
+export const EH_MUTANTE = /\s--mut[a-z]*(?:[=\s]|$)/;
 const CODIGO = /\.(?:mjs|js|cjs)$/;
 const IMPORTA = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"`](\.{1,2}\/[^'"`$]+)['"`]/g;
 const CITA_CODIGO = /['"`/]((?:public|tools|src|scripts|tests)\/[\w./-]+\.(?:mjs|js|cjs))\b/g;
 
 const VARRE_PASTA = /\breaddir|\bglob\w*\(|ls-files/;
+// Quem sobe o jogo pelo serve.mjs herda esta varredura, que só carimba o cache: não é fonte que a régua troca.
+const CARIMBO = 'scripts/module-cache.mjs';
 
 const partes = (script) => script.split('&&').map((parte) => parte.trim()).filter(Boolean);
 
@@ -34,6 +37,9 @@ export function semMutantes(script) {
   const todas = partes(script), normais = todas.filter((parte) => !EH_MUTANTE.test(parte));
   return normais.length && normais.length < todas.length ? normais.join(' && ') : null;
 }
+
+/* O comando do passo sem os mutantes. Com `pre` ou `post` fica o npm, que é quem os roda. */
+export const comandoCurto = (scripts, passo) => (scripts[`pre${passo}`] || scripts[`post${passo}`] ? null : semMutantes(scripts[passo]));
 
 export function leitor() {
   const cache = new Map();
@@ -62,16 +68,29 @@ function pastas(arquivo) {
   return p.map((_, i) => p.slice(0, i + 1).join('/')).filter((pasta) => pasta.includes('/'));
 }
 
+/* O npm roda pre, o passo, os `npm run` que ele chama e post: mudar qualquer um muda o que o passo mede. */
+export function scriptMudou(nome, antes = {}, depois = {}) {
+  const vistos = new Set(), fila = [nome];
+  for (const atual of fila) {
+    if (vistos.has(atual)) continue;
+    vistos.add(atual);
+    if (antes[atual] !== depois[atual]) return true;
+    if (!depois[atual]) continue;
+    fila.push(`pre${atual}`, `post${atual}`, ...[...depois[atual].matchAll(/npm run(?:-script)?\s+(?:--?[\w-]+\s+)*([\w:.-]+)/g)].map((m) => m[1]));
+  }
+  return false;
+}
+
 export function passosComMutantes({ arquivos, scripts, scriptsAntes, le = leitor() }) {
   const comando = ([nome, script]) => !nome.startsWith('//') && semMutantes(script) !== null;
   const candidatos = Object.entries(scripts).filter(comando);
   if (arquivos.some((arquivo) => TODAS.includes(arquivo))) return candidatos.map(([nome]) => nome);
   return candidatos.filter(([nome, script]) => {
-    if (scriptsAntes?.[nome] !== script) return true;
+    if (scriptMudou(nome, scriptsAntes, scripts)) return true;
     const arvore = fecho(script, le);
     if (arquivos.some((arquivo) => arvore.has(arquivo))) return true;
-    const textos = [...arvore].filter((arquivo) => !arquivo.startsWith('public/')).map(le);
-    const varre = textos.filter((texto) => VARRE_PASTA.test(texto));
+    const ferramentas = [...arvore].filter((arquivo) => !arquivo.startsWith('public/')), textos = ferramentas.map(le);
+    const varre = ferramentas.filter((arquivo) => arquivo !== CARIMBO || !arvore.has('tools/eval/serve.mjs')).map(le).filter((texto) => VARRE_PASTA.test(texto));
     return arquivos.some((arquivo) => (arquivo !== 'package.json' && textos.some((texto) => texto.includes(path.posix.basename(arquivo))))
       || pastas(arquivo).some((pasta) => varre.some((texto) => new RegExp(`['"\`]${pasta}/?['"\`]`).test(texto))));
   }).map(([nome]) => nome);
@@ -87,7 +106,19 @@ export function lerLista(caminho) {
   return null;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/* Um passo só, com a saída ao vivo: no job de navegador, um log guardado até o fim some no limite de tempo. */
+function roda(passo) {
+  const { MUTANTES_DO_DIFF, ...env } = process.env, { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+  if (!scripts[passo]) { console.error(`mutantes-do-diff: \`${passo}\` não existe no package.json`); return 2; }
+  const lista = lerLista(MUTANTES_DO_DIFF), curto = lista && !lista.has(passo) ? comandoCurto(scripts, passo) : null;
+  if (curto) console.log(`mutantes-do-diff: o diff não alcança os mutantes de ${passo}; roda só a régua`);
+  env.PATH = `${path.resolve('node_modules/.bin')}${path.delimiter}${env.PATH}`;
+  const [comando, args] = curto ? ['sh', ['-c', curto]] : ['npm', ['run', passo]];
+  return spawnSync(comando, args, { stdio: 'inherit', env }).status ?? 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  if (process.argv[2] === '--roda') process.exit(roda(process.argv[3]));
   const opcao = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3);
   const base = opcao('base'), saida = opcao('saida');
   if (!base) { console.error('uso: node tools/eval/mutantes-do-diff.mjs --base=<ref> [--saida=<json>]'); process.exit(2); }

@@ -260,7 +260,7 @@ try {
       await rota.fulfill({ status: 200, contentType: 'application/javascript', body: vezes === 1 ? corpo.replace(de, para) : corpo });
     });
   };
-  if (MUTANTE === 'semlock') await troca('**/js/game.js*', 'this._travaAtalhos();', '/* mutante */');
+  if (MUTANTE === 'semlock') await troca('**/js/pagina-da-partida.js*', 'this._travaAtalhos();', '/* mutante */');
   if (MUTANTE === 'semprompt') await troca('**/js/main.js*', 'if (emPartida()) { e.preventDefault(); e.returnValue = \'\'; }', '/* mutante */');
   if (MUTANTE === 'promptsempre') await troca('**/js/main.js*', 'if (emPartida()) { e.preventDefault();', 'if (true) { e.preventDefault();');
   /* O `return` inteiro, e não só o `includes`: é o que torna o alvo ÚNICO no arquivo.

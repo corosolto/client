@@ -57,8 +57,8 @@ function coluna(lado, q) {
   const ordem = q.ctf ? (a, b) => (b.captures || 0) - (a.captures || 0) || b.kills - a.kills : (a, b) => b.kills - a.kills;
   const linhas = q.corpos.filter((c) => c.team === lado && !c._objectiveNpc).sort(ordem).map((c, i) => linha(c, i, q)).join('');
   return `<div class="sb-col ${lado === 'E' ? 'tp' : 'tb'}${q.ctf ? ' ctf' : ''}">
-          <div class="sb-chead"><span class="sb-team">${brasao(lado)}<b>${tr('JOGADOR')}</b></span><span>K</span><span>D</span><span>SCORE</span><span>PING</span>${q.ctf ? '<span class="sb-cap">CAP.</span>' : ''}</div>
-          <table><thead><tr><th>${tr('JOGADOR')}</th><th>K</th><th>D</th><th>SCORE</th><th>PING</th>${q.ctf ? '<th>CAP.</th>' : ''}</tr></thead>
+          <div class="sb-chead"><span class="sb-team">${brasao(lado)}<b>${tr('JOGADOR')}</b></span><span>K</span><span>D</span><span>SCORE</span><span class="sb-ping">PING</span>${q.ctf ? '<span class="sb-cap">CAP.</span>' : ''}</div>
+          <table><thead><tr><th>${tr('JOGADOR')}</th><th>K</th><th>D</th><th>SCORE</th><th class="sb-ping">PING</th>${q.ctf ? '<th>CAP.</th>' : ''}</tr></thead>
           <tbody>${linhas}</tbody></table></div>`;
 }
 

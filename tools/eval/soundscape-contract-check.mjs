@@ -100,8 +100,9 @@ if (!piscinaVista) invalidos.push({ mapa: 'piscina_treta', indice: -2, motivo: '
    continuam falhando imediatamente. Src de outra família (fora de `audio/ambiente/`)
    segue no HEAD da origem de sempre. Asset novo que o código nomear sem estar no
    catálogo reprova — a dívida de publicação acabou com o v9. */
-const PACK_SRC = readFileSync('scripts/fetch-audio.sh', 'utf8')
-  .match(/https:\/\/github\.com\/corosolto\/client\/releases\/download\/(audio-pack-v\d+)\/audio-pack\.zip/)?.[0];
+import { gameRepo } from '../../scripts/game-repo.mjs';
+const PACK_SRC = readFileSync('scripts/fetch-audio.sh', 'utf8').replaceAll('$GAME_REPO', gameRepo())
+  .match(/https:\/\/github\.com\/corosolto\/(?:client|game)\/releases\/download\/(audio-pack-v\d+)\/audio-pack\.zip/)?.[0];
 if (!PACK_SRC) {
   invalidos.push({ mapa: '*', indice: -3, motivo: 'fetch-audio.sh não declara a release do pack; SC3 não sabe o que cobrar' });
 }

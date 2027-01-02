@@ -8,27 +8,27 @@
  *   · teto de volume: no pior caso a sessão manda 6 eventos novos.
  * Uso: node tools/eval/funil-lobby-check.mjs            régua + todos os mutantes
  *      node tools/eval/funil-lobby-check.mjs --mutante=<nome>
- *      node tools/eval/funil-lobby-check.mjs --fonte=<arquivo>   (mede outro main.js) */
+ *      node tools/eval/funil-lobby-check.mjs --fonte=<arquivo>   (mede outro código, já junto) */
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const mut = arg('mutante');
-const fonte = arg('fonte') || new URL('../../public/js/main.js', import.meta.url);
-let main = readFileSync(fonte, 'utf8');
+let main = arg('fonte') ? readFileSync(arg('fonte'), 'utf8') : codigoDaPagina();
 
 const MUTANTES = {
   'sem-guarda-hidden': ['if (!_noLobby || document.hidden) return;   // relógio parado; volta no visibilitychange', 'if (!_noLobby) return;'],
   'lobby-sem-saida': ["  if (_noLobby) marcoFunil('lobby_exit');", ''],
   'marco-duplicado': ['    _marcosEnviados.add(step);\n', ''],
-  'splash-sem-marco': [/(const entrarNoLobby = \(\) => \{[\s\S]*?)marcoFunil\('splash_enter'\);/, '$1'],
-  'splash-sem-relogio': [/(const entrarNoLobby = \(\) => \{[\s\S]*?)_lobbyEntrou\(\);/, '$1'],
+  'splash-sem-marco': [/(const entrarNoLobby = \(\) => \{[\s\S]*?)host\.medicao\.marco\('splash_enter'\);/, '$1'],
+  'splash-sem-relogio': [/(const entrarNoLobby = \(\) => \{[\s\S]*?)host\.medicao\.entrouNoLobby\(\);/, '$1'],
   'relogio-nao-pausa': ['if (_lobbyDesde !== null) { _lobbyMs += performance.now() - _lobbyDesde; _lobbyDesde = null; }', 'if (_lobbyDesde !== null) { _lobbyMs += performance.now() - _lobbyDesde; }'],
-  'partida-sem-aviso': ["  _lobbySaiuPraPartida();    // funil (084): quem entrou em partida não é mais \"parado no lobby\"\n", ''],
+  'partida-sem-aviso': ["    _lobbySaiuPraPartida();\n", ''],
   'partida-nao-para': ['function _lobbySaiuPraPartida() { _noLobby = false; _lobbyDesde = null; clearTimeout(_lobbyTimer); _lobbyTimer = 0; }', 'function _lobbySaiuPraPartida() {}'],
-  'failsafe-mente': ["if (!_splashPorFailsafe) marcoFunil('assets_ready');", "marcoFunil('assets_ready');"],
+  'failsafe-mente': ["if (!_splashPorFailsafe) host.medicao.marco('assets_ready');", "host.medicao.marco('assets_ready');"],
   'marco-sem-consentimento': ['if (!_funilPronto || !analyticsAllowed()) return;', 'if (!_funilPronto) return;'],
 };
 const NOMES = Object.keys(MUTANTES);
@@ -42,17 +42,17 @@ if (mut) {
 
 const regiao = (ini, fim) => {
   const a = main.indexOf(ini), b = main.indexOf(fim, a);
-  if (a < 0 || b < 0) { console.error(`funil lobby: marcador sumiu de main.js (${ini.slice(0, 32)}…) — a régua não sabe medir`); process.exit(1); }
+  if (a < 0 || b < 0) { console.error(`funil lobby: marcador sumiu da página (${ini.slice(0, 32)}…) — a régua não sabe medir`); process.exit(1); }
   return main.slice(a, b);
 };
 /* Âncora no CÓDIGO, não no comentário: o teto de 2 linhas do CM1 reescreve comentário. */
-const codigo = regiao('const _marcos = new Set();', '\n// fase de boot: props')
+const codigo = regiao('const _marcos = new Set();', '\n/* ---------------- partida')
   + regiao('let _splashPorFailsafe = false;', "\nif (document.documentElement.dataset.ui === 'v3')")
   + regiao('function _clientSessionContext()', '// PERF (018)')
-  + regiao('/* Telemetria nova (feat/telemetria)', '\nasync function startGame(');
+  + regiao('/* Aquisição e \'land\'', '\nexport const medicao');
 
 /* Cláusula de FIAÇÃO: o marco não serve de nada se ninguém o chama no lugar certo. */
-const fiacaoSplash = /function dismissSplash\(e\)[\s\S]*?marcoFunil\('splash_enter'\);[\s\S]*?_lobbyEntrou\(\);/.test(main);
+const fiacaoSplash = /function dismissSplash\(e\)[\s\S]*?host\.medicao\.marco\('splash_enter'\);[\s\S]*?host\.medicao\.entrouNoLobby\(\);/.test(main) && /marco: marcoFunil,/.test(main) && /entrouNoLobby: _lobbyEntrou,/.test(main);
 const fiacaoPartida = /_funnel\('match_start'[^\n]*\);[\s\S]{0,120}?_lobbySaiuPraPartida\(\);/.test(main);
 
 function relogioFalso() {
@@ -99,7 +99,8 @@ function mundo({ consentido = true } = {}) {
     getAnonId: () => '00000000-0000-4000-8000-000000000001',
     getSessionId: () => '00000000-0000-4000-8000-000000000002',
     apiUrl: (p) => `https://api.mock${p}`,
-    _sendPerf: () => {},
+    _sendPerf: () => {}, _iniciaPresencaOnline: () => {}, _pingPresenca: () => {}, _refreshOnline: () => {},
+    contagem: { desligar: () => {} }, jogo: null, _perfLoadMs: 0, host: { medicao: { marco: (passo) => ctx.marcoFunil(passo) } },
     location: { pathname: '/', search: '' },
     URL, URLSearchParams,
     navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile', platform: 'Linux armv8l', maxTouchPoints: 5 },
@@ -111,6 +112,7 @@ function mundo({ consentido = true } = {}) {
   };
   vm.createContext(ctx);
   vm.runInContext(codigo, ctx);
+  ctx.ligar(ctx);   // o jogo do mundo falso é o próprio contexto
   const emite = (t) => [...(ouvintes[t] || [])].forEach((fn) => fn({ type: t }));
   return {
     enviados, ctx, rel,

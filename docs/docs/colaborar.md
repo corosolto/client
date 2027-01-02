@@ -14,7 +14,7 @@ O número abaixo não é retórica, e não é escrito à mão: sai de `git short
 
 {/* BEGIN:GERADO:pessoas — não edite à mão, rode `npm run docs` */}
 
-**15 identidades de autoria humana** assinam commit no histórico **desta branch**: `rubenmarcus`, `ruben-cytonic`, `Ruben`, `Emerson Garrido`, `nunreasonable`, `Ruben Marcus`, `Juan Versolato Lopes`, `William Oliveira`, `daeeseD`, `Agent`, `Maná Soares`, `matheusgb`, `Nicholas Velten`, `daltonfontes`, `usantos`. O resto dos commits é assinado por agentes de IA. Branch não é repositório: quem contribuiu num ramo que esta branch não contém **não aparece aqui**.
+**17 identidades de autoria humana** assinam commit no histórico **desta branch**: `rubenmarcus`, `ruben-cytonic`, `Ruben`, `nunreasonable`, `Emerson Garrido`, `Ruben Marcus`, `Juan Versolato Lopes`, `William Oliveira`, `daeeseD`, `Agent`, `Chave SP`, `Maná Soares`, `matheusgb`, `Nicholas Velten`, `Vlad, o Empalador`, `daltonfontes`, `usantos`. O resto dos commits é assinado por agentes de IA. Branch não é repositório: quem contribuiu num ramo que esta branch não contém **não aparece aqui**.
 
 > Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `git shortlog -sn --no-merges (descontando autores que são agentes)`
 
@@ -273,7 +273,7 @@ O registro, gerado do `MAPS` de `public/js/maps.js`:
 | `invasao_javaporcos` | Cidade Invadida | rodadas | `—` | — |
 | `operacao_flavio` | Operação Flávio | rodadas | `—` | — |
 
-**14 mapas no menu** — 4 abrem em rodadas e 10 em captura. `ctfMode` **abre** o mapa em captura, não prende: o jogador troca no menu (é a `MOD1`). Há 26 arquivos `map_*.js` em `public/js/`; mapas em `MAPAS_PARADOS` ficam fora do menu.
+**14 mapas no menu** — 4 abrem em rodadas e 10 em captura. `ctfMode` **abre** o mapa em captura, não prende: o jogador troca no menu (é a `MOD1`). Há 29 arquivos `map_*.js` em `public/js/`; mapas em `MAPAS_PARADOS` ficam fora do menu.
 
 > Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `objeto MAPS menos MAPAS_PARADOS de public/js/maps.js`
 

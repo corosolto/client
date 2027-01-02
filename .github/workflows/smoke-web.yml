@@ -7,11 +7,6 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
-    inputs:
-      host:
-        description: 'Host Cloudflare para smoke-cf (ex.: https://csb-staging.<sub>.workers.dev)'
-        required: false
-        type: string
 permissions:
   contents: read
   pull-requests: read
@@ -24,6 +19,11 @@ concurrency:
   group: smoke-web-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   # O FILTRO. Era o `paths:` do `on:`, que deixou 13 PRs de jogo sem smoke em 48 h
   # (lista por arquivo que ninguém atualizava), não deixava check quando não casava e
@@ -32,7 +32,7 @@ jobs:
   # aparece como SKIPPED, que o check_automerge aceita. Falha FECHADO: push, dispatch,
   # erro de diff ou do gatilho = roda. Só `rodar=false` exato pula.
   # RASCUNHO: a saída `pronto` é `false` só em `pull_request` com draft exatamente
-  # `true`; chat-desktop e smoke-cf exigem `pronto != 'false'` (saída ausente = roda).
+  # `true`; chat-desktop exige `pronto != 'false'` (saída ausente = roda).
   # O `smoke` básico (GATILHOS.smoke.leves) roda também no draft: 5,5 min p50, e foi
   # quem reprovou em 10 dos 16 runs vermelhos do smoke-web em 30 d.
   decide:
@@ -46,7 +46,7 @@ jobs:
     outputs:
       rodar: ${{ steps.filtro.outputs.rodar }}
       pronto: ${{ steps.rascunho.outputs.pronto }}
-      site: ${{ steps.site.outputs.site }}
+      fora: ${{ steps.jobs.outputs.fora }}
     steps:
       - name: O PR está pronto para o smoke pesado?
         id: rascunho
@@ -57,21 +57,40 @@ jobs:
           set -euo pipefail
           if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ]; then
             echo "pronto=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=PR em rascunho::chat-desktop e smoke-cf pulados; rodam no gh pr ready (ready_for_review)"
+            echo "::notice title=PR em rascunho::chat-desktop pulado; roda no gh pr ready (ready_for_review)"
           else
             echo "pronto=true" >> "$GITHUB_OUTPUT"
           fi
       # Leve: só árvore e commits; os blobs vêm sob demanda (o package.json, se mudou).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 10
         with:
           fetch-depth: 0
           filter: blob:none
+      # PR para a main e etiqueta `ci-completo` rodam tudo, diga o filtro de caminho o que disser. Etiqueta ilegível também.
+      - name: Este PR tem que rodar tudo?
+        id: completo
+        env:
+          EVENTO: ${{ github.event_name }}
+          DESTINO: ${{ github.base_ref }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          completo=true
+          if [ "$EVENTO" = "pull_request" ] && [ "$DESTINO" != "main" ] \
+            && etiquetas=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name') \
+            && ! grep -qx ci-completo <<< "$etiquetas"; then
+            completo=false
+          fi
+          echo "completo=$completo" | tee -a "$GITHUB_OUTPUT"
       - name: O PR toca o que smoke mede?
         id: filtro
         env:
           EVENTO: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          COMPLETO: ${{ steps.completo.outputs.completo }}
         run: |
           set -euo pipefail
           if [ "$EVENTO" != "pull_request" ]; then
@@ -86,6 +105,10 @@ jobs:
             exit 0
           fi
           echo "$(tr -cd '\0' < "$RUNNER_TEMP/arquivos.txt" | wc -c) arquivo(s) no diff"
+          if [ "$COMPLETO" != "false" ]; then
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+            echo 'PR para a main ou com ci-completo: roda sempre'; exit 0
+          fi
           node scripts/ci/gatilho.mjs smoke < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/veredito.txt" \
             || echo "rodar=true" > "$RUNNER_TEMP/veredito.txt"
           if grep -qx 'rodar=false' "$RUNNER_TEMP/veredito.txt"; then
@@ -93,26 +116,19 @@ jobs:
           else
             echo "rodar=true" >> "$GITHUB_OUTPUT"
           fi
-      # O smoke-cf testa o preview do cf-preview. O cf-preview só constrói quando o PR
-      # toca o site, pelo MESMO filtro (scripts/ci/gatilho.mjs site): sem preview esperado
-      # o smoke-cf sai SKIPPED em vez de esperar 15 min por um comentário que não vem.
-      # Falha FECHADO: sem lista de arquivos, ou erro do gatilho, `site=true`.
-      - name: O PR toca o site (o cf-preview constrói preview)?
-        id: site
+      # Só PR para o staging escolhe job. Main, push, dispatch, erro, arquivo sem regra e etiqueta
+      # `ci-completo` rodam todos: a saída diz quem pula (scripts/ci/jobs-navegador.mjs) e sai vazia.
+      - name: Quais jobs este PR alcança?
+        id: jobs
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging' && steps.completo.outputs.completo == 'false' && steps.filtro.outputs.rodar == 'true'
         env:
-          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          set -euo pipefail
-          if [ "$EVENTO" != "pull_request" ] || [ ! -f "$RUNNER_TEMP/arquivos.txt" ]; then
-            echo "site=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          node scripts/ci/gatilho.mjs site < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/site.txt" \
-            || echo "rodar=true" > "$RUNNER_TEMP/site.txt"
-          if grep -qx 'rodar=false' "$RUNNER_TEMP/site.txt"; then
-            echo "site=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "site=true" >> "$GITHUB_OUTPUT"
-          fi
+          set -o pipefail
+          node scripts/ci/jobs-navegador.mjs smoke < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/jobs.txt" \
+            && cat "$RUNNER_TEMP/jobs.txt" >> "$GITHUB_OUTPUT" \
+            || echo '::notice::sem a seleção de jobs: rodam todos'
 
   # DOIS JOBS EM PARALELO (14/10/2026). O roteiro desktop do chat de sala custa ~14,5 min
   # dos 12,7 a 27,7 min do smoke inteiro; separado, o relógio de parede cai para o maior
@@ -126,6 +142,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 5
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -162,11 +179,12 @@ jobs:
 
   chat-desktop:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[chat-desktop]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 5
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -200,87 +218,3 @@ jobs:
             /tmp/csbrasil-dev.log
             test-results
           if-no-files-found: ignore
-
-  # O preview é opcional enquanto a migração roda em paralelo com a Vercel. No PR, roda
-  # só quando o cf-preview constrói preview: a mesma condição do job `preview` de lá
-  # (site tocado, fora de draft, branch deste repositório).
-  smoke-cf:
-    # Depois do smoke: a espera pelo preview (3 a 13 min) prendia um dos 20 runners do plano.
-    needs: [decide, smoke]
-    if: (github.event_name == 'pull_request' && needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && needs.decide.outputs.site != 'false' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.host != '' && needs.decide.outputs.rodar == 'true')
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Define host Cloudflare por dispatch
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          HOST: ${{ inputs.host }}
-        run: |
-          set -euo pipefail
-          case "$HOST" in
-            https://*.workers.dev|https://*.workers.dev/*) ;;
-            *) echo "::error::host deve ser uma URL https://*.workers.dev"; exit 1 ;;
-          esac
-          echo "BASE_URL=${HOST%/}" >> "$GITHUB_ENV"
-          echo "Host Cloudflare informado: ${HOST%/}"
-      - name: Aguarda URL sticky do Cloudflare
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR_NUM: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          for _ in $(seq 1 90); do
-            BODY="$(gh api "repos/$REPO/issues/$PR_NUM/comments" --paginate \
-              --jq '.[] | select((.user.login == "github-actions[bot]" or .user.login == "github-actions") and (.body | contains("<!-- cf-preview -->")) and (.body | contains("<!-- sha: " + env.HEAD_SHA + " -->"))) | .body' 2>/dev/null || true)"
-            if [ -z "$BODY" ]; then
-              sleep 10
-              continue
-            fi
-            URL="$(printf '%s\n' "$BODY" | grep -Eo 'https://[^[:space:]]+\.workers\.dev' | tail -n 1 || true)"
-            if [ -n "$URL" ] && curl --fail --silent --show-error --location --max-time 20 "$URL/" >/dev/null; then
-              echo "BASE_URL=$URL" >> "$GITHUB_ENV"
-              echo "Preview Cloudflare disponível: $URL"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::preview Cloudflare não apareceu no comentário sticky"
-          exit 1
-      - name: Confirma host do smoke manual
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          set -euo pipefail
-          if [ -z "${BASE_URL:-}" ]; then
-            echo "::error::BASE_URL ausente no dispatch; informe inputs.host"
-            exit 1
-          fi
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Setup Playwright Chromium
-        uses: ./.github/actions/setup-browser
-      - name: Run smoke web no Cloudflare
-        run: npx playwright test --config=playwright.smoke.config.mjs tests/smoke/web-smoke.spec.js tests/smoke/web-assets.spec.js tests/smoke/chat-sala.spec.js --reporter=list --trace=on --output=test-results
-      - name: Upload smoke Cloudflare
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: smoke-cf-artifacts
-          path: test-results
-          if-no-files-found: ignore
-      - name: Registra resultado do smoke Cloudflare
-        if: always()
-        run: |
-          {
-            echo "## Smoke Cloudflare"
-            echo
-            echo "URL: \`$BASE_URL\`"
-            echo "O resultado deste job é opcional nesta fase e aparece no check \`smoke-cf\`."
-          } >> "$GITHUB_STEP_SUMMARY"

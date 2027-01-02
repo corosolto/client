@@ -4,6 +4,8 @@ import { NodeIO } from '@gltf-transform/core';
 import * as THREE from '../../public/vendor/three.module.js';
 import { faction, FACTIONS } from '../../public/js/factions.js';
 import { CHARACTER_RELEASES } from '../../public/js/data/content-releases.js';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const mutant = (process.argv.find(a => a.startsWith('--mutate=')) || '').split('=')[1];
 if (mutant && !['sem-lobisomem', 'roster', 'links', 'gloves', 'resultados', 'clipes', 'curltwist', 'loading'].includes(mutant)) throw new Error(`Mutante desconhecido: ${mutant}`);
@@ -31,11 +33,11 @@ const palette = read('public/js/paleta.js');
 expect(/export const PALETA = Object.fromEntries\(FACTIONS.map/.test(palette)
   && /id:'M'[\s\S]*?color:'#9d4edd'[\s\S]*?dark:'#5e35b1'[\s\S]*?ink:'#d0a3f0'/.test(read('public/js/factions.js')), 'paleta M está incompleta');
 expect(/crest:'m'/.test(read('public/js/factions.js')) && /urlDoBrasao\(BRASAO\[fac\]\)/.test(read('public/js/brasoes.js')), 'brasão M não está registrado');
-const main = read('public/js/main.js');
+const main = codigoDaPagina();
 expect(/btn-team-e/.test(main) && /btn-team-b/.test(main) && !/btn-team-m/.test(main), 'seleção deve expor apenas Time E e Time B');
 expect(/TEAM_ART_URLS[^;]*time-e\.webp[^;]*time-b\.webp/.test(main) && !/TEAM_ART_URLS[^;]*mitico\.webp/.test(main), 'preload do menu deve carregar apenas as artes dos dois times');
 expect(/M:\s*'MÍTICO'/.test(read('public/js/mapcat.js')), 'nome M não entra na interface compartilhada');
-expect(/id="btn-team-e"/.test(read('src/pages/index.astro')) && /id="btn-team-b"/.test(read('src/pages/index.astro')) && !/id="btn-team-m"/.test(read('src/pages/index.astro')), 'documento deve oferecer exatamente os dois times');
+expect(/id="btn-team-e"/.test(paginaDoJogo()) && /id="btn-team-b"/.test(paginaDoJogo()) && !/id="btn-team-m"/.test(paginaDoJogo()), 'documento deve oferecer exatamente os dois times');
 
 const assets = [
   'public/models/characters/lobisomem.glb',
@@ -59,16 +61,16 @@ const change = (source, from, to) => {
   return source.replace(from, to);
 };
 const defs = [...characters.matchAll(/\{ id: '([^']+)', team: '([^']+)'/g)].map(m => ({ id: m[1], team: m[2] }));
-let game = read('public/js/game.js');
+let escolhas = read('public/js/escolhas-da-partida.js');
 /* O mutante ANTIGO desfazia o fallback de facção com UM personagem (`others.length ? others
    : allies`). Com 9 candidatos esse ramo é inalcançável e a mutação virava no-op — régua
    cega. Agora ele quebra o que importa hoje: a POOL deixa de filtrar por facção, e o
    invariante `every(c => c.team === 'M')` tem de pegar aliado de outro time. */
-if (mutant === 'roster') game = change(game, 'const allies = CHARACTERS.filter(_doLado(playerFaction));', 'const allies = CHARACTERS.slice();');
-const rosterSource = game.slice(game.indexOf('const _cyclePool ='), game.indexOf('/* Pool dos bots'));
+if (mutant === 'roster') escolhas = change(escolhas, 'const allies = CHARACTERS.filter((c) => _doLado(playerFaction)(c) && _sorteavel(c));', 'const allies = CHARACTERS.slice();');
+const rosterSource = escolhas.slice(escolhas.indexOf('const _cyclePool ='), escolhas.indexOf('  return { pickMatchRoster'));
 const linhaDe = (nome) => characters.split('\n').find((l) => l.startsWith(`export const ${nome} =`)).replace('export ', '');
 const podeNoLado = new Function(`${linhaDe('ladosDe')}\n${linhaDe('podeNoLado')}\nreturn podeNoLado;`)();
-const pickRoster = new Function('CHARACTERS', 'podeNoLado', `${rosterSource.replaceAll('export function', 'function')}return pickMatchRoster;`)(defs, podeNoLado);
+const pickRoster = new Function('CHARACTERS', 'podeNoLado', `${rosterSource}return pickMatchRoster;`)(defs, podeNoLado);
 for (const dedicated of [false, true]) for (const size of [1, 5, 8]) {
   const result = pickRoster('M', 'B', size, 'lobisomem', dedicated);
   /* Com 7 candidatos o roster deixa de repetir o mesmo corpo: o que se cobra agora é que
@@ -86,9 +88,9 @@ for (const tela of ['personagem', 'hud', 'vitoria', 'derrota']) {
   const target = resolveQuery(new URLSearchParams({ tela, time: 'M', char: 'lobisomem' }));
   expect(target.faction === 'M' && target.character === 'lobisomem', `inspeção ${tela} perde M`);
 }
-let fp = read('public/js/fparms.js');
-if (mutant === 'gloves') fp = change(fp, ', M: 0x9d4edd', '');
-expect(/const GLOVE = \{[^}]*M: 0x9d4edd/.test(fp), 'luva FP M ausente');
+let hands = read('public/js/vmhands.js');
+if (mutant === 'gloves') hands = change(hands, '  M: Object.freeze({', '  X: Object.freeze({');
+expect(/TEAM_HANDS = Object\.freeze\(\{[\s\S]*?\n  M: Object\.freeze\(\{[^}]*glove: '#/.test(hands), 'luva FP M ausente');
 // O desfecho vive nos dois vídeos (0/45 pares iguais); o WebP é fallback compartilhado (44/45 pares iguais).
 const victory = readFileSync('public/img/resultado/lobisomem-vitoria.webp');
 const defeat = readFileSync(mutant === 'resultados'

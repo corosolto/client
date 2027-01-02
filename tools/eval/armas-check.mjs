@@ -54,7 +54,7 @@ const pedidas = [];
 page.on('request', (r) => { const m = ARMA_GLB.exec(r.url()); if (m) pedidas.push({ id: m[1], t: Date.now() }); });
 let mutouFonte = false;
 if (MUT === 'fallback-unshared') {
-  await page.route(/\/js\/game\.js(?:\?|$)/, async (route) => {
+  await page.route(/\/js\/itens-no-chao\.js(?:\?|$)/, async (route) => {
     const response = await route.fetch();
     const original = await response.text();
     const body = original.replace(

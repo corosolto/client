@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /* Probe do caminho real Game → AuthoredViewModels.update, em processo isolado.
    Aceitação por propriedade física (deslocamento, fase, lifecycle) — sem regex.
-   `--mutante=<nome>` / `--mutantes`: mesma aceitação sobre game.js mutado em
-   memória (data: URL); mutação que não aplica lança, nunca passa batida. */
+   `--mutante=<nome>` / `--mutantes`: mesma aceitação sobre o jogo mutado em
+   memória; mutação que não aplica lança, nunca passa batida. */
 process.env.SIM_QS = '?vmauthored=1&vmready=deagle,revolver&vmweapon=deagle,revolver38';
 const { bootGame, initTextures, seedRandom, renderer, sfx, CHARACTERS, PCHAR, THREE } = await import('./harness.mjs');
 const { makeNetcode } = await import('../../public/js/netgame.js');
+const { jogoCom } = await import('./lib/codigo-do-jogo.mjs');
+const { MiraLente } = await import('../../public/js/mira-lente.js');
 
 const SEED = 44031;
 const DT = 1 / 60;
@@ -41,13 +43,13 @@ function entradaSintetica(vm, key, comUtility = false) {
 }
 
 
-// Boot do game.js MUTADO: mesmos stubs do harness, módulo vindo de data: URL.
-async function bootMutado(fonte) {
-  const { Game } = await import(`data:text/javascript;base64,${Buffer.from(fonte).toString('base64')}`);
+// Boot do jogo MUTADO: mesmos stubs do harness, troca feita no módulo que tem o trecho.
+async function bootMutado(troca) {
+  const { Game } = await jogoCom([troca]);
   seedRandom(SEED);
   const def = CHARACTERS.find((c) => c.id === PCHAR) || CHARACTERS[0];
   const g = construirGame(() => new Game({
-    renderer, textures: initTextures(), sfx, settings: { bots: 0, quality: 'low', difficulty: 'normal', sens: 1 },
+    renderer, textures: initTextures(), sfx, miraLente: MiraLente, settings: { bots: 0, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: def.id, playerTeam: 'E', playerFaction: def.team, enemyFaction: 'B',
     nickname: 'SIM', mapId: 'ferro_velho', ctf: false, testMode: true, onQuit() {}, onMatchEnd() {},
   }));
@@ -276,11 +278,47 @@ function aceitacao(g) {
     } finally { cam.aspect = aspectoAntes; }
   }
 
+  // 11d · MIRA NA LENTE: a luneta do modelo chega ao olho pelo ctx; arma sem luneta segue sem ela.
+  {
+    const antes = p.weapon, comLuneta = (id) => {
+      const chave = authored._keyFor(id), e = entradaSintetica(authored, chave), ponto = (x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); e.bone.add(o); return o; };
+      e.bone.rotation.set(0.2, -0.3, 0.1);
+      Object.assign(e, { sockets: { sight: ponto(0, 0.05, 0), muzzle: ponto(0, 0.05, 0.4), up: ponto(0, 0.15, 0) }, mint: { active: e.bone, fabrica: true, weaponId: id, wraps: new Map() } });
+      g.vm.root.add(e.mount); authored.setWeapon(id); authored.entries.set(chave, e); authored._idle(e); e.mount.visible = true; p.weapon = id; p.alive = true; p.hp = 100; p.reloadUntil = 0; return e;
+    };
+    try {
+      const entrada = comLuneta('awp'); run({}, 3); g._scope(true, true); run({}, 40);
+      const ctx = calls.at(-1), olho = entrada.otica?.sockets.sight.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(1, 1, 1);
+      check('lente-no-olho', ctx.lente?.entry === entrada && ctx.ads === 1 && Math.hypot(olho.x, olho.y) < 0.02 * -olho.z && olho.z < -0.02,
+        `ctx.lente=${!!ctx.lente} ads=${ctx.ads} ocular em ${olho.toArray().map((v) => v.toFixed(3))} — a luneta mirada não está no eixo do olho`);
+      g._scope(false, true); run({}, 40); const ferro = comLuneta('ak'); run({}, 3); g._scope(true, true); let pico = 0; for (let i = 0; i < 20; i++) { run({}, 1); pico = Math.max(pico, ...(calls.at(-1).arco || [0]).map(Math.abs)); }
+      const alca = ferro.sockets.sight.getWorldPosition(new THREE.Vector3()), fim = calls.at(-1).arco;
+      check('arco-no-ferro', !ctx.arco && pico > 0.15 && fim?.every((v) => Math.abs(v) < 1e-9) && Math.hypot(alca.x, alca.y) < 1e-3,
+        `arco na AWP ${!!ctx.arco}, pico na AK ${pico.toFixed(3)} rad, no fim ${fim}, alça em ${alca.toArray().map((v) => v.toFixed(4))}`);
+      check('lente-so-com-luneta', !calls.at(-1).lente && calls.at(-1).ads > 0.9, `lente=${!!calls.at(-1).lente} ads=${calls.at(-1).ads} na AK`);
+      g._scope(false, true); run({}, 20);
+    } finally { authored.setWeapon(antes); p.weapon = antes; }
+  }
+
   // 12 · ROUND pelo caller real (_resetPositions): sobrevivente recolocado não herda gait.
   reposiciona(spawn.x, spawn.z, 0);
   run({ KeyW: true }, 90);
   const envRound = authored._gaitEnv;
   g._resetPositions();
+  // Peso no ar: o rig precisa receber vy subindo e um único landImpact no pouso.
+  {
+    const rig = g.vm.rig, original = rig.update.bind(rig), vistos = [];
+    rig.update = (dt, s) => { vistos.push(s); return original(dt, s); };
+    reposiciona(spawn.x, spawn.z, 0);
+    run({}, 10);
+    vistos.length = 0;
+    step({ Space: true });
+    run({}, 60);
+    rig.update = original;
+    const subida = Math.max(...vistos.map((s) => s.vy)), pousos = vistos.filter((s) => s.landImpact > 0).length;
+    check('pulo-chega-ao-rig', subida > 3 && pousos === 1,
+      `vy máximo=${subida} pousos=${pousos} — esperado vy > 3 subindo e exatamente 1 pouso`);
+  }
   check('round-reset-locomotion', envRound > 0.5 && authored._gaitEnv === 0 && p.stepPhase === 0,
     `envAntes=${envRound} envDepois=${authored._gaitEnv} stepPhase=${p.stepPhase}`);
   run({}, 1);
@@ -294,23 +332,21 @@ function aceitacao(g) {
 const MUTACOES = [
   ['fase-desconectada', 'stepPhase: p.stepPhase,', 'stepPhase: 0,'],
   ['vel-pre-colisao', 'const effectiveSp = Math.min(maxSp, dt > 0 ? Math.hypot(p.pos.x - px0, p.pos.z - pz0) / dt : 0);', 'const effectiveSp = Math.hypot(p.vel.x, p.vel.z);'],
+  ['rig-sem-vy', 'vy: p.vel.y, landImpact,', 'landImpact,'],
+  ['rig-sem-pouso', 'vy: p.vel.y, landImpact,', 'vy: p.vel.y,'],
   ['reset-morte-fora', 'this.vm.rig?.reset?.();\n    this.vm.authored?.resetLocomotion?.();\n    this._applyVmVisibility();', 'this.vm.rig?.reset?.();\n    this._applyVmVisibility();'],
   ['reset-round-fora', 'this.vm.rig.reset();\n    this.vm.authored?.resetLocomotion?.();', 'this.vm.rig.reset();'],
   ['diagonal-sem-normalizar', 'const il = Math.hypot(ix, iz) || 1; ix /= il; iz /= il;', 'const il = Math.hypot(ix, iz) || 1;'],
   ['lente-da-arma-guardada', 'if (this._utilidadeNaMao()) return authored.utilityFov(aspecto);', ''],
+  ['arco-fora-do-ctx', 'arco: subida && !lente ? this._lente.arco : null,', ''],
+  ['lente-fora-do-ctx', 'moving: movingEf, lente: naLente,', 'moving: movingEf,'],
   ['revive-limpeza-fora', 'p.nade = null; p.nadeBusyUntil = 0; p._nextNade = 0;\n    this.vm.authored?.abortUtility?.();', 'p.nade = null;'],
 ];
 
 const alvo = process.argv.find((a) => a.startsWith('--mutante='));
 if (alvo || process.argv.includes('--mutantes')) {
-  const { readFile } = await import('node:fs/promises');
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  const source = await readFile(url, 'utf8');
   const mutar = async (nome, antes, depois) => {
-    if (source.split(antes).length !== 2) throw new Error(`MUTAÇÃO NÃO APLICOU: ${nome}`);
-    const fonte = source.replace(antes, depois)
-      .replace(/from '([^']+)'/g, (_, spec) => `from '${spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec)}'`);
-    const g = await bootMutado(fonte);
+    const g = await bootMutado([antes, depois]);
     const r = aceitacao(g);
     return { name: nome, detected: !r.ok, failed: r.checks.filter((c) => !c.ok).map((c) => c.name) };
   };

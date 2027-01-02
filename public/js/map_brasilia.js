@@ -12,7 +12,7 @@ import { makeAerialFog } from './bloom.js';   // névoa exponencial + cor por di
 import { detailFor, registerDetail } from './textures.js';   // normal+rough por Sobel (ver lam)
 import { decalIds, paredeAtras, medirParede, offsetTinta } from './map_decals.js';   // pool por NOME + raycast na MALHA
 import { grafitar, esconderSeFaltar } from './graffiti_pass.js';             // cobertura medida, não coordenada à mão
-import { setMapSky } from './map_sky.js';
+import { setCeuHdri } from './map_sky.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 import { createWater } from './water.js';
@@ -109,7 +109,7 @@ export function buildBrasilia(scene, T) {
   }
   const col = (minX, maxX, minY, maxY, minZ, maxZ) => colliders.push({ minX, maxX, minY, maxY, minZ, maxZ });
   /* COLISOR GIRADO — BUG-21 ("o box do ônibus é como se fosse um quadrado, mas o ônibus está
-     em diagonal"). O motor agora testa no eixo do prop (game.js `_collideRot`); aqui só se
+     em diagonal"). O motor agora testa no eixo do prop (movimento.js `_collideRot`); aqui só se
      produz o objeto: a AABB CONSERVADORA do mundo (rejeição barata no motor, e o que todo
      consumidor antigo continua lendo) MAIS a caixa exata em espaço local.
      ry múltiplo de 90° NÃO vira colisor girado: ali a AABB já é exata (só troca w↔d) e
@@ -738,8 +738,8 @@ export function buildBrasilia(scene, T) {
       [4.1, 6], [3.5, 7], [3.35, 8], [3.2, 9.2]]
       .map(([r, y]) => new THREE.Vector2(r * CAT_S, y * CAT_S));
     const glassGeo = new THREE.LatheGeometry(profile, 28);
-    const glassMat = new THREE.MeshLambertMaterial({
-      color: 0x2e6f9e, emissive: 0x0a2440, transparent: true, opacity: 0.55,
+    const glassMat = new THREE.MeshStandardMaterial({
+      roughness: 0.08, metalness: 0, color: 0x2e6f9e, emissive: 0x0a2440, transparent: true, opacity: 0.55,
       side: THREE.DoubleSide, depthWrite: false,
     });
     const glass = new THREE.Mesh(glassGeo, glassMat);
@@ -1390,7 +1390,7 @@ export function buildBrasilia(scene, T) {
        você andar perto e é como se fosse um quadrado, mas o ônibus está em diagonal, devia
        ser possível andar". 0,69 m é meio passo de parede fantasma, e meio passo se sente.
 
-       CORREÇÃO DEFINITIVA (esta): COLLIDER COM ROTAÇÃO NO MOTOR. `game.js/_collideRot`
+       CORREÇÃO DEFINITIVA (esta): COLLIDER COM ROTAÇÃO NO MOTOR. `movimento.js/_collideRot`
        testa no espaço local do prop, então a caixa aqui é UMA e é a lataria:
          parede invisível ........... 0,69 m -> **0,00 m** (o erro é zero por construção)
          bloqueio indevido .......... 9,4 m² -> 0,0 m²
@@ -1755,42 +1755,16 @@ export function buildBrasilia(scene, T) {
   });
 
   /* ---------------- lighting & sky ---------------- */
-  // Céu do Planalto Central (BAR §4.1): azul PROFUNDO no zênite (1.172 m de altitude, ar
-  // seco), clareando muito rápido perto do horizonte, e a poeira da seca deixando a faixa
-  // baixa lavada e amarelada. ?sky=0 volta ao céu antigo.
-  if (SKY2) {
-    const c = cvs(16, 256), x = c.getContext('2d');
-    const g = x.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0.00, '#123a72');   // zênite azul profundo/escuro
-    g.addColorStop(0.38, '#4d84bd');
-    g.addColorStop(0.66, '#9fbdd2');   // clareia rápido
-    g.addColorStop(0.86, '#d9cfae');   // poeira em suspensão — horizonte lavado amarelado
-    g.addColorStop(1.00, '#c6b791');
-    x.fillStyle = g; x.fillRect(0, 0, 16, 256);
-    const sk = new THREE.CanvasTexture(c);
-    sk.colorSpace = THREE.SRGBColorSpace;
-    sk.wrapS = sk.wrapT = THREE.ClampToEdgeWrapping;
-    // No browser, a placa fotográfica prolonga o cerrado e a silhueta baixa da cidade.
-    // O canvas acima continua sendo fallback determinístico do harness node.
-    setMapSky(scene, { sky: sk }, '/img/textures/sky_brasilia.webp', sk);
-  } else scene.background = T.sky;
-  // FOG: continua valendo que no Planalto o ar é seco e os primeiros metros não têm haze —
-  // o que muda é a CURVA. A névoa linear (near 130 / far 360) só tinha apagado 43 % do
-  // terreno no ponto em que o plano de chão de 420 × 460 m ACABA (~220 m): sobrava uma
-  // aresta reta de "parede de neblina" no horizonte de awp-169-a. A FogExp2 (ρ = 0,0066)
-  // vale 1,7 % a 20 m, 6,7 % a 40 m, 24 % a 80 m e 88 % a 220 m: não vela a lane e apaga a
-  // borda. A cor bege fixa (0xd6ccae) era a outra metade do problema — o céu MEDIDO logo
-  // acima daquela silhueta é azul-acinzentado, não poeira; agora a base é o azul medido e a
-  // poeira quente aparece só de contraluz (ver AERIAL no bloom.js). ?nofog=1 / ?fog2=0.
-  if (QP.get('nofog') !== '1') scene.fog = SKY2 ? makeAerialFog('praca_poderes') : new THREE.Fog(0xbfd8ee, 100, 260);
-  const sunSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.sunSprite, transparent: true, fog: false, depthWrite: false }));
-  sunSpr.position.set(170, 118, -75); sunSpr.scale.setScalar(58); root.add(sunSpr);
-  // Céu de seca: pouquíssima nuvem, e alta/rala. Nuvem gorda de verão mata a leitura.
-  const cloudSet = SKY2 ? [[-120, 130, -190, 90], [90, 142, -210, 104]]
-    : [[-90, 80, -130, 60], [50, 88, -160, 74], [130, 72, 70, 64], [-120, 82, 100, 68]];
-  for (const [cx, cy, cz, cs] of cloudSet) {
-    const cl = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.cloud, transparent: true, fog: false, depthWrite: false, opacity: SKY2 ? 0.5 : 0.9 }));
-    cl.position.set(cx, cy, cz); cl.scale.set(cs, cs * (SKY2 ? 0.24 : 0.42), 1); root.add(cl);
+  const neblina = QP.get('nofog') === '1' ? null : SKY2 ? makeAerialFog('praca_poderes') : new THREE.Fog(0xbfd8ee, 100, 260);
+  if (SKY2) setCeuHdri(scene, T, 'planalto', neblina);
+  else {
+    scene.background = T.sky; scene.fog = neblina;
+    const sunSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.sunSprite, transparent: true, fog: false, depthWrite: false }));
+    sunSpr.position.set(170, 118, -75); sunSpr.scale.setScalar(58); root.add(sunSpr);
+    for (const [cx, cy, cz, cs] of [[-90, 80, -130, 60], [50, 88, -160, 74], [130, 72, 70, 64], [-120, 82, 100, 68]]) {
+      const cl = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.cloud, transparent: true, fog: false, depthWrite: false, opacity: 0.9 }));
+      cl.position.set(cx, cy, cz); cl.scale.set(cs, cs * 0.42, 1); root.add(cl);
+    }
   }
   // LUZ DURA DO PLANALTO: ambiente baixo (ar seco espalha pouco → sombra FUNDA), sol forte
   // e quente-neutro, e sobretudo penumbra ESTREITA (radius 3 -> 1). O sol fica a ~33° de

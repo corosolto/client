@@ -20,7 +20,7 @@
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 
-const MAIN = 'public/js/main.js';
+const MAIN = 'public/js/papeis-de-parede.js';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 
 const fonte = fs.readFileSync(MAIN, 'utf8');
@@ -36,7 +36,7 @@ if (MUT === 'png') entradas[0] = entradas[0].replace(/\.webp$/, '.png');
 const falhas = [];
 for (const e of entradas) {
   if (!e.endsWith('.webp')) falhas.push(`${e} não é .webp — PNG é fonte, o jogo serve webp (2 MB × 15 no boot)`);
-  if (!fs.existsSync(`public${e}`)) falhas.push(`${e} referenciado no main.js e NÃO existe no disco — 404 em produção`);
+  if (!fs.existsSync(`public${e}`)) falhas.push(`${e} referenciado em ${MAIN} e NÃO existe no disco — 404 em produção`);
 }
 
 console.log(`WALLS-CHECK: ${entradas.length} entradas (WALLS + LOADING_WALLS)`);
