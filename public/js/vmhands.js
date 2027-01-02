@@ -25,7 +25,7 @@ export const teamHandStyle = (faction, gloveSkinId = null) => gloveSkinStyle(glo
 // O rig de 1ª pessoa devolvia a cor do atlas 25% mais clara e fria: vinho virava rosa.
 // Fator medido por foto em docs/visual-consistency/LUVA-1P.md; alta e baixa usam o mesmo.
 export const LUZ_DA_MAO = Object.freeze([0.5, 0.47, 0.42]);
-export const HAND_ATLAS_VERSION = 'team-hands-12';
+export const HAND_ATLAS_VERSION = 'team-hands-13';
 
 // Rig A (AK golden), L (faca), K (SK_Arms_Mono): docs/reports/VM-MAOS-POR-TIME.md.
 // O GLTFLoader tira os pontos dos nomes de osso (hand.R_metarig → handR_metarig).

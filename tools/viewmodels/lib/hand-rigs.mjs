@@ -204,7 +204,9 @@ export function pintar({ fields, size }, pintura, style, layout = '') {
     if (!exposed && (cuff || handPanel) && style.motif === 'checker') color = (Math.floor(x * 9) + Math.floor(y * 10)) % 2 === 0 ? accent : glove;
     if (!exposed && style.motif === 'star') {
       if (cuff) { color = sleeve; if (layout !== 'pistol' && inStar(x, (y + 0.15) * 1.4)) color = accent; }
-      if (handPanel && inStar(x, (y - 0.49) * 1.1)) color = accent;
+      // Luva da fábrica: só nas costas (z < 0) e do lado do mindinho; a palma e a borda do polegar viravam mancha.
+      const estrela = layout === 'pistol' ? z < 0 && inStar((x - 0.1) * 1.3, (y - 0.5) * 1.3) : inStar(x, (y - 0.49) * 1.1);
+      if (handPanel && estrela) color = accent;
     }
     if (!exposed && !isSleeve && style.motif === 'emo') {
       const check = (Math.floor((x + 0.8) * 10) + Math.floor(y * 12)) & 1;
