@@ -56,7 +56,7 @@ const FRENTES = {
     consts: [],
   },
   'GRÁFICOS / FX': {
-    arquivos: ['public/js/bloom.js', 'public/js/textures.js', 'public/js/vao.js', 'public/js/stylize.js', 'public/js/gpuparticles.js', 'public/js/efeitos.js', 'public/js/telas-da-partida.js'],
+    arquivos: ['public/js/bloom.js', 'public/js/textures.js', 'public/js/vao.js', 'public/js/stylize.js', 'public/js/gpuparticles.js', 'public/js/efeitos.js', 'public/js/telas-da-partida.js', 'public/js/quadro-da-partida.js'],
     simbolos: ['_updateFx', '_puff', '_makePuffTexture', '_makeFlashTex', '_makeFlashCoreTex', '_applyQuality'],
     consts: [],
   },

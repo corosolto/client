@@ -40,12 +40,15 @@
 
    PG7 · rascunho: o `on.pull_request.types` traz os três padrões + `ready_for_review`
          (sem ele o `gh pr ready` não roda o pesado no SHA). O passo `rascunho` do decide
-         é EXECUTADO em bash: só `pull_request` com draft `true` emite `pronto=false`;
+         é EXECUTADO em bash, com `gh` de mentira: só `pull_request` com draft `true` no
+         evento E agora emite `pronto=false`. O evento guarda o estado da hora do push; no
+         #1949 o `gh pr ready` saiu 3 s antes e o pesado não rodou no head. API fora do ar,
          push, dispatch, draft `false` ou ausente emitem `pronto=true`. Todo job fora de
          GATILHOS[alvo].leves exige `pronto != 'false'` (saída ausente roda); job leve
          não olha o `pronto`.
 
-   PG8 · a prévia: o decide do cf-preview usa o filtro único (scripts/ci/gatilho.mjs SITE)
+   PG8 · a prévia: o decide do cf-preview lê o rascunho como o PG7 manda e usa o filtro
+         único (scripts/ci/gatilho.mjs SITE)
          e o smoke-cf roda DEPOIS dela. Quem chama é o cf-preview-deploy, na branch do PR,
          com a URL publicada. Os dois passos são EXECUTADOS em bash com `gh` e `curl` de
          mentira: publicação que falhou reprova o smoke-cf, PR que andou não é chamado e
@@ -54,8 +57,8 @@
    Mutantes: tira-caminho (PG1), passo-novo (PG2), diff-aberto e quotepath-volta (PG3),
    portao-na-fila (PG5), sem-fetch/sem-dono-sem-fetch/fetch-tarde/assert-sem-pack/fetch-ignorado/
    fetch-fora-gatilho, early-exit, errexit-desligado, heredoc, indent-escape e
-   shell-sem-errexit (PG6), ready-sumiu, rascunho-aberto, pesado-no-rascunho e
-   leve-pulado (PG7), filtro-divergente, cf-espera, cf-na-main, cf-sha-solto,
+   shell-sem-errexit (PG6), ready-sumiu, rascunho-aberto, rascunho-do-evento,
+   pesado-no-rascunho e leve-pulado (PG7), previa-do-evento, filtro-divergente, cf-espera, cf-na-main, cf-sha-solto,
    cf-falha-some, cf-vazio-passa, cf-chama-velho, cf-erro-calado, cf-com-codigo-do-pr e
    cf-com-segredo (PG8). Aplicação
    ausente/ambígua sai78; mutante sobrevivente sai4.
@@ -76,7 +79,8 @@ const MUTANTES = {
   'fetch-ignorado': 'PG6', 'fetch-fora-gatilho': 'PG6',
   'early-exit': 'PG6', 'errexit-desligado': 'PG6', 'heredoc': 'PG6',
   'indent-escape': 'PG6', 'shell-sem-errexit': 'PG6',
-  'ready-sumiu': 'PG7', 'rascunho-aberto': 'PG7', 'pesado-no-rascunho': 'PG7', 'leve-pulado': 'PG7',
+  'ready-sumiu': 'PG7', 'rascunho-aberto': 'PG7', 'rascunho-do-evento': 'PG7', 'pesado-no-rascunho': 'PG7', 'leve-pulado': 'PG7',
+  'previa-do-evento': 'PG8',
   'filtro-divergente': 'PG8', 'cf-espera': 'PG8', 'cf-na-main': 'PG8', 'cf-sha-solto': 'PG8',
   'cf-falha-some': 'PG8', 'cf-vazio-passa': 'PG8', 'cf-chama-velho': 'PG8', 'cf-erro-calado': 'PG8',
   'cf-com-codigo-do-pr': 'PG8', 'cf-com-segredo': 'PG8',
@@ -277,6 +281,35 @@ function mutarBootstrapDecals(wf) {
   return substituirUma(wf, `  ${nome}:\n${job}`, `  ${nome}:\n${m}`, MUT);
 }
 
+const PERGUNTA_AO_VIVO = ' \\\n            && [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)" = "true" ]; then';
+const soOEvento = (wf) => substituirUma(wf, PERGUNTA_AO_VIVO, '; then', MUT);
+function conferirRascunho(regra, workflow, decide) {
+  if (!/^ {6}pronto: \$\{\{ steps\.rascunho\.outputs\.pronto \}\}$/m.test(decide)) falhas.push(`${regra} ${workflow}: o decide não exporta \`pronto\` do passo \`rascunho\``);
+  const passo = passosRun(decide).find((p) => /^ {8}id: rascunho$/m.test(p.corpo));
+  if (!passo) { falhas.push(`${regra} ${workflow}: o decide não tem o passo \`id: rascunho\``); return; }
+  for (const [nome, valor] of [['EVENTO', 'github.event_name'], ['RASCUNHO', 'github.event.pull_request.draft'], ['PR', 'github.event.pull_request.number'], ['GH_TOKEN', 'github.token']]) {
+    if (!passo.corpo.split('\n').includes(`          ${nome}: \${{ ${valor} }}`)) falhas.push(`${regra} ${workflow}: o passo \`rascunho\` não recebe ${nome} de ${valor}`);
+  }
+  const script = passo.comandos.join('\n');
+  const dir = mkdtempSync(join(tmpdir(), 'rascunho-'));
+  try {
+    writeFileSync(join(dir, 'gh'), '#!/bin/sh\n[ "$*" = "api repos/o/r/pulls/7 --jq .draft" ] && [ "$GH_TOKEN" = t ] || { echo true; exit 2; }\n[ "$AGORA" = erro ] && exit 1\necho "$AGORA"\n', { mode: 0o755 });
+    const casos = [
+      ['pull_request', 'true', 'true', 'false'], ['pull_request', 'true', 'false', 'true'], ['pull_request', 'true', 'erro', 'true'],
+      ['pull_request', 'false', 'true', 'true'], ['pull_request', '', 'true', 'true'], ['push', '', 'true', 'true'], ['workflow_dispatch', '', 'true', 'true'],
+    ];
+    casos.forEach(([evento, rascunho, agora, esperado], i) => {
+      const saida = join(dir, `out-${i}`);
+      const env = { PATH: `${dir}:${process.env.PATH}`, EVENTO: evento, RASCUNHO: rascunho, AGORA: agora, PR: '7', GH_TOKEN: 't', GITHUB_REPOSITORY: 'o/r', GITHUB_OUTPUT: saida };
+      const r = spawnSync('bash', ['-c', script], { encoding: 'utf8', timeout: 5000, env });
+      const linhas = ler(saida).split('\n').filter(Boolean);
+      if (r.status !== 0 || linhas.length !== 1 || linhas[0] !== `pronto=${esperado}`) falhas.push(`${regra} ${workflow}: evento ${evento}, draft '${rascunho}' no evento e '${agora}' agora deu ${JSON.stringify(linhas)} (status ${r.status}), esperado pronto=${esperado}`);
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 const ENTRADAS_FIXAS = [
   'astro.config.mjs', 'src/pages/index.astro', 'public/js/main.js',
   /* o jogo chama /api/* no boot (public/js/apibase.js); no astro dev quem responde é esta rota */
@@ -300,6 +333,7 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
   if (MUT === 'portao-na-fila' && alvo === 'portao') wf = substituirUma(wf, '  pull_request:\n', '  pull_request:\n  merge_group:\n    types: [checks_requested]\n', MUT);
   if (MUT === 'ready-sumiu' && alvo === 'portao') wf = substituirUma(wf, ', ready_for_review]', ']', MUT);
   if (MUT === 'rascunho-aberto' && alvo === 'smoke') wf = substituirUma(wf, '[ "$RASCUNHO" = "true" ]', '[ "$RASCUNHO" != "false" ]', MUT);
+  if (MUT === 'rascunho-do-evento' && alvo === 'portao') wf = soOEvento(wf);
   if (MUT === 'pesado-no-rascunho' && alvo === 'smoke') wf = substituirUma(wf, /( {4}if: needs\.decide\.outputs\.rodar == 'true') && needs\.decide\.outputs\.pronto != 'false'( && [^\n]*\n {4}runs-on: ubuntu-latest\n {4}timeout-minutes: 40\n)/, (m) => m.replace(" && needs.decide.outputs.pronto != 'false'", ''), MUT);
   if (MUT === 'leve-pulado' && alvo === 'smoke') wf = substituirUma(wf, /^ {4}if: needs\.decide\.outputs\.rodar == 'true'\n/m, "    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto == 'true'\n", MUT);
   if (alvo === 'portao' && MUTANTES[MUT] === 'PG6') wf = mutarBootstrapDecals(wf);
@@ -381,25 +415,7 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
     const lista = tipos[1].split(',').map((t) => t.trim());
     for (const t of ['opened', 'synchronize', 'reopened', 'ready_for_review']) if (!lista.includes(t)) falhas.push(`PG7 ${g.workflow}: \`pull_request.types\` sem \`${t}\``);
   }
-  if (!/^ {6}pronto: \$\{\{ steps\.rascunho\.outputs\.pronto \}\}$/m.test(decide)) falhas.push(`PG7 ${g.workflow}: o decide não exporta \`pronto\` do passo \`rascunho\``);
-  const passoRascunho = passosRun(decide).find((p) => /^ {8}id: rascunho$/m.test(p.corpo));
-  if (!passoRascunho) falhas.push(`PG7 ${g.workflow}: o decide não tem o passo \`id: rascunho\``);
-  else {
-    if (!/^ {10}EVENTO: \$\{\{ github\.event_name \}\}$/m.test(passoRascunho.corpo) || !/^ {10}RASCUNHO: \$\{\{ github\.event\.pull_request\.draft \}\}$/m.test(passoRascunho.corpo)) falhas.push(`PG7 ${g.workflow}: o passo \`rascunho\` não lê EVENTO/RASCUNHO do evento`);
-    const script = passoRascunho.comandos.join('\n');
-    const dir = mkdtempSync(join(tmpdir(), 'pg7-'));
-    try {
-      const casos = [['pull_request', 'true', 'false'], ['pull_request', 'false', 'true'], ['pull_request', '', 'true'], ['push', '', 'true'], ['workflow_dispatch', '', 'true']];
-      casos.forEach(([evento, rascunho, esperado], i) => {
-        const saida = join(dir, `out-${i}`);
-        const r = spawnSync('bash', ['-c', script], { encoding: 'utf8', env: { PATH: process.env.PATH, EVENTO: evento, RASCUNHO: rascunho, GITHUB_OUTPUT: saida } });
-        const linhas = ler(saida).split('\n').filter(Boolean);
-        if (r.status !== 0 || linhas.length !== 1 || linhas[0] !== `pronto=${esperado}`) falhas.push(`PG7 ${g.workflow}: evento ${evento} com draft '${rascunho}' deu ${JSON.stringify(linhas)} (status ${r.status}), esperado pronto=${esperado}`);
-      });
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }
+  conferirRascunho('PG7', g.workflow, decide);
   for (const leve of g.leves) if (!blocos[leve]) falhas.push(`PG7 GATILHOS.${alvo}.leves declara \`${leve}\`, que ${g.workflow} não tem`);
   for (const [nome, corpo] of jobs) {
     const se = (/^ {4}if:([^\n]*)$/m.exec(corpo) || [])[1] || '';
@@ -417,6 +433,7 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
   let publica = ler('.github/workflows/cf-preview-deploy.yml');
   let smoke = ler('.github/workflows/smoke-cf.yml');
   if (MUT === 'filtro-divergente') cf = substituirUma(cf, /node scripts\/ci\/gatilho\.mjs site < "\$RUNNER_TEMP\/arquivos\.txt" > "\$RUNNER_TEMP\/veredito\.txt"/, `{ grep -zEq '^(src/|public/)' "$RUNNER_TEMP/arquivos.txt" && echo rodar=true || echo rodar=false; } > "$RUNNER_TEMP/veredito.txt"`, MUT);
+  if (MUT === 'previa-do-evento') cf = soOEvento(cf);
   if (MUT === 'cf-espera') smoke = substituirUma(smoke, '          case "$BASE_URL" in\n', '          for _ in $(seq 1 40); do [ -n "$BASE_URL" ] && break; sleep 10; done\n          case "$BASE_URL" in\n', MUT);
   if (MUT === 'cf-na-main') publica = substituirUma(publica, '--ref "$HEAD_REF"', '--ref main', MUT);
   if (MUT === 'cf-sha-solto') smoke = substituirUma(smoke, " || inputs.sha == github.sha", " || true", MUT);
@@ -429,11 +446,12 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
 
   const cfJobs = jobsDe(comandos(cf));
   const cfDecide = cfJobs.decide || '';
+  conferirRascunho('PG8', 'cf-preview.yml', cfDecide);
   if (!/node scripts\/ci\/gatilho\.mjs site\b/.test(cfDecide)) falhas.push('PG8 cf-preview.yml: o decide não chama `scripts/ci/gatilho.mjs site` — filtro do preview fora da fonte única');
   if (/grep -[a-zA-Z]*E/.test(cfDecide)) falhas.push('PG8 cf-preview.yml: o decide traz filtro de caminho próprio (grep -E)');
   if (!/grep -qx 'rodar=false'/.test(cfDecide)) falhas.push('PG8 cf-preview.yml: o pulo do preview não exige `rodar=false` exato');
   const preview = cfJobs.preview || '';
-  for (const c of ["needs.decide.outputs.rodar == 'true'", 'github.event.pull_request.draft != true', 'github.event.pull_request.head.repo.full_name == github.repository']) {
+  for (const c of ["needs.decide.outputs.rodar == 'true'", "needs.decide.outputs.pronto != 'false'", 'github.event.pull_request.head.repo.full_name == github.repository']) {
     if (!preview.includes(c)) falhas.push(`PG8 cf-preview.yml: o job \`preview\` perdeu \`${c}\``);
   }
 
