@@ -121,7 +121,7 @@ try {
   {
     const arvore = {
       'public/js/main.js': "import './game.js'; import './maps.js'; import './vmhands.js';", 'public/js/game.js': "fetch('/kits/lista.json')", 'public/kits/lista.json': '{"a":"/kits/porta-1f.glb"}', 'public/kits/porta-1f.glb': '', 'public/kits/janela-1f.glb': '', 'public/js/vmhands.js': 'mao',
-      'public/js/maps.js': "const M = { vila: () => import('./map_vila.js'), praia: () => import('./map_praia.js') };\nexport const MAPS = {\n  vila: { name: 'V' },\n  praia: { name: 'P' },\n};\nconst DEFAULT_MAP = 'vila';\nconst MAPAS_PARADOS = new Set([\n  'praia',\n]);",
+      'public/js/maps.js': "const M = { vila: () => import('./map_vila.js'), praia: () => import('./map_praia.js') };\nexport const MAPS = {\n  vila: { name: 'V' },\n  praia: { name: 'P' },\n};\nconst DEFAULT_MAP = 'vila';", 'public/jogo/catalogo.json': '{"mapas":[{"id":"vila"},{"id":"praia","parado":true}]}',
       'public/js/map_vila.js': 'a', 'public/js/map_praia.js': "carrega('/kits/porta-1f.glb'); carrega('/kits/janela-1f.glb')", 'public/mapview.html': "import { x } from './js/maps.js'", 'tools/eval/serve.mjs': 'serve',
       'tools/eval/pagina.mjs': 'await page.goto(`${BASE}/mapview.html?map=vila`)', 'tools/eval/mista.mjs': 'await page.goto(`${BASE}/mapview.html?map=vila`); await page.goto(`${BASE}/?map=vila`)',
       'tools/eval/importa.mjs': "await page.goto(`${BASE}/mapview.html?map=vila`); await page.evaluate(async () => (await import('/js/main.js')))",

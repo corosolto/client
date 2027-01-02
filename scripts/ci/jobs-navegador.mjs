@@ -25,7 +25,7 @@ export const NAO_MEDEM = [
     arquivos: /^public\/(?:js\/(?:tp\/[\w-]+|passe[\w-]*|placar|login-prompt)\.js|css\/tp\/[\w-]+\.css)$/ },
 ];
 
-const NO_MAPA = 'public/js/maps.js', INDICE = 'public/js/data/assetver.js', SERVIDOR = 'node tools/eval/serve.mjs', JOGO = 'node public/js/main.js';
+const NO_MAPA = 'public/js/maps.js', CATALOGO = 'public/jogo/catalogo.json', INDICE = 'public/js/data/assetver.js', SERVIDOR = 'node tools/eval/serve.mjs', JOGO = 'node public/js/main.js';
 /* Lê a própria pasta de saída; os `js/…` que cita são imports, não varredura. */
 const NAO_VARRE = new Set(['tools/eval/map-fauna-curated-collector.mjs']);
 const PERCORRE = /\bMAP_IDS\b|\bObject\.\w+\(\s*MAPS\b|\bof MAPS\b/;
@@ -90,11 +90,10 @@ export function comandosDosJobs(workflow) {
 }
 
 /* Quem abre o jogo sem `?map=` cai no mapa padrão ou no seguinte da rotação. */
-export function mapasSemEscolha(fonte) {
+export function mapasSemEscolha(fonte, catalogo) {
   const padrao = /DEFAULT_MAP = '(\w+)'/.exec(fonte)?.[1];
-  const parados = [...(/MAPAS_PARADOS = new Set\(\[([\s\S]*?)\]\)/.exec(fonte)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
-  const fila = [...fonte.matchAll(/^ {2}(\w+): \{ name:/gm)].map((m) => m[1]).filter((id) => !parados.includes(id));
-  if (!padrao || !fila.includes(padrao)) throw new Error('maps.js sem mapa padrão legível');
+  const fila = JSON.parse(catalogo).mapas.filter((m) => !m.parado).map((m) => m.id);
+  if (!padrao || !fila.includes(padrao)) throw new Error('catálogo sem o mapa padrão de maps.js');
   return [padrao, fila[(fila.indexOf(padrao) + 1) % fila.length]];
 }
 
@@ -109,7 +108,7 @@ function raizesDaPagina(texto, mapa) {
 
 export function criaSelecao({ alvo, workflow, mapa, rastreados }) {
   const alcance = (comando) => mapa.fecho({ comando }).arquivos;
-  const doServidor = alcance(SERVIDOR), estatico = alcance(JOGO), semEscolha = mapasSemEscolha(mapa.texto(NO_MAPA));
+  const doServidor = alcance(SERVIDOR), estatico = alcance(JOGO), semEscolha = mapasSemEscolha(mapa.texto(NO_MAPA), mapa.texto(CATALOGO));
   const deMapa = new Set([...mapa.doMapa.values()].flatMap((s) => [...s]));
   const doJogo = [...new Set([...estatico, ...deMapa])].filter((a) => a.startsWith('public/js/') && a !== INDICE);
   const listas = rastreados.filter((a) => /^public\/.*\.json$/.test(a));
