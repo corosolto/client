@@ -46,6 +46,7 @@ const MUTANTES = {
   'render-limitado-na-main': ['JN8', PORTAO, '[ "$COMPLETO" = "false" ] && [ -s "$lista" ]', '[ -s "$lista" ]'],
   'comando-do-render-ignorado': ['JN8', PORTAO, 'node scripts/ci/jobs-navegador.mjs portao --comando-igual=portao-render < "$lista"', 'true'],
   'comando-do-passe-ignorado': ['JN6', MODULO, "(arquivos.includes('package.json') && comandoMuda()) || ", ''],
+  'parado-entra-na-fila': ['JN3', MODULO, '.filter((m) => !m.parado)', ''],
   'pre-do-comando-ignorado': ['JN6', MUTANTES_DIFF, '`pre${atual}`, `post${atual}`, ', ''],
   'export-tirado': ['JN7', MODULO, 'return s !== null && s === superficie(antes);', 'return true;'],
   'arquivo-apagado': ['JN7', MODULO, 'if (antes === null || depois === null) return false;', 'if (antes === null || depois === null) return true;'],
@@ -126,8 +127,9 @@ try {
       'tools/eval/pagina.mjs': 'await page.goto(`${BASE}/mapview.html?map=vila`)', 'tools/eval/mista.mjs': 'await page.goto(`${BASE}/mapview.html?map=vila`); await page.goto(`${BASE}/?map=vila`)',
       'tools/eval/importa.mjs': "await page.goto(`${BASE}/mapview.html?map=vila`); await page.evaluate(async () => (await import('/js/main.js')))",
       'tools/eval/registro.mjs': "import { MAP_IDS } from '../../public/js/maps.js'; page.goto(`${BASE}/?map=${MAP_IDS[0]}`)", 'tools/eval/cita.mjs': "page.goto(`${BASE}/?map=vila`); troca('/js/vmhands.js')",
+      'tools/eval/padrao.mjs': 'page.goto(`${BASE}/`)',
     };
-    const jobs = { 'job-pagina': 'pagina', 'job-misto': 'mista', 'job-importa': 'importa', 'job-registro': 'registro', 'portao-passe': 'cita' };
+    const jobs = { 'job-pagina': 'pagina', 'job-misto': 'mista', 'job-importa': 'importa', 'job-registro': 'registro', 'job-padrao': 'padrao', 'portao-passe': 'cita' };
     const workflow = `jobs:\n${Object.entries(jobs).map(([j, t]) => `  ${j}:\n    steps:\n      - run: node tools/eval/${t}.mjs\n`).join('')}`;
     const falsa = S.criaSelecao({ alvo: 'portao', workflow, rastreados: Object.keys(arvore), mapa: criaMapa({ le: (a) => arvore[a] ?? null, scripts: {}, rastreados: Object.keys(arvore) }) });
     const dispensa = (a) => falsa.pulam(a, () => true).jobs.join(' ');
@@ -136,6 +138,7 @@ try {
     cobra('JN3', !falsa.pulam('public/js/game.js').jobs.includes('job-importa'), 'módulo importado por dentro da página leva junto o que ele importa');
     cobra('JN3', dispensa('public/kits/porta-1f.glb') === 'job-pagina' && dispensa('public/kits/janela-1f.glb').includes('job-misto'), 'o asset que uma lista do jogo cita vale para quem lê a lista, não só para o mapa que o cita');
     cobra('JN3', !falsa.pulam('public/js/map_praia.js').jobs.includes('job-registro'), 'quem percorre o registro roda com qualquer mapa');
+    cobra('JN3', falsa.pulam('public/js/map_praia.js').jobs.includes('job-padrao') && !falsa.pulam('public/js/map_vila.js').jobs.includes('job-padrao'), 'quem abre o jogo sem escolher mapa roda com o padrão, nunca com um mapa parado');
   }
 
   {
