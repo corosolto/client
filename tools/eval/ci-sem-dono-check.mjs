@@ -29,10 +29,13 @@
      CSD7 nenhum lote passa de 15% acima da média, pelos `segundos` do ci-sem-dono.json,
           e todo passo cronometrado ali ainda é sem dono. No de navegador, a régua longa
           fica sozinha, provado rodando a divisão de verdade.
+     CSD12 tempo declarado longe do medido vira aviso no job. Em 02/01/2027 o brasilia_hd contava
+          781 s e levava 130: um lote ficou vazio e outro morreu no limite de 30 min.
 
    Mutantes: lote-sumiu, fora-do-build, excecao-fantasma, saida-invisivel,
              so-o-mutante, so-o-nome, rodizio, navegador-em-rodizio, navegador-sem-tempo, navegador-sem-lote, navegador-fora-do-portao,
-             divida-sem-numero, fora-sem-motivo, fora-calado, fora-sem-substituta, falha-engolida, divida-cega, divida-muda, divida-esconde, divida-paga-calada.
+             divida-sem-numero, fora-sem-motivo, fora-calado, fora-sem-substituta, falha-engolida, divida-cega, divida-muda, divida-esconde, divida-paga-calada,
+             tempo-velho-calado, tempo-velho-com-pulado.
 
    Uso: node tools/eval/ci-sem-dono-check.mjs [--mutante=<nome>]
         Com --mutante, sai 0 quando a cláusula esperada acende.
@@ -44,7 +47,7 @@ import { join } from 'node:path';
 import { SUITES } from './suites.mjs';
 import { LEVE, LOTES, donoNoCI, lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
 
-const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7', 'navegador-em-rodizio': 'CSD7', 'navegador-sem-tempo': 'CSD10', 'navegador-sem-lote': 'CSD10', 'navegador-fora-do-portao': 'CSD10', 'divida-sem-numero': 'CSD10', 'fora-sem-motivo': 'CSD11', 'fora-calado': 'CSD11', 'fora-sem-substituta': 'CSD11', 'falha-engolida': 'CSD8', 'divida-cega': 'CSD9', 'divida-muda': 'CSD9', 'divida-esconde': 'CSD9', 'divida-paga-calada': 'CSD9' };
+const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7', 'navegador-em-rodizio': 'CSD7', 'navegador-sem-tempo': 'CSD10', 'navegador-sem-lote': 'CSD10', 'navegador-fora-do-portao': 'CSD10', 'divida-sem-numero': 'CSD10', 'fora-sem-motivo': 'CSD11', 'fora-calado': 'CSD11', 'fora-sem-substituta': 'CSD11', 'falha-engolida': 'CSD8', 'divida-cega': 'CSD9', 'divida-muda': 'CSD9', 'divida-esconde': 'CSD9', 'divida-paga-calada': 'CSD9', 'tempo-velho-calado': 'CSD12', 'tempo-velho-com-pulado': 'CSD12' };
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES[mutante]) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }
 
@@ -147,6 +150,14 @@ const lotes = esperados.map((i) => (mutante === 'rodizio' ? lote(semDono, i, tot
 const cargas = lotes.map((passos) => passos.reduce((soma, passo) => soma + (excecoes.segundos[passo] ?? LEVE), 0)), media = cargas.reduce((a, b) => a + b, 0) / (total || 1);
 if (Math.max(0, ...cargas) > media * 1.15) falhas.push(`CSD7 lotes desiguais: ${cargas.join(', ')} s; o maior passa de 15% acima da média e bate no limite do job`);
 for (const passo of Object.keys(excecoes.segundos)) if (!semDono.includes(passo)) falhas.push(`CSD7 ${passo} tem tempo em ci-sem-dono.json e já não é sem dono; tire de lá`);
+let fonteDoAviso = readFileSync('tools/eval/ci-sem-dono.mjs', 'utf8').replaceAll("from './", `from '${new URL('./', import.meta.url).href}`);
+if (mutante === 'tempo-velho-calado') fonteDoAviso = troca(fonteDoAviso, ' || duracao < declarado / 2', '');
+if (mutante === 'tempo-velho-com-pulado') fonteDoAviso = troca(fonteDoAviso, " && mutantes !== 'pulados'", '');
+const { envelhecidos } = await import(`data:text/javascript,${encodeURIComponent(fonteDoAviso)}`);
+const medida = (passo, duracao, resto = {}) => ({ passo, duracao, status: 'ok', ...resto });
+const velhos = envelhecidos([medida('encolheu', 130), medida('cresceu', 245), medida('sem-tempo', 68), medida('em-dia', 130), medida('curto', 12),
+  medida('sem-mutantes', 36, { mutantes: 'pulados' }), medida('vermelho', 1, { status: 'falhou' })], { encolheu: 781, cresceu: 141, 'em-dia': 120, 'sem-mutantes': 130, vermelho: 200 }).map(({ passo }) => passo).join(' ');
+if (velhos !== 'encolheu cresceu sem-tempo') falhas.push(`CSD12 o job avisaria de "${velhos}"; eram para aparecer só os tempos que mudaram de verdade: encolheu cresceu sem-tempo`);
 const engolida = mutante === 'falha-engolida' ? ci : troca(ci, new RegExp(`^(\\s*run: npm run ${COM_DONO})$`, 'm'), '$1 || true');
 if (!passosSemDono({ scripts, workflows: { ...workflows, 'ci.yml': engolida }, excecoes }).includes(COM_DONO)) {
   falhas.push(`CSD8 o ci.yml engole a falha de ${COM_DONO} com \`|| true\` e a conta deu o passo como coberto`);
