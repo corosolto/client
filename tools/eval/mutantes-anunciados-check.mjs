@@ -21,13 +21,14 @@
    Uso: node tools/eval/mutantes-anunciados-check.mjs [--mutante=anuncia-fantasma|executa-fantasma]
    ============================================================================ */
 import { readFileSync } from 'node:fs';
+import { scriptsComNotas } from './script-notes.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const MUTANTES = { 'anuncia-fantasma': 'MA1', 'executa-fantasma': 'MA2' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-const scripts = { ...pkg.scripts };
+const scripts = scriptsComNotas(pkg.scripts);
 
 /* Mutantes desta própria prova: uma régua-fake, nunca executada de verdade
    (só o TEXTO entra na análise — esta régua não roda `npm run`, só lê string),

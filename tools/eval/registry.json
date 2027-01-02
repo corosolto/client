@@ -1,6 +1,6 @@
 {
   "formato": 1,
-  "fontes": 3191,
+  "fontes": 3192,
   "contexto": {
     "fonte": "progress/KNOWN-BUGS.md",
     "commit": "86aeea14a780ef76c3b0c89b478ca93d8e33e052",
@@ -9,1159 +9,1159 @@
   "scripts": {
     "// ranking": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Relato de Ruben: fotos, perfis e times no placar; renderers reais e mutantes."
     },
     "// ranking-home": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Relato: status SSR contradizia o ranking carregado; 38 estados dos renderers reais, sem browser/rede."
     },
     "//bot:invasao_morro": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Partidas de robôs iguais na Invasão do Morro: vitória e abates por base com margem, posse das bandeiras, uso das rotas e robô parado. Demora minutos; não entra em portão."
     },
     "//build:cf": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Spike Cloudflare Workers (docs/runbooks/MIGRACAO-CLOUDFLARE.md): gera _headers/_redirects de borda.json e builda com o adapter Cloudflare fixo; deploy com `npx wrangler deploy`."
     },
     "//cabecas:prancha": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Desenha a hitbox de cabeça sobre o corpo, para olhar depois de `npm run cabecas` (BASE com o servidor de eval); a régua é eval:headshot-hitbox."
     },
     "//capture:urban-catalog-fit": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Browser único na porta 9475: 88 corpos frente/3/4, galeria das 34 famílias e 13 cards permission-needed sem arte."
     },
     "//cf:paridade": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Fase 1 da migração Cloudflare: compara status e headers do spike em workers.dev com a produção; manual, `npm run cf:paridade -- --alvo <url>`."
     },
     "//check:juncao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Depois de cada merge: os passos node rápidos do pr-fast, sem mutantes, na staging como ela ficou (tools/eval/juncao.mjs). Roda no Mac e no juncao-staging.yml; só avisa."
     },
     "//check:visual:browser": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Contratos públicos em Chromium: lobby completo e mira1P da AK. Exige BASE e Playwright instalado; não integra o fast Node."
     },
     "//check:visual:private": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "QA local de release com catálogo privado autorizado de pistol/deagle. Não executado em PR público/fork."
     },
     "//eval:ads1p-runtime-public": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Consumidor de runtime do ADS 1P na AK pública (GLB público, sem ativos privados): nominal mais mutante consumidor, ambos têm de passar."
     },
     "//eval:apilocal": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "29/12/2026: um teste local cadastrou um jogador na API de produção, porque o [vars] do wrangler.toml vencia a variável do teste. Sobe o astro dev com um registrador no lugar da produção: sem variável fala com o loopback, a variável vence o arquivo, e gravação para fora é recusada no servidor. Mutantes: destino-producao, variavel-ignorada, recusa-retirada, cookie-na-leitura, saida-crua, saida-global, navegador-direto, rede-privada-fora, destino-na-rede e publicado-embrulhado."
     },
     "//eval:arma-orientacao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "AO1-AO2: com o rot da CFG aplicado, a boca de cada uma das 26 armas é mais fina que a coronha e fica na metade dianteira — pega arma montada de costas. Mutante inverte-m4."
     },
     "//eval:authored-draw-timing": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Saque respeita timing gameplay no clipe e arco; Game/GLB reais, .33 bloqueado e .35 pronto para tiro. AK/non-gameplay e fallback preservados; mutantes causais sem aceite visual."
     },
     "//eval:authored-locomotion": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "LOCOMOTION 1P (docs/visual-consistency/MOVIMENTO-1P.md): gait Lissajous 1:2 causal no stepPhase do passo, ADS com zero exato, envelope exp(-dt/bobStopTau) na parada, pacote mão+arma rígido e granada/troca em porte sem offset congelado. AUD1C no invariants. 27 checks + 14 mutantes."
     },
     "//eval:authored-transition": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Fila de clipes, troca de arma, granada e split golden do caminho autorado terminam em pose Idle real; mounts-finitos pega fixture sem estado (NaN, não crash). A granada na espera não estica o braço esquerdo e o arremesso parte dela sem salto. AUD1B no invariants."
     },
     "//eval:authored-transition:poses": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "As poses da eval:authored-transition sem GLB, para ter dono no CI: o passo de contratos visuais de personagens."
     },
     "//eval:authored-weight": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "PESO 1P (docs/visual-consistency/PESO-1P.md): a AK atrasa no giro em torno do punho, reage ao pulo e ao pouso, e zera na mira cheia. Sem isto a arma parece colada na tela."
     },
     "//eval:boca-cano": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "BC1-BC4 (Gustavo, 28/10): clarão e traçante nascem a ≤3 cm da boca da arma do corpo em 3ª pessoa, nos bots e nos remotos, e no mesmo pixel (≤2 px) da boca do viewmodel em 1ª pessoa. Mutantes antigo (?bocacano=0), centro-arma e sem-norm."
     },
     "//eval:bordaperto": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "A borda do personagem: até 5 m tem a cor da luz do lugar e não a da facção, sem sumir e acompanhando a pintura; de 10 m em diante mantém a luz de antes e a cor da facção, em alta e baixa; até 10 m só acende no contorno, não em dobra fina nem em face plana. Resolve as contas do shader que applyCharFX entrega ao three. Dezessete mutantes, entre eles a borda de antes."
     },
     "//eval:bot-moving-loops": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Diagnóstico BUG-89: fixtures distinguem círculo em movimento de giro parado, ida e volta e reta; simulação real requer SIM_MOVING_LOOPS=1 npm run eval:bots"
     },
     "//eval:bots-perf": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Travamento com >4 bots: LOS do VIP memorizada, grade de colisores e índice de occluders cobrados por contagem na Flávio (7×7), com hash de partida idêntico com e sem cada correção. Três mutantes devem reprovar."
     },
     "//eval:bots-perf:browser": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Chrome com GPU, Flávio com 12 bots e CPU 4×: p95 do quadro e consultas de programa do three por quadro. Mutantes ia-antiga e render-antigo devem reprovar. Precisa de GPU; fora do check:fast."
     },
     "//eval:bracocolete": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O braço do mandrake não entra no tronco nem no colete: malha com pele, em centímetros e em área, com cada classe de arma, parado, andando, correndo, agachado, mirando, recarregando, no golpe, na granada e na troca. O ombro não murcha, a mão não sai da arma e o cotovelo não salta."
     },
     "//eval:brasilia_hd": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Planta A da Praça dos Três Poderes HD em cinza: cada peça no lugar e no giro da maquete (tools/eval/brasilia-hd-maquete.json, refeito por brasilia-hd-maquete.mjs), navegação entre bases e bandeiras, comprimento das três rotas, bases sem visada, passeio nas escadas e na trincheira, chão das cavas igual ao desenho, maior visada livre, armas por rota, colisor com face desenhada, orçamento de desenho, parte do caminho até as bandeiras fora da rota do centro, linhas livres acima de 120 m, mastros sob o teto, remendos de shader aplicados, pedra das peças sem textura esticada e placa reta na cuia do Congresso, cinco bandeiras fora do eixo da praça, anel de captura livre, duas entradas por bandeira, nomes que cabem no celular, hora do dia sorteada igual para a sala inteira, luz elétrica na hora sem sol, vidro da base transparente para quem nasce, material de peça presente no kit, vista da praça para os prédios sem cerca de muros rua sem cobertura solta, mata do fundo sem furo no horizonte, céu atrasado que não troca o reflexo da partida, morros sempre atrás da mata, cerca viva em cima do colisor dela, grama e broto rentes ao chão e à cerca e luz do céu assada com a praça de hoje e materiais da praça montada sem remendo dobrado nas três horas e calçada de pedra com giro próprio em cada pano e sombra com terra em volta de toda base pousada na calçada, asfalto até a guia, soleira na trincheira, anel de captura fora do buraco e barreira sem dobra riscada. Mutantes: lugar-deslocado, giro-trocado, escada-fechada, nascer-preso, rota-esticada, bandeira-deslocada, nascer-exposto, degrau-alto, cava-tapada, visada-aberta, menos-armas, pegada-gorda, malha-solta, bandeiras-no-eixo, muros-no-chao, mastro-inteiro, three-trocado, relevo-avesso, nevoa-no-biombo, laje-riscada, pedra-esticada, placa-torta, bandeira-no-pombal, bandeira-a-menos, bandeira-no-canteiro, salao-fechado, nomes-compridos, hora-por-cliente, noite-apagada, barreira-no-breu, poste-laranja, laje-de-barro, biombo-avesso, material-renomeado, textura-perdida, muros-em-fila, canteiros-em-fila, muro-na-rua, cinturao-aberto, ceu-atrasado, serra-parada, sebe-esquecida, luz-velha, broto-comprido, falha-trocada, tapete-curto, luz-dobrada, copa-avessa, palmeira-torta, tronco-a-prumo, tronco-reto, carta-parada, mata-apagada, leque-igual, leque-miudo, pedra-grande, junta-larga, desenho-apagado, base-limpa, contato-no-buraco, guia-solta, escada-sem-soleira, anel-no-buraco, contorno-no-buraco, dobra-riscada, mesa-sem-corpo, mesa-no-anel, moita-reta, pombo-no-muro, pombo-manso, poca-na-cava, palmeira-no-breu."
     },
     "//eval:brasilia_hd_placa": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Abre a Praça HD no navegador, desenha tudo uma vez e pergunta à placa se cada programa compila: manhã, tarde, noite e noite sem WebGL2 (PLA1), com piso de programas da Praça (PLA2), a hora e a versão do WebGL conferidas (PLA3) e a luz da calçada na fachada, também na baixa (PLA4). O eval:brasilia_hd lê o texto do shader em node e não vê erro de compilação: a noite sem WebGL2 tinha 10 materiais pretos com ele verde. CASOS=manha,noite escolhe os casos. Mutantes: noite-sem-placa, pedra-sem-varying, fachada-cinza."
     },
     "//eval:camera3p": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Com ?camera3p=2, a câmera de 3ª pessoa põe o corpo onde o Fortnite põe (faixas medidas em 22 quadros públicos), não atravessa parede nem chão, não vai e volta, deixa a cruz livre e em cima do ponto que o tiro acerta, e não muda o tiro. Sem a chave nada muda. Mutantes na própria régua. 2 min em node."
     },
     "//eval:cfborda": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Borda Cloudflare: cache stale e preenchimento frio serializados, dona do preenchimento segura a operação com waitUntil e quem espera nunca lê a Response de outra requisição (régua no workerd via wrangler dev), viewmodel R2 validado por SHA-256 antes de ETag/304, bootstrap não destrutivo, promoção serializada, cancelada por push mais novo e bloqueada para SHA obsoleto, rotas de cutover com propriedade e trava, áudio privado e deploy somente por push protegido. O runner exige exit 1 exato de cada mutante. Mutantes: sem-strip, vm-sem-etag, vm-304-antes-r2, vm-sem-sha, apex-301, apex-sem-worker-first, assets-sem-fallback, assets-intercepta-post, cache-ignora-etag, cache-sem-contadores, cache-sem-stale, cache-revalida-condicional, cache-preenche-condicional, cache-sem-single-flight, cache-sem-fill-flight, cache-aceita-legado, cache-dona-sem-waituntil, previa-sem-site, site-antes-do-bucket, espera-le-resposta-da-dona, staging-dispatch-arbitrario, prod-dispatch-arbitrario, prod-sem-candidato, prod-sem-preview-url, prod-promove-por-tag, prod-percentual-com-simbolo, preview-sem-provisionamento, preview-base-arbitraria, staging-sem-bootstrap, prod-sem-bootstrap, preview-sem-bootstrap, staging-mantem-obsoleto, prod-mantem-obsoleto, staging-sem-head-guard, prod-sem-head-guard, prod-gate-head-message, prod-bootstrap-comentado, prod-job-if-false, prod-verifica-condicional, prod-verifica-continua-erro, prod-verifica-decoy."
     },
     "//eval:chao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "CHR7: nenhuma malha atravessa o chao na pose assentada (idle/crouch/death). Catraca por personagem em chao_check.json — o teto de pe (CHR3) so olhava os PES, e por isso proerd/canarinho/lobisomem enterravam 75/75/45 cm de corpo na morte sem nada acusar (BUG-148). Mutante: afunda."
     },
     "//eval:character-normal-quality": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Normais dos quatro personagens revisados: fingerprint completo e continuidade dos grupos; contrato em docs/visual-consistency/NORMAIS-PERSONAGENS.md."
     },
     "//eval:checkoutleitura": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "dco, ratchet, os três decide e o classify só leem o que o `sparse-checkout` deles traz: roda os comandos de cada job na árvore dele e anota o que procuram. Mutantes: le-fora-em-python, le-fora-em-node, lista-pasta-fora, lista-curta, filtro-sem-lista-de-reguas, npm-sem-arvore, sem-lista, le-fora-no-shell, script-sem-medida e ausente-calado."
     },
     "//eval:chromiumdeps": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O Chromium do CI vem do cache e só vai ao espelho do apt quando falta pacote: em 28/12/2026 o espelho lento levou o passo de 21 s a 524 s. Roda o script com apt de mentira; CD1 a CD10, 22 mutantes."
     },
     "//eval:cla-ssr": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "ADR 0008: /clans/<id> sai do servidor com tag, nome, descrição, canonical e JSON-LD do clã, sem levar a sessão ao backend. Precisa de npm run build antes."
     },
     "//eval:client-snapshot-negotiation": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "v9 preferida, fallback v8, dez mutantes de negociação e ticket de nonce único no fallback WT→WS."
     },
     "//eval:community-inbox": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Central da conta (missões, avisos, mensagens) no community.js real: contadores, rascunho/idempotência do envio, leitura só dos ids recebidos e a DM escondida com a flag do servidor desligada. Mutantes: feature-off-entry, unsafe-text, dead-actions, retry-new-key, account-keeps-draft, stale-conversation-response, typing-during-send, failure-keeps-disabled, rerender-keeps-input-enabled, read-all-rows, ignore-message-badge, refresh-engole-render, portao-mudo."
     },
     "//eval:compartilhar": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "ADR 0008: botão único de compartilhar (Web Share ou cópia) e os 6 pontos ligados à URL certa, com mutantes."
     },
     "//eval:compartilhar-browser": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Fim de partida e ranking no hub de verdade: Web Share no celular, cópia no computador. Precisa de BASE com tools/eval/serve.mjs."
     },
     "//eval:construtor-input": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "regressão de grade sem limite e Backspace apagando objetos enquanto se edita texto"
     },
     "//eval:duel-metrics": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "BOT4 mede dano efetivo desde HP cheio; rajada final separada e mutantes impedem regressão do estimador."
     },
     "//eval:emotes-mocap": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Emotes de captura (capoeira, breakdance, gestos): pack único lazy, clipe de corpo inteiro retargetado por corpo, cápsula, arma guardada, cancelamento, laço/uma vez, LOD, ressincronia de rede e ids v9 só acrescentados, driver com clipe na partida e no lobby, texto público sem travessão; oito mutantes causais."
     },
     "//eval:emotes-roster": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Os 8 emotes de captura nos 74 corpos e 25 skins aprovadas pelo runtime real com skinning na CPU: chão, flutuação, cápsula e estica contra o assado por corpo; cinco mutantes causais."
     },
     "//eval:envruntime": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Achado 1 do spike CF: import.meta.env.<segredo> é inlinado no bundle SSR e wrangler secret put nunca chega nele. ER1 proíbe a leitura em src/ (use src/lib/env-runtime.ts); ER2 (--com-build local com sentinelas, ou --varre no build do CI com env SENTINEL_*) reprova valor inlinado no artefato. Mutantes: le-segredo e inlina-sentinela."
     },
     "//eval:estados3p": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Pack único lazy e estados extras 3P: strafe 8-way, recarga com pernas livres, hits por direção, flinch procedural quando o clipe de hit não toca, saque autoral com fallback procedural, granada pedida antes do pack, faca, vitória que segura parado e LOD; call sites medidos no Game real e strafe do bot do single-player com o sinal do jogador local; vinte mutantes causais."
     },
     "//eval:estadosassados": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Troca por ESTADO nos 74 BODIES (regra do dono, 09/11): substitui quando não há reprovação nova no QA do Studio, nenhum check que já reprovava piora > 10% e stretch [rig] não conta. Prova a decisão de cada estado, o veto de runtime idêntico ao catálogo canônico (régua existente e medição do lado ruim dela), o hash do arquivo publicado, o pé MEDIDO no clipe skinado, as refs de velocidade do manifest no glbchars e os keyframes do pack mesclado contra cada fonte coberta pelo QA. Mutantes pe-afundado, ref-global, regra-ruido, veto-forjado, veto-duplicado, veto-rig-duplicado e mesclado-adulterado."
     },
     "//eval:faca-porte": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "FP1-FP4: a faca tem porte de LÂMINA em 3ª pessoa (ponta ≥25° acima do porte de cano), vale no jogo e não só na vitrine. Evidência: tools/eval/asset-evidence/faca-3p-20261021/faca-3p-ab.png. Mutante lamina-como-cano."
     },
     "//eval:fora-do-ar": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Facção do passe: registro extensível, pack fixado por SHA, arte e preferência persistente; mutantes removem facção/avatar, restauram lista fixa e descartam seleção."
     },
     "//eval:fumaca-ao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "A SSAO não desenha os quadrados dos sprites nem o que está atrás da fumaça da granada (dono, 24/12/2026: 'a smoke fica quadriculada no jogo'). Navegador, uma sessão só: os sete mutantes rodam na mesma página, em toda execução."
     },
     "//eval:game-pages": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Contrato do HTML de todas as páginas do lobby e cobertura AEO, com mutações que quebram canonical, shell e índice."
     },
     "//eval:ge-007-cenario": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O link de cenário entra, reinicia e sai como prometido. Ficou sem dono no CI e vermelho desde 24/12/2026, quando o lobby saiu do main.js."
     },
     "//eval:golden-barrel": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Boca física da AK separada da mira; contrato causal no CI e --asset para o GLB real, sem aceite artístico."
     },
     "//eval:golden-skin-selection": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Pintura equipada em gold#pistol/ak no _loadFamily/Game reais: body nominal único, irmãs, mãos excluídas, poses/IBMs/matrizes/clips/câmera e AK sem pintura preservados. Sem pintura a PT-38 resolve gold#pistol no lançamento: o Game ativa a entrada pública (mount, mãos, clipes, sem legado) e o ADS real move o mount (sockets medidos, foco abaixo da cruz, volta ao quadril). Nominal e sete mutantes causais; não é aceite de pixels/decalque."
     },
     "//eval:grafite-fiel": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Assar o mesmo mapa duas vezes dá o mesmo grafite (#1109): G1 duas rodadas do gerador com checkpoint novo dão o layout byte a byte; G2 com um GLB derrubado o bake cancela e lista a falta, em vez de gravar outro layout. Precisa de BASE e navegador, como o gerador, por isso fica fora do check:fast. Mutantes: engole-falta."
     },
     "//eval:granada-porte": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "GP1-GP5: granada equipada tem precedência sobre a faca no viewmodel (o arremesso com a faca na mão acontecia fora de tela) e o lançamento curto do botão direito cai a menos de 65% do alcance do cheio. Mutantes faca-na-frente e forca-ignorada."
     },
     "//eval:granada-recarga-morte": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "GRM1-GRM5 (relatos do dono, 26/10/2026): arremesso em voo tranca o gatilho (a arma disparava POR CIMA da animação da granada), granada no meio da recarga CANCELA a recarga em vez de deixá-la correr escondida, morrer recarregando/arremessando para tudo na hora (nada de animação terminando na base nem granada nascendo no spawn) e a recarga serve SÓ a arma que recarregou (a pistola enchia o pente da AK). Mutantes sem-gate-arremesso, recarga-sobrevive, morte-nao-para, recarga-global."
     },
     "//eval:home-faq-maps": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "A resposta de mapas do FAQ da home (PT, EN e JSON-LD) diz quantos são e nomeia todos os mapas da vitrine /mapas. BASE obrigatório."
     },
     "//eval:hookorcamento": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O hook de push cabe em 2 min: a soma dos tempos medidos do HOOK (suites.mjs) fica no orçamento, nenhum diff acrescenta passo que o CI roda, e o que saiu do hook continua com dono no CI."
     },
     "//eval:hub-about-links": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Clica cada link do SOBRE O JOGO e do rodapé do hub, e os links de dentro da Privacidade e do Excluir dados embutidos: tudo fica no lobby, outra origem abre em nova aba, mailto sem aba. Mutantes revertem site-links.js. BASE obrigatório."
     },
     "//eval:hub-factions": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "A grade de grupos do SOBRE O JOGO lista exatamente os grupos com personagem em characters.js e cabe em 390, 780 e 1536 px. BASE obrigatório."
     },
     "//eval:hub-profile-links": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Perfil de jogador clicado dentro do lobby (ranking, link ?perfil=) abre na COMUNIDADE do hub, sem sair do jogo. APIs simuladas. BASE obrigatório."
     },
     "//eval:inspect-lado": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "IL1-IL4: a inspeção (tecla I) vira a arma de lado em 1ª pessoa mesmo sem clipe no pack, sem jogá-la pra fora do quadro. Evidência: tools/eval/asset-evidence/skin-inspect-20261021/inspect-ak-ouro.jpg. Mutante giro-fraco."
     },
     "//eval:invasao_morro": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Invasão do Morro: malha dos robôs, bases sem visada, nenhuma linha de tiro acima de 85 m, tempo das três rotas e da QUADRA, armas no chão e por rota, colisor com face desenhada, chão igual ao desenho, degrau e rampa, corpo andando as três rotas nos dois sentidos, anel de captura livre, nomes que cabem no celular, peso, nenhum lugar sem volta, quanto do mapa vê cada base, mapa parado na oficina, as três subidas usadas, quem nasce com 8 m livres no olhar e nenhum número quebrado no desenho. Mutantes: nascer-preso, aresta-entre-pisos, beco-fechado, nascer-exposto, visada-aberta, bases-perto, bandeira-puxada, menos-armas, pegada-gorda, parede-sumida, chao-afundado, degrau-alto, muro-na-escada, bandeira-no-muro, nomes-compridos, malha-pesada, fosso, braco-no-telhado, sem-tapume, solto-no-jogo, so-o-mais-curto, nascer-virado, cor-quebrada."
     },
     "//eval:javaporcos": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Horda da invasão: tamanho de onda e teto de vivos, fúria (abate, onda e relógio) com teto, raio de agressão e manada, comida antes do setor, corpo colado no groundHeightAt, pata no chão com pivô torto do GLB, rumo, contorno de muro, desistência de alvo inalcançável, som no abate e o DOMÍNIO (setor tomado/retomado, derrota em 75%, 3 frentes com rota, beco da onda 3, onda que vira no relógio, HUD com mini-mapa, controle no snapshot). 32 cláusulas, 25 mutantes."
     },
     "//eval:javaporcos-client-room": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Callbacks reais de salas: PvP separado da horda, seleção e modo explícitos; nominal e dez controles causais, com INFRA fechada."
     },
     "//eval:javaporcosaudio": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Vozes gravadas do javaporco (rosnado, carga, morte, horda e fuçar) no Sfx: duração na faixa, variação entre chamadas, teto de vozes simultâneas e ganho mestre. Mutantes: voz-muda, voz-clonada, teto-ignorado, ruido-estourado."
     },
     "//eval:javaporcoscidadeacessivel": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Cidade real: subida/descida da torre, três linhas de tiro, quatro casas com percurso completo, armas distribuídas e UV de madeira e proteção das bordas; seis mutantes."
     },
     "//eval:javaporcoscidadeinterface": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Cidade exclusiva, silêncio político, elenco solo4–8 e abates/avatar da horda no coop; três mutantes reais."
     },
     "//eval:javaporcosdirecao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Condução curva com obstáculos, flancos, espaçamento e apoios no deslocamento real; mutantes isolados."
     },
     "//eval:javaporcosintencao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Lixo antes da perseguição, entradas variadas, golpe visível, armas distribuídas e salto sobre coberturas. Três mutantes devem falhar somente na cláusula esperada."
     },
     "//eval:javaporcosinteriores": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Sobrados acessíveis, teto físico e mercearia aberta. Mutantes de porta, piso, teto, alimento, escada vazada, lateral e vizinha invasora."
     },
     "//eval:javaporcosloading": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Javaporco no palco de loading e retrato próprio no card Treta Pop, sem trocar as facções dos outros mapas. Mutante: humano."
     },
     "//eval:javaporcoslojas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Lojas reais: saque alcançável, dois estados visuais e contribuição ao domínio. Mutantes: loja-muda, loja-intacta, saque-sem-dominio, porta-fora, revirado-sem-oclusao e atravessa-porta."
     },
     "//eval:javaporcosnetpersonagem": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Eventos e roster J preservam modelo NPC sem bloquear cosméticos humanos."
     },
     "//eval:javaporcosreal": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Decodifica as gravações reais no navegador e mede o mix offline; BASE obrigatório. Mutantes: sintetico, sem-gravacao e cliente-mudo."
     },
     "//eval:javaporcossim": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Partida inteira da invasão no jogo real com bots: domínio por onda, bichos por frente, % que entra por beco e fúria aos 2/10 min. Instrumento do A/B, não régua."
     },
     "//eval:javaporcostresmapas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Três ambientes com layouts físicos distintos e os contratos da horda. Mutantes: layout-copiado, sem-horda, via-obstruida, silo-transparente, spawn-desnivelado e terreno-deslocado."
     },
     "//eval:jobsnavegador": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O PR para o staging roda só os jobs do portao-browser e do smoke-web que o diff alcança (scripts/ci/jobs-navegador.mjs). A régua prova quem pula e quem roda por tipo de arquivo, que a dúvida roda todos e que o agregador só aceita o pulo nomeado, com mutantes, node puro."
     },
     "//eval:juncao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Prova que a rodada da junção escolhe o passo novo, não fica verde sem medir todos, lista os merges desde a última verde e tem permissão mínima."
     },
     "//eval:lab-publico": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "LP1-LP3: nenhum laboratório em public/js (marca de dev fora da allowlist, órfão que escreve estado de jogo, allowlist vencida). Nasceu do achado do lote #1476: hd_lab.js era importável em produção."
     },
     "//eval:lajes-bots": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "bots do lajes: aresta andável em toda camada, origem de rota na camada certa e bot simulado pisando no térreo (dono, 26/08/2026)"
     },
     "//eval:lajes-browser": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "GLBs reais, fotos3:2 e percurso opcional por _updatePlayer; servidor exclusivo requerido"
     },
     "//eval:lajes-cache": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Reuso de geometrias do entorno de Lajes preserva buffers, RNG e mundo em duas builds; descarte unico e sem vazamento entre builds"
     },
     "//eval:lajes-ctf-surface": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "pintura CTF plana e apoiada nas lajes; preserva raio de captura"
     },
     "//eval:lajes-nav": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "corpo real em todos os nós e arestas: pontas em sólido também reprovam"
     },
     "//eval:lajes-vertical": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "cima × baixo do lajes: rota térrea + rota superior por par spawn↔bandeira, praça no meio com cover, e becos visíveis das lajes (dono, 25/08/2026)"
     },
     "//eval:landing-impact": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "LND1 a LND7: _updatePlayer despacha impacto normalizado, áudio escala, partículas legíveis nascem na lâmina d'água e a troca de qualidade não mantém draw call nem contamina cache."
     },
     "//eval:lisboa_rossio": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Rossio de Lisboa: navegação entre bases e bandeiras, bases sem visada, linhas livres acima de 120 m, distância das duas bases até as bandeiras, armas no chão e por rota, colisor com face desenhada, chão igual ao desenho, escadas andáveis, anel de captura livre, nomes que cabem no celular, orçamento de malhas e triângulos com as peças vestidas, procedência de todo arquivo gerado, onda da calçada no shader e parede sem furo. Mutantes: nascer-preso, arco-fechado, nascer-exposto, visada-aberta, bandeira-puxada, menos-armas, pegada-gorda, chao-afundado, degrau-alto, bandeira-no-quiosque, nomes-compridos, peca-pesada, tudo-denso, credito-apagado, modelo-perdido, material-novo, three-trocado, onda-esticada, parede-furada."
     },
     "//eval:lixo": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "LX1-LX6: PR não ADICIONA diário em plans/progress/prompts/content/references/asset-evidence, arquivo de raiz fora da allowlist, régua órfã em tools/eval, doc histórico (CONTINUATION/HANDOFF/STATUS/data/rodada) nem asset em public/img|video|models que nenhum código pede, nem arquivo em public/ que o .gitignore ignora. Base: merge-base origin/main (FILA_BASE no CI). --mutate prova as 6 cláusulas num clone de rascunho."
     },
     "//eval:lobbypegada": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Com ?porte=1234, o mandrake do lobby segura a AK como no jogo: dedos fechados, polegar do outro lado, indicador fora do gatilho, arma na mesma pegada, sem encolher na tela e sem trocar de pose na frente de quem olha. Mutantes na própria régua. 7 s em node."
     },
     "//eval:lobbypisca": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "A pose da vitrine do lobby não salta entre dois quadros seguidos, a 60 e a 120 Hz, em 7 corpos e 3 armas. A lobbyarmamao olha a cada 0,5 s e não via o defeito de um quadro só. Mutantes braco-solto e apoio-solto. 10 s em node."
     },
     "//eval:look": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Névoa da cor do horizonte: em todo mapa com visual próprio, e em cada hora do dia, a névoa que o jogo desenha tem a cor do céu na linha do horizonte (diferença até 8). Sem Python lê o valor assado em look-horizonte.json. Mutantes: fog, ceu, costura, ceu-ausente, ceu-forte."
     },
     "//eval:lookbinding": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Confere céu, fog, sol e hemi do builder real contra LOOK.penitenciaria; mutante corrego troca a chave de applyLook apenas em memória."
     },
     "//eval:lotes-do-diff": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O PR para o staging roda só os passos do pr-fast que o diff alcança (tools/eval/lotes-do-diff.mjs). A régua prova o mapa de dependências, que a dúvida roda tudo, que a lista não vaza e que o PR do staging para a main nunca pula nada."
     },
     "//eval:manga-tampa": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "MT1–MT8: fechamento e integridade da manga quantizada, incluindo normais sem colapso. Mutantes sem-tampa, tampa-crua e normal-int16; método em docs/visual-consistency/MANGA-NORMAIS.md."
     },
     "//eval:mantle-fluidez": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "MF1 a MF5: Espaço + frente atravessa beirada aprovada em 18 a 28 quadros, sobe antes de avançar, limita deslocamento por quadro, pousa no apoio seguro e encerra o estado no chão. Mutante teleporte."
     },
     "//eval:mantle-network": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "MN1 a MN3: respawn limpa travessia antiga, ack desloca a base absoluta e snapshot remoto anima progresso interpolado."
     },
     "//eval:map-fauna-curated": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Acervo Mint usado no mapa: binding, textura, rig e preload mobile; mutantes recusam fallback e fauna removida."
     },
     "//eval:mapas-paginas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "ADR 0008: uma página por arena em /mapas/<id> com head, og:image da arena, botão que abre o jogo nela e entrada no sitemap. Precisa de npm run build antes."
     },
     "//eval:match-pickups": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Armas grátis no chão só no Javaporcos (mapa comum nasce sem pickups); nele o filtro por modo de armas permanece; mutantes de whitelist, strip e filtro."
     },
     "//eval:material-valido": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Monta todos os mapas e cobra um Material de verdade em cada malha (MAT1), com o mapa montado (MAT2) e material físico em toda peça opaca (MAT3). O three pula calado a malha que recebeu outra coisa: as 11 placas da Piscina nunca apareceram."
     },
     "//eval:metaldocorpo": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Metal e rugosidade do arquivo valem só no corpo com a marca csPbr no material do GLB: sem a marca, material e shader saem iguais aos de hoje; com ela, o arquivo manda e o metal reflete ao menos a luz ambiente, com ou sem céu no mapa. Mutantes: ignora-arquivo, vale-para-todos, matiz-vence, metal-preto, ceu-tinge, so-sem-ceu, programa-trocado."
     },
     "//eval:miralente": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Mirando com luneta só a lente amplia: o tiro cai no retículo a 30 e a 60 m, o aumento e a precisão são os de ?lente=0, a arma chega ao olho no tempo da referência, a cruz e a lente nunca somem juntas, a lente não redesenha sombra, e a ótica de cada arma está onde a malha diz (com os GLB privados). Mira de ferro sobe no mesmo tempo, para na pose de antes e não tapa a tela no caminho (a AK do catálogo público, e as da fábrica com os GLB privados). Mutantes na própria régua. Cerca de 2 min em node."
     },
     "//eval:morteestavel": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Controlador real com AnimationMixer real: o viés direcional de morte não acumula rotação após clamp e reinicia ao reviver. Mutante: acumula."
     },
     "//eval:movimento-fluidez": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "MVF1 a MVF3: 90% da velocidade em 0,14 a 0,24 s, soltar dissipa 90% em 0,16 a 0,28 s e contra-strafe estabiliza em até 0,13 s. Mutante acel-dura restaura 92 m/s²."
     },
     "//eval:mp-reconexao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Volta ao servidor depois da queda: a sala certa, o prazo, a tentativa única e quem fica com a culpa. A cadeia roda também os nove defeitos plantados e exige que cada um reprove."
     },
     "//eval:mprecuo": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "lane 1, 13/10: Netcode.updateRemoteBot passava back=false e o remoto recuando tocava run para frente (moonwalk). Mede bot e humano remoto com yaw qualquer. Mutante: semrecuo"
     },
     "//eval:mutantes-anunciados": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Achado na #1132: o cabeçalho de comentário de um script eval prometia uma lista nomeada de mutações e o próprio script rodava só parte dela (e uma mutação executada nem estava citada). Compara os dois lados do package.json inteiro e reprova qualquer mutante anunciado que não roda ou executado que não foi anunciado. Mutantes: anuncia-fantasma e executa-fantasma."
     },
     "//eval:mutantes-do-diff": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O PR só refaz a prova (os mutantes) da régua que o diff alcança: arquivo, import, fonte citado, pasta varrida ou comando. A régua em si roda sempre, e o PR do staging para a main roda todos os mutantes. MD1 escolha, MD2 runner, MD3 CI; 8 mutantes."
     },
     "//eval:navmesh": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "grafo de navegacao: nenhum waypoint orfao (NM1), todo par com rota (NM2), todo waypoint alcancavel a pe e nenhum bolsao andavel fora da malha (NM3/NM4 no ferro_velho); mutantes orfao/grade/poda/aresta e --self-test"
     },
     "//eval:navmesh:todos": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "o mesmo gate nos 18 mapas registrados que usam a regra STEP*STEP*2.4; NM3/NM4 sao medidos e nao exigidos fora do ferro_velho"
     },
     "//eval:netcodec-v8": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Javaporcos usa wire v8 distinto; preserva bytes antigos, mantém o default canônico atual e recusa JSON com perda."
     },
     "//eval:normaislisas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Corpo do elenco sem cara de caco: arestas dobradas até 90° com os dois lados da normal a mais de 20° ficam abaixo de 1% (corpos nascidos lisos medem 0,0%; os em cacos mediam de 4,6% a 46,8%), e cada arquivo é a própria saída de smooth-normals.mjs --crease 120. Contrato em docs/visual-consistency/NORMAIS-PERSONAGENS.md. Mutantes: caco, tudo-liso."
     },
     "//eval:operacao-flavio-pernas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Bots em deslocamento no Flávio tocam locomoção: Game real em operacao_flavio com GLBs/mixer/extras reais; peso efetivo, fase do clipe e giro da coxa por metro na marcha, na rodada, em reta com lateral de ruído (com e sem pack) e no LOD 2. Mutantes reset-no-par, peso-velho e to-reinicia."
     },
     "//eval:passe": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Passe Sessão da Treta: o servidor decide XP, resgate e o que destrava; o client só manda {action:'claim', level}, visitante não resgata, personagem do passe fica travado até o inventário do servidor (trechos reais de main.js executados num vm, inclusive a escalação de bots da partida) e o anúncio sai uma vez por versão, esperando outro diálogo fechar em vez de desistir; o funil (modal_view, open) só sai com consentimento de medição. Fim de partida liquida de novo duas vezes (forçado, sem reaproveitar o pedido em voo), as novidades (nível, boas-vindas do nível 10, missão) saem do diff com a memória da conta+temporada, RESGATAR TUDO resgata um nível por vez, respeitando o rate limit, e tp/passe-festa.js executado prova que a troca de conta descarta celebração, level-up e avisos da conta anterior. Mutantes: xp-do-cliente, claim-sem-conta, personagem-travado-selecionavel, trava-local, partida-sem-trava, livre-ignora-trava, sorteio-com-travado, confirma-sem-trava, mp-pede-travado, lobby-sem-trava, sorteio-reserva-travado, passe-modal-repete, anuncio-fora-da-temporada, claim-duplo, claim-de-outra-conta, mock-pre-temporada, mock-resgate-pre-temporada, analytics-sem-consentimento, modal-sem-evento, tela-sem-evento, anuncio-desiste, bot-travado-fixado, forcado-devolve-voo, pedido-velho-sobrescreve, forcado-apaga-status, diff-sem-nivel, missao-repete, memoria-sem-conta, nivel-visto-cedo, resgatar-tudo-paralelo, resgatar-tudo-sem-limite, partida-sem-forcar, partida-uma-vez, festa-vaza-conta, festa-guarda-fila, novidade-de-outra-conta, esquecer-cedo e festa-aberta-fica."
     },
     "//eval:passe:browser": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Passe no lobby real com o /api/passe do mock (passe-mock.mjs): anúncio uma vez, também depois do anúncio da Operação Flávio na mesma visita, tela desktop e celular deitado com o pôster real das skins de arma, resgate, convite de login do visitante (o bônus de cadastro atrasado não reabre atrás dele) e cadeado no seletor, com o ＋ recusando escalar o travado como bot; funil modal_view/open só com consentimento. Conta no nível 10 com 10 resgatáveis: celebração de boas-vindas uma vez, grade 5×3 sem rolagem lateral, prévia 3D com dispose, aviso de missão uma vez, RESGATAR TUDO em sequência (tela e celebração), selo da aba e '+N XP do passe' no resultado com a 2ª liquidação. --mutantes prova que o anúncio repetido, o seletor sem trava, o resgate sem conta, o funil sem consentimento, o anúncio com prazo, o chip ＋ sumindo no travado, a skin sem pôster, o anúncio que desiste, o bot travado escalado, o convite de cadastro que volta, a celebração ausente, o resgate em paralelo, o selo parado, a prévia sem dispose, a trilha de volta à rolagem lateral, a missão repetida e o pós-partida sem a 2ª liquidação ou sem o bloco reprovam. Precisa de BASE (serve.mjs) e um navegador por vez."
     },
     "//eval:perfil-abas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "ADR 0008: /u/<perfil>/<aba> com canonical, robots, abas, conteúdo e JSON-LD próprios, no handler SSR do build. Precisa de npm run build antes."
     },
     "//eval:pesos-braco-perna": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Manga não segue a perna: todo GLB de personagem/skin com 0 vértice de braço pesado em UpLeg/Leg, legados no teto congelado (tools/eval/pesos-braco-perna-tetos.json); 6 mutantes."
     },
     "//eval:pintura-fabrica": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "PF1-PF6: a PT-38 pintada na rota da fábrica (X18) pinta só o grupo da arma, nunca a rig das mãos; o padrão vai ao espaço da malha TP da loja (sem cor chapada) e símbolo/letreiro nascem no osso Arma, na lateral da arma; trocar de pintura não empilha marcas; SVG de marca com width/height (sem isso o WebGL recusa o upload e a marca some). Evidência no jogo: corpo do PR #1315. Mutantes pintura-na-mao, sem-referencia e svg-sem-tamanho."
     },
     "//eval:piscina-graffiti-batch": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "A Piscina finaliza a geometria antes do grafite: lote estático antes da passada, costura Float32, exclusão só de pintura e paridade de colisão, tiro e spawn. O lote dos props autorais (batchAuthoredProps) leva a permissão de pintura do grupo que substitui (#1109). O controlador exige nominal e lote-sem-permissao com aplicação positiva nos quatro lotes e failset exato; CLI e infraestrutura não contam como detecção."
     },
     "//eval:portalembed": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Wrappers de portal (tools/portal/*) embedam o site: frame-ancestors do borda.json cobre cada ancestral, iframe no site com UTM e pointer-lock. 4 mutantes."
     },
     "//eval:portecurto": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Com ?porte=1234, o mandrake segura a pistola com as duas mãos parado, andando e mirando, corre com a esquerda fechada do lado dela, troca o pente na recarga, segura a faca pelo cabo com a outra mão em guarda e, com a granada equipada, mostra a granada no lugar da arma até o jogo criar a do arremesso. Roda todos os mutantes. 2 min em node."
     },
     "//eval:porteelenco": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Cada personagem e skin de ELENCO (porte3p.js) mira com a AK na postura do mandrake: coronha no ombro na medida do braço, rosto na arma sem focinho dentro dela, as duas mãos na arma, recarga sem girar, arma baixa por fora da barriga e braço fora do tronco. Roda no CI, por causa do tempo. Quem está fora da lista fica como antes."
     },
     "//eval:portelongas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O mandrake mira com cada arma longa como na prancha aprovada: olho na linha de visada, rosto na arma sem a luneta entrar nele, coronha no ombro e as duas mãos na arma, parado, andando, agachado, recarregando e no corpo de outro jogador. Na recarga, a mão esquerda tira o carregador daquela arma, e ele sai inteiro. A tabela de punhos bate com os GLBs do jogo."
     },
     "//eval:posters": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Proporção dos posters e montagem manual real em Praça/Posto: identidade, suporte e sobreposição, mais5mutantes causais; docs/visual-consistency/POSTERS-MANUAIS.md."
     },
     "//eval:postura": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Contrato de postura e movimento de quem segura arma: mão na arma, arma à frente e abaixo da cabeça, apoio livre, cotovelo humano, sem tremor correndo; Canarinho com cauda proporcional; dívida registrada encolhe, exceção declarada; mutantes provam as cláusulas."
     },
     "//eval:preparo": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "A partida inteira compila em paralelo atrás da tela de carregamento: cena, arma e passes de tela, com espera pela placa, prazo e sem prender o alvo quando algo falha (PRE1 a PRE5)."
     },
     "//eval:profile-character": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "perfil público fica legível sem arena; personagem vem da projeção autorizada e catálogo real, sem fallback inventado"
     },
     "//eval:rede3p": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Snapshot v9 até o rig real: crouch, recarga por borda e prazo monotônico, dança e ordenação; treze mutantes causais."
     },
     "//eval:reloadclips": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Contrato de recarga da família inteira: todo personagem fixado tem de trazer reload_rifle E reload_pistol no pacote do Studio, com o inventário inteiro conferido e cobertura completa exigida no CI (self-test com os mutantes registrados)."
     },
     "//eval:remotos3p": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Snapshot e eventos animam inclinação, dano, morte e saque remotos; quatro mutantes comprovam as entradas."
     },
     "//eval:render": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Abre o Escadão no navegador e cobra que a placa aceite todo programa do render, com e sem WebGL2 (REN1), e que a luz do céu já esteja assada quando a partida aparece, mais escura embaixo de telhado do que na rua (REN2). REN7 cobra linha escura sem cor na borda do quadro."
     },
     "//eval:retratohero": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Retrato hero só para ids com arquivo (ops-diag #1231). Mutantes: hero-fantasma, helper-cego e consumidor-cru."
     },
     "//eval:rig-census": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Deformação de skin nunca piora: censo CPU (5 poses sintéticas + clipes em 8 instantes) dos 74 corpos + 26 skins, tetos congelados por sha (tools/eval/rig-census-tetos.json, só descem), GLB novo no estrito 3,5×/2,5×, legado acima do estrito no próprio teto; 6 mutantes."
     },
     "//eval:rotas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "ADR 0008: cada tela do hub tem rota fixa; ida e volta da tabela, link antigo, 301 do borda.json, abas da comunidade e <base href>. Os mutantes provam que cada item morde."
     },
     "//eval:rotas-browser": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Deep-link, link antigo e voltar do navegador no hub de verdade. Precisa de BASE com tools/eval/serve.mjs numa porta própria."
     },
     "//eval:servertraffic": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Classificação de user-agent da contagem de borda (src/lib/server-traffic.mjs): bots de busca/IA/preview/automação fora, navegador interno de app (app/tiktok, app/instagram…) nomeado e continuando como browser. Nunca esteve em script desde a #988."
     },
     "//eval:shareorigin": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Links publicados usam corosol.to para compartilhar, enquanto canonical, OG e sitemap permanecem no host www; mutantes cobrem origem e SEO."
     },
     "//eval:shot-final-pose": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Emissão FP após pose/câmera finais com SkinnedMesh; cobre fila DOM/rede, pooling, destino balístico e mutações causais. Não certifica arte. Serviço visual: docs/visual-consistency/SHOT-FINAL-POSE.md."
     },
     "//eval:skin-cobertura": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "SC1-SC6: a pintura equipada alcança a arma inteira (corpo, pente, ferrolho e peça separada pelo splitParts) em 1ª pessoa e o corpo de 3ª pessoa nasce com ela. Evidência: tools/eval/asset-evidence/skin-inspect-20261021/skin-3p-ab.jpg. Mutantes so-o-corpo e marca-em-tudo."
     },
     "//eval:smoke": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "BUG-185+186+187 (29/09): o tiro não solta fumaça (só clarão sutil (≤15% da tela)+faísca+tracer legível, nascendo à frente da câmera), impacto de bala sem poeira e a granada FAZ smoke — domo cinza acima do chão, opaco, que bloqueia visão, FOG1 ≤ céu. Mutantes: fumaca, sem-fx, sem-tracer, sem-nuvem, transparente, acima-do-ceu, enterrada, tracer-fantasma, fumaca-no-impacto, clarao-grande"
     },
     "//eval:tp-cosmetic-source": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Corpo efetivo e origem declarada das luvas; contrato em docs/visual-consistency/TP-COSMETIC-SOURCE.md."
     },
     "//eval:tp-drip-source": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Fábrica Drip opt-in em memória: seleção explícita, atributos e bind preservados;7mutantes causais, controle de reindexação e2nominais. Não ativa variante distribuída nem aprova visual."
     },
     "//eval:tp-glove-origin": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Handle da origem efetiva do corpo TP, cache isolado e variante única; contrato em docs/visual-consistency/TP-GLOVE-ORIGIN.md. Não aprova arte ou fit."
     },
     "//eval:tp-identity": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Arma do bot e luva própria no corpo TP, GLBs reais em CPU; barreira fria, pacote completo, transientes e máscara preservados, mutantes causais e infra sem crédito. Sem aceite de raster."
     },
     "//eval:tpbackpedal": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Sentido de recuo local no controlador real, preservando autoridade e poses fora do recuo; mutantes no-back, wrong-sign e player."
     },
     "//eval:tpcotovelo": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O cotovelo em 3ª pessoa aponta para baixo e para fora, dobra para o lado do clipe, não salta entre quadros, a palma chega ao alvo e a arma não treme correndo, nos corpos de referência e nas skins com gripProfile. Mutantes: polo-invertido, dobra-torcida, treme, alcance-ignorado, ik-mudo, alvo-do-idle, quique-cru, clamp-de-uma-vez, poucas-passadas"
     },
     "//eval:tpguardamao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "A palma de apoio em 3ª pessoa cai sob o guarda-mão de cada arma longa, longe do carregador, e a tabela gerada bate com a malha. Mutantes: formula-antiga, pente, unidade, cano, longe, excecao-por-skin"
     },
     "//eval:tpjumpownership": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Ownership de salto interrompido e retorno com guards reais; CPU sem aprovação de pose, física ou Gamewire."
     },
     "//eval:tplocalshot": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Evento local de tiro TP, fase original, retorno parado e expiração no Game/controlador reais; prova CPU limitada sem aceite de arte."
     },
     "//eval:tppistola-giro": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Braço da pistola não gira sozinho parado (restauração antes do mixer) e o saque não passa dos 17,2° do desenho. A restauração tem prova própria em --verificar-mutante. Mutante: guarda-girado"
     },
     "//eval:tpporte": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Com ?porte=1234, o mandrake com AK segura a arma como nas pranchas aprovadas: arma presa na mão, cano parado, correndo e recarregando, olho na mira, dedo no gatilho, pente na mão e tiro sem atraso; sem a chave, com pistola e em quem está fora de ELENCO nada muda. Roda a régua, o jogo sem a chave e todos os mutantes. 40 s em node."
     },
     "//eval:tpquadril180": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "O mesmo giro dá a mesma pose em qualquer rumo do mapa: quadril e cano quadro a quadro iguais saindo de 0°, ±170° e 530°, com o ângulo acumulado ou em ±180°, e o quadril ainda atrasa e alcança. Mutantes rumo-sem-volta e quadril-colado. 4 s em node."
     },
     "//eval:tprajada": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "lane 1, 13/10: rajada 3P (SP e Netcode.updateRemoteBot) reiniciava o fadeIn do shoot a cada tiro e o mixer completava com a bind (peso 0,28, mão L a 30 cm). Mutante: fade"
     },
     "//eval:tprajada:salto": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "TPR5a, com a awp, tem que passar e reprovar sem a restauração dos braços antes do mixer (o salto do IK). Na ak o salto não chega ao teto de 2 cm"
     },
     "//eval:tpreloadpaired": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Regressão CPU da recarga pareada: GLBs e AnimationMixer reais, sem render."
     },
     "//eval:transport-stream": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Enquadramento e limite do stream WebTransport com mutante de regressao; nao mede rede real."
     },
     "//eval:treta-vitrine": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Vitrine SKINS NOVAS na aba JOGAR com a API da loja simulada. Precisa de BASE com tools/eval/serve.mjs numa porta própria."
     },
     "//eval:troca3p": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Trocar de arma em 3ª pessoa: a mão guarda a velha no lugar dela, sai dali com a nova e nada salta, em quem joga e em quem vê, parado, correndo, com granada, no meio da recarga e mudando de ideia; a arma nova está pronta quando o tiro libera. Game, Netcode e corpos reais. Roda todos os mutantes. 1 min em node."
     },
     "//eval:ui-v3": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Treta Pop (UI v3): tokens, fontes, padrão sem query, rollback ?ui=legacy e componentes contra o pacote design/treta-pop-2026-10-14; --mutantes prova que cada cláusula morde."
     },
     "//eval:ui-v3:carregamento": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Carregamento VS Treta Pop (telas 04, 14, 20) no Chrome com a partida real e os GLBs presos: forma por tamanho de time, elenco sorteado, barra única do LoadingManager, 4 telas, PT e EN, vagas online; --mutantes prova cada cláusula."
     },
     "//eval:ui-v3:hud": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "HUD Treta Pop (telas 05, 13 e 21) numa partida viva no Chrome: retratos vivo/morto, placar, vida, munição tabular, killfeed com headshot, dicas que somem, chat com abas e menu no nome, placar sem ping inventado, toque com alvos de 44 px; --mutantes prova cada cláusula."
     },
     "//eval:ui-v3:lobby": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Lobby Treta Pop (telas 02, 18 e 26) no Chrome: abas sem PASSE, ajustes com rótulo, JOGAR direto sem o Pronto pra treta, personagem no centro, party e quests honestas, PT e EN, 4 telas, gire o celular e rollback ?ui=legacy; --mutantes prova cada cláusula."
     },
     "//eval:ui-v3:lobby-flavio": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Painel da Operação Flávio no lobby medido no Chrome em 6 telas: primeiro painel, acima da caça ao Javaporco, sem cobrir nada e com a arte carregada; Quests e Novidades de skins embaixo de Amigos online sem entrar na partida (sem a coluna da direita, Quests fica na esquerda); história com arte e sem rolagem, Escape devolve o foco, JOGAR entra no operacao_flavio; --mutantes prova cada cláusula. Arte: npm run gen:lobby-flavio-arte (GPU)."
     },
     "//eval:ui-v3:modos": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Modo e mapa Treta Pop (telas 03 e 19) no Chrome: tela cheia, modo e mapa mudam a partida de verdade, busca, favoritos, NOVO com data real, aleatório, passos e segmentos, um primário, JOGAR, 4 telas, alvos de 44 px, PT e EN, rollback ?ui=legacy e o ＋ da escalação fora do nome; --mutantes prova cada cláusula."
     },
     "//eval:ui-v3:perfil": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Perfil e carreira Treta Pop (telas 10 e 11) no Chrome com APIs simuladas: cartão, edição ao lado com prévia ao vivo e settings sem chute, um lima por tela, números iguais aos do backend, partidas e patente, clã e convite, PT e EN, 4 telas e toque de 44 px; ?ui=legacy mantém a tela anterior."
     },
     "//eval:ui-v3:splash": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Splash Treta Pop (tela 01) no Chrome: arte em cover no primeiro quadro sem JS, etapas iguais aos sinais reais, JOGAR/ENTER, PT e EN, 4 telas e logo inteiro nas 6 artes; --mutantes prova cada cláusula."
     },
     "//eval:urlassinada": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Alerta #17: link pré-assinado de CDN (task record do Tripo/Meshy com Key-Pair-Id, X-Amz-Signature ou X-Goog-Signature na query) não entra em arquivo versionado, de qualquer tamanho, nem no worktree nem no índice; o erro cita só arquivo:linha, nunca a URL. Mutantes: url-assinada, url-assinada-grande e url-assinada-indice."
     },
     "//eval:vidrosempasse": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Vidro de prop do mapa não traz `transmission` do GLB para o jogo: o three redesenharia toda a cena opaca em todo quadro. O vidro continua transparente e com a opacidade do acervo. Roda com quatro mutantes."
     },
     "//eval:vm-carregador-repete": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "R1 da fila K: a amostra do carregador sai igual com e sem render entre o passo e a medida (bindMatrixInverse velho); mutante pose-velha"
     },
     "//eval:vm-enquadramento-idle": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "dono 10/11 (#1298/#1315): pistola pintada pequena, longe e vista por trás. FP parado no jogo real, 26 armas sem pintura + pistol/ak/m4/scar pintadas, em 16:9 e 3:2: arma dentro da tela com margem (longas saem só por baixo/direita), tamanho são, braço não domina a pistola, e a pintada com o centro, a área (±20%) e o eixo do cano (≤15°) da referência sem pintura (fuzis: AK golden aprovada). Local (navegador + catálogo pago); --assar grava o placar. Mutantes: pistola-longe, pistola-girada, fuzil-fora"
     },
     "//eval:vm-enquadramento-placar": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "CI do eval:vm-enquadramento-idle: placar assado medido sobre o vmconfig/GLBs atuais, cobrindo 16:9 e 3:2 × 26 armas + 4 pintadas, toda célula re-julgada VERDE. Hash também cobre PISTOLS, CFG.len e a pintura de cada célula. Mutantes: goldframe-antigo, len-do-molde, outra-pintura, sem-pistola-pintada, celula-duplicada, pistola-longe"
     },
     "//eval:vm-launch": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "chave tudo-ou-nada do viewmodel: VM_LAUNCH só com as 26 armas + granada ready, e o runtime não ativa pela metade (dono, 23/09/2026)"
     },
     "//eval:vm-manga-oca": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "ponta da manga K nunca no quadro, em todo clipe e no arco de saque (crítico cego r2, 23/09/2026); mutantes sem-extensao e extensao-curta ficam vermelhos"
     },
     "//eval:vm-maos-armas": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "mãos do time iguais em toda arma (BUG-85, #1128): as 26 armas de WEAPON_IDS em cada rota servida (padrão e com pintura) e a faca, GLB real; identidade por facção e rig de mão da linha (A golden, K fábrica, L faca); a pistola pintada fica no X18 da fábrica, sem dívida declarada. Sem catálogo privado as rotas fab# saem NÃO MEDIDAS; eval:vm-maos-armas-catalogo as exige. O controlador exige nominal e cada caso de HAND_CASES, com recibos de aplicação e failset exato; erros de CLI/I/O/infra não contam como detecção."
     },
     "//eval:vm-maos-time": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "mãos por time em todo viewmodel (26 armas, faca K e L, granada, AK golden) × facção jogável, no jogo real: atlas do time e a mesma cor de luva/manga em todas as armas; escala do motivo na tela golden × AK K (±15%, sonda); mutantes golden-sem-time, faca-time-errado, atlas-trocado"
     },
     "//eval:vm-orientacao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "malha da arma de trás para frente (ICP girado 180°: sks/mosin/svd/m400, crítico cego L3–L5 23/09/2026); mutante original = catálogo Codex fica vermelho"
     },
     "//eval:vm-pente-na-mao": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "carregador/clipe visível na mão durante a recarga, no jogo real, com piso medido na AK golden (VM-FIX-MAGS)"
     },
     "//eval:vm-placar": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "PORTÃO DA #679: o alvo fica visível ao mirar em TODO o catálogo (26 armas) em 3:2 E 16:9. As réguas de imagem (vm-reguas) precisam do catálogo privado e de navegador, então o CI cobra o placar assado: P1 medido sobre as entradas atuais (tocar pose/fov/limiar sem remedir = vermelho nos dois aspectos), P2 vermelho com dono, P3 vermelho novo ou piorado com VM_LAUNCH. Mutantes: placar-velho, sem-dono, chave-ligada, celula-nova, pose-defeituosa (devolve a receita de foco do ADS sem o off[1]=-0,08) e quadro-pistola (goldFrame da PT-38 fora do placar)"
     },
     "//eval:vm-rede": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Fixture do viewmodel publicado no portão de armas (CI 17/11: 500, ECONNRESET e timeout em rajada): 5xx, conexão cortada e timeout voltam com espera exponencial e teto; 404 e bytes/sha256 fora do manifesto reprovam na 1ª ida; concorrência limitada; erro final lista cada tentativa. Mutantes: sem-retry, retenta-404, retenta-bytes-errados, sem-checar-bytes, sem-limite."
     },
     "//eval:vm-relevo-luva": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "LUVA 1P (docs/visual-consistency/LUVA-1P.md): a cor do time não apaga costura, painéis e pregas da luva da fábrica. Sem isto a mão vira massa lisa."
     },
     "//eval:vm-reload-prop-snap": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Pente e cartucho da SKS (e a cinta da LMG) voltavam à pose de bind no último quadro da recarga e cruzavam a tela no fade para o idle."
     },
     "//eval:vm-serving-prod": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "entrega privada do viewmodel em produção: publicado (dist ou --url=) bate com o manifesto por SHA-256, cabeçalhos e vínculo com VM_BYTES; docs/reports/VM-ENTREGA-PRODUCAO.md"
     },
     "//eval:vm-teto": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "dono 30/09: em monitor grande a arma crescia sem limite. Acima de 1920 px de largura ela para de crescer, ancorada no canto; ADS e telas menores intactos. Mutante: sem-teto"
     },
     "//eval:vm-troca-sem-legado": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Playtest 06/11: a 1ª troca para a secundária ia ao legado antes do autorado. O jogo monta oculto o pacote da primária e da secundária (prime); navegador real com catálogo local. Mutante sem-prime (?vmprime=0) mostra o legado."
     },
     "//eval:weapon-passe": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "PAS1-PAS8: recompensas fora da loja e orçamento; textura de corpo dentro de PATTERN_TEXTURE_BUDGET; posse e equipamento; pintura M4/SCAR; LAM0-LAM4: faca do passe com lâmina de aço original, pintura só no cabo/guarda e marcas só gravadas na lâmina (1P e 3P). Mutantes causais, incl. lamina-envelopada, marcas-no-cabo e letreiro-branco."
     },
     "//eval:weapon-preview-video": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "PV1-PV8: 40 skins de AK/pistola têm WEBM VP9 960x540 próprio; a loja troca a fonte por item/pack e o mutante compartilhado precisa reprovar."
     },
     "//eval:weapon-skin-body": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "WB1: toda imagem pintada fica dentro da silhueta renderizada do corpo da arma nas duas laterais; o mutante extravasar amplia os planos 2,4x e precisa reprovar."
     },
     "//eval:wfcheckout": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Job que só lê histórico ou poucos arquivos faz checkout leve. Mutantes: checkout-pesado, registro-orfao, merge-sem-blob e steam-source-default."
     },
     "//eval:wfpurge": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Purge da Cloudflare no prod-watch é best-effort (token sem zona não derruba o probe). Mutantes: parse-cru, sem-continue e purge-mudo."
     },
     "//eval:xpixel": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Código-base do pixel do X insere o <script> do uwt.js (ops-diag #1231: insertBefore recebia a função twq). Mutante: insere-funcao."
     },
     "//gen:brasilia-ceu": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Assa a luz do céu e o rebote da Praça HD em kit/ceu-assado.webp, com as peças do disco, sem navegador. Refazer quando a C30 de eval:brasilia_hd reprovar. Cerca de 2 min com 10 núcleos."
     },
     "//gen:pack-media": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Avatar, hero, recorte e vídeo de seleção dos personagens de pack Studio, renderizados no charvideo.html (BASE com /packs/ servido). Resultado: tools/eval/char-result-stills.mjs."
     },
     "//mut:mantle": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "MNT2 recusa teto de 0,60 m e MNT3 detecta ilha sintética aberta sem a trava de território."
     },
     "//studio:pack": {
       "classe": "morto",
-      "origem": "package.json",
+      "origem": "tools/eval/script-notes.json",
       "motivo": "Cabeçalho documental; não é comando executável.",
       "texto": "Verify and install immutable Studio packs locally; installation never enables runtime loading."
     },
@@ -3267,8 +3267,8 @@
         "tests/map-fauna-support.test.mjs:45",
         "tests/map-fauna-support.test.mjs:46",
         "tests/map-fauna-support.test.mjs:7",
-        "tests/script-registry.test.mjs:28",
-        "tests/script-registry.test.mjs:30",
+        "tests/script-registry.test.mjs:31",
+        "tests/script-registry.test.mjs:33",
         "tests/smoke/chat-sala.spec.js:403",
         "tools/audio/ambiente-mapas.mjs:41",
         "tools/audio/fu-rollback-apply.mjs:6",
@@ -6053,7 +6053,7 @@
         "tools/eval/portao-gatilho-check.mjs:515",
         "tools/eval/release-check.mjs:594",
         "tools/eval/release-check.mjs:610",
-        "tools/eval/script-registry.mjs:148",
+        "tools/eval/script-registry.mjs:147",
         "tools/eval/seo-check.mjs:127",
         "tools/eval/seo-check.mjs:141",
         "tools/eval/seo-check.mjs:143",
@@ -21726,8 +21726,8 @@
         "tests/character-preview-media.test.mjs:485",
         "tests/character-preview-media.test.mjs:486",
         "tests/character-preview-media.test.mjs:487",
-        "tests/script-registry.test.mjs:40",
-        "tests/script-registry.test.mjs:44",
+        "tests/script-registry.test.mjs:43",
+        "tests/script-registry.test.mjs:47",
         "tests/treta-manifest-readiness.test.mjs:17",
         "tests/treta-manifest-readiness.test.mjs:185",
         "tests/treta-manifest-readiness.test.mjs:237",
@@ -22535,8 +22535,8 @@
         "src/pages/index.astro:17",
         "src/pages/sobre.astro:131",
         "tests/audio-manifest-migration.test.mjs:31",
-        "tests/script-registry.test.mjs:51",
-        "tests/script-registry.test.mjs:54",
+        "tests/script-registry.test.mjs:76",
+        "tests/script-registry.test.mjs:79",
         "tools/anim-pack.mjs:80",
         "tools/audio/ab-local.mjs:17",
         "tools/audio/ab-local.mjs:311",
@@ -22715,15 +22715,14 @@
         "tools/eval/publish-packs-check.mjs:260",
         "tools/eval/publish-packs-check.mjs:98",
         "tools/eval/recoil-contract-check.mjs:5",
-        "tools/eval/script-registry.mjs:101",
-        "tools/eval/script-registry.mjs:105",
-        "tools/eval/script-registry.mjs:109",
-        "tools/eval/script-registry.mjs:68",
+        "tools/eval/script-registry.mjs:100",
+        "tools/eval/script-registry.mjs:104",
+        "tools/eval/script-registry.mjs:108",
+        "tools/eval/script-registry.mjs:69",
         "tools/eval/script-registry.mjs:71",
-        "tools/eval/script-registry.mjs:72",
-        "tools/eval/script-registry.mjs:85",
-        "tools/eval/script-registry.mjs:88",
-        "tools/eval/script-registry.mjs:95",
+        "tools/eval/script-registry.mjs:84",
+        "tools/eval/script-registry.mjs:87",
+        "tools/eval/script-registry.mjs:94",
         "tools/eval/sonda-filho-check.mjs:83",
         "tools/eval/sonda-filho.mjs:41",
         "tools/eval/sonda-filho.mjs:43",
@@ -23036,7 +23035,7 @@
         "tools/eval/profile-card-contract.mjs:29",
         "tools/eval/profile-card-contract.mjs:33",
         "tools/eval/profile-card-contract.mjs:38",
-        "tools/eval/script-registry.mjs:33",
+        "tools/eval/script-registry.mjs:34",
         "tools/eval/workflow-checkout-check.mjs:127",
         "tools/eval/workflow-checkout-check.mjs:128",
         "tools/eval/workflow-checkout-check.mjs:130",
@@ -24607,7 +24606,7 @@
         "tools/eval/mutante-semantico-proof-check.mjs:18",
         "tools/eval/mutante-semantico-proof-check.mjs:34",
         "tools/eval/mutante-semantico-proof-check.mjs:61",
-        "tools/eval/mutante-semantico-proof.mjs:42",
+        "tools/eval/mutante-semantico-proof.mjs:43",
         "tools/eval/net-event-id-proof.mjs:18",
         "tools/eval/net-event-id-proof.mjs:24",
         "tools/eval/net-rate-frozen-proof.mjs:16",
