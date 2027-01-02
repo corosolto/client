@@ -34,6 +34,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { modulosMutados } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -68,26 +69,9 @@ if (MUT === 'ignora-hash') {
   redeFonte = redeFonte.replace('if (simNo && nossoSim) return simNo === nossoSim;', '');
   if (redeFonte === antes) { console.error('mutante não encontrou a comparação de simHash em nos-rede.js'); process.exit(1); }
 }
-/* Os módulos mutados vivem AO LADO dos originais para que os imports relativos resolvam na
-   árvore de verdade. O NetClient mutado aponta para a paridade mutada: testar só a função pura
-   deixaria o caminho real do welcome medindo a regra original. */
-const mutaParidade = MUT === 'aceita-tudo' || MUT === 'ignora-hash';
-const redeAlvo = mutaParidade ? path.join(ROOT, `public/js/.nos-rede-mutante-${process.pid}.js`) : REDE_SRC;
-const netAlvo = MUT ? path.join(ROOT, `public/js/.net-mutante-${process.pid}.js`) : NET_SRC;
-if (mutaParidade) {
-  const antes = netFonte;
-  netFonte = netFonte.replace("from './nos-rede.js';", `from './${path.basename(redeAlvo)}';`);
-  if (netFonte === antes) { console.error('mutante não encontrou o import de nos-rede.js em net.js'); process.exit(1); }
-}
-if (mutaParidade) fs.writeFileSync(redeAlvo, redeFonte);
-if (MUT) fs.writeFileSync(netAlvo, netFonte);
-let mod, netMod;
-try {
-  [mod, netMod] = await Promise.all([import(pathToFileURL(redeAlvo).href), import(pathToFileURL(netAlvo).href)]);
-} finally {
-  if (mutaParidade) fs.unlinkSync(redeAlvo);
-  if (MUT) fs.unlinkSync(netAlvo);
-}
+/* Os dois carregam juntos: o NetClient usa a paridade mutada, e não só a função pura. */
+const importa = modulosMutados(new Map([['nos-rede.js', redeFonte], ['net.js', netFonte]]));
+const mod = await importa('nos-rede.js'), netMod = await importa('net.js');
 
 const { VERSION } = await import(pathToFileURL(path.join(ROOT, 'public/js/version.js')).href);
 const compativel = mod.versaoCompativel;

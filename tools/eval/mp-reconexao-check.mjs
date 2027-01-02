@@ -5,8 +5,9 @@
    quantas entradas correm ao mesmo tempo.
    Uso: node tools/eval/mp-reconexao-check.mjs [--mutante=atropela|ignora-sala|sem-prazo|culpa-quem-entra|insiste-fora|desiste-cedo|solta-a-trava|sessao-errada|olha-a-propriedade|queda-por-cima] */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const MUTANTES_NET = {
@@ -54,13 +55,7 @@ function muta(fonte, troca) {
   return mutado;
 }
 const js = (nome) => new URL(`../../public/js/${nome}`, import.meta.url);
-let netUrl = js('net.js'), copia = null;
-if (MUTANTES_NET[MUT]) {
-  copia = js(`.net-reconexao-${process.pid}.js`);
-  writeFileSync(copia, muta(readFileSync(netUrl, 'utf8'), MUTANTES_NET[MUT]));
-  netUrl = copia;
-}
-const { insistirNaReconexao } = await import(netUrl.href).finally(() => { if (copia) rmSync(fileURLToPath(copia), { force: true }); });
+const { insistirNaReconexao } = await moduloMutado('net.js', muta(readFileSync(js('net.js'), 'utf8'), MUTANTES_NET[MUT]));
 
 const falhas = [];
 const cobra = (regra, ok, msg) => { console.log(`${ok ? '  ok  ' : '  FALHA'} ${regra} · ${msg}`); if (!ok) falhas.push(regra); };

@@ -19,10 +19,11 @@
  *
  *   node tools/eval/brasao-versao-check.mjs
  */
-import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { versoes, fonte, OUT } from '../gen-brasoes-versao.mjs';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (!['', 'defasado', 'sem-v', 'tela-crua', 'tela-torta'].includes(MUTANTE)) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(1); }
@@ -48,9 +49,7 @@ if (MUTANTE === 'sem-v') {
   const src = readFileSync(PLACAR, 'utf8');
   const mut = src.replaceAll('${urlDoBrasao(', '${((l) => `img/brasoes/${l}.png`)(');
   if (mut === src) { console.error('MUTANTE NAO APLICOU: sem-v'); process.exit(1); }
-  const copia = PLACAR.replace('placar.js', `.mut-placar-${process.pid}.js`);
-  writeFileSync(copia, mut);
-  try { ({ Placar } = await import(pathToFileURL(copia).href)); } finally { rmSync(copia, { force: true }); }
+  ({ Placar } = await moduloMutado('placar.js', mut));
 }
 const urlsBoas = (urls) => urls.length > 0 && urls.every((u) => {
   const m = u.match(/img\/brasoes\/([a-z][a-z0-9-]*)\.png\?v=([0-9a-f]{12})$/);

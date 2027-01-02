@@ -36,7 +36,7 @@
      SP1  SP com cada categoria em cada lado: rótulo/sigla/brasão/chip seguem E/B;
           a viewmodel continua usando o lado como antes.
 
-   MUTANTES (em memória; o disco não é tocado, salvo a cópia temporária do game.js)
+   MUTANTES (em memória; o disco não é tocado)
      --mutante=rotulo-categoria   devolve rótulo/sigla/brasão/chip/cartão à categoria -> ML1-ML5 vermelhas
      --mutante=maos-lado          aplica `faction = side` também online (mão vira o lado) -> ML6 vermelha
      --mutante=bandeira-categoria devolve o pano do CTF online a `_factionOf(dono)`  -> ML7 vermelha
@@ -50,6 +50,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as H from './harness.mjs';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -87,22 +88,13 @@ let netSrc = fs.readFileSync(path.join(RAIZ, 'public/js/netgame.js'), 'utf8');
 if (MUT === 'bandeira-categoria') netSrc = troca(netSrc, 'const fac = pt.owner || null;', 'const fac = pt.owner ? game._factionOf(pt.owner) : null;', 'netgame.js');
 if (MUT === 'chip-inimigo-faccao') mainSrc = troca(mainSrc, "nomeTimeJavaporcos(ehMapaJavaporcos(currentMap) ? 'horde' : '', 'B') || FACTION_NAME[ladoDele]", "nomeTimeJavaporcos(ehMapaJavaporcos(currentMap) ? 'horde' : '', 'B') || FACTION_NAME[currentEnemyFaction]", 'main.js');
 
-/* O Game mutado mora numa cópia IRMÃ do game.js (mesma pasta, então os imports relativos
-   resolvem) que some no fim. Sem mutante de game.js, o Game é o do harness. */
-let Game = H.Game, copia = null;
+let Game = H.Game;
 if (gameSrc !== fs.readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8')) {
-  copia = path.join(RAIZ, 'public/js', `.mut-rotulo-${process.pid}.js`);
-  fs.writeFileSync(copia, gameSrc);
-  try {
-    ({ Game } = await import(pathToFileURL(copia).href));
-    Game = H.comMapa(Game);
-  } finally { fs.rmSync(copia, { force: true }); }
+  Game = H.comMapa((await moduloMutado('game.js', gameSrc)).Game);
 }
 let makeNetcode;
 if (netSrc !== fs.readFileSync(path.join(RAIZ, 'public/js/netgame.js'), 'utf8')) {
-  const c = path.join(RAIZ, 'public/js', `.mut-rotulo-net-${process.pid}.js`);
-  fs.writeFileSync(c, netSrc);
-  try { ({ makeNetcode } = await import(pathToFileURL(c).href)); } finally { fs.rmSync(c, { force: true }); }
+  ({ makeNetcode } = await moduloMutado('netgame.js', netSrc));
 } else ({ makeNetcode } = await import(pathToFileURL(path.join(RAIZ, 'public/js/netgame.js')).href));
 
 /* ── pedaços do main.js, executados como estão ─────────────────────────────────── */
