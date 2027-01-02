@@ -257,8 +257,7 @@ export function setWeaponModel(id, scene) { _cache.set(MODEL_ALIAS[id] || id, sc
 export function weaponCFG(id) { return CFG[id] || CFG.awp; }
 // One-handed weapons get no support hand on a handguard.
 export const ONE_HANDED = new Set(['pistol', 'deagle', 'revolver38', 'knife']);
-// Sidearm slot (tecla 2). Everything else except the knife is a primary (tecla 1).
-export const PISTOLS = new Set(['pistol', 'deagle', 'revolver38']);
+export { PISTOLS } from './data/weapon-profiles.js';
 
 // Pontos de empunhadura no espaço local do grupo do weaponModel() (grip na origem,
 // cano apontando +Z), em metros; null p/ 1 mão. support = palma de apoio de cada arma na 3ª pessoa

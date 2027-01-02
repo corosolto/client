@@ -33,3 +33,6 @@ export function perfilArma(id) {
   if (!Object.prototype.hasOwnProperty.call(PERFIS_ARMAS, id)) throw new Error(`Arma sem ficha balística: ${id}`);
   return PERFIS_ARMAS[id];
 }
+
+// Sidearm slot (tecla 2). Everything else except the knife is a primary (tecla 1).
+export const PISTOLS = new Set(['pistol', 'deagle', 'revolver38']);
