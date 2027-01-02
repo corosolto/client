@@ -21,6 +21,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MAP_IDS, MAPAS_PARADOS, MAP_IDS_JOGAVEIS } from '../../public/js/maps.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUTANTES = ['aceita-lixo', 'sem-filtro-parados', 'rodizio-torto'];
@@ -33,7 +34,7 @@ const trocar = (de, para) => {
   script = script.replace(de, para);
 };
 if (mutante === 'aceita-lixo') trocar("!/^-?\\d+$/.test(bruto)", 'false');
-if (mutante === 'sem-filtro-parados') trocar('IDS.filter((id) => !PARADOS.has(id))', 'IDS.slice()');
+if (mutante === 'sem-filtro-parados') trocar('.filter((m) => !m.parado)', '');
 if (mutante === 'rodizio-torto') trocar('JOGAVEIS[((hora % JOGAVEIS.length)', 'JOGAVEIS[((hora % (JOGAVEIS.length - 1))');
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'rodizio-'));
@@ -42,11 +43,7 @@ writeFileSync(alvo, script);
 const rodar = (...args) => spawnSync(process.execPath, [alvo, ...args], { cwd: ROOT, encoding: 'utf8' });
 
 const falhas = [];
-const reg = readFileSync(path.join(ROOT, 'public/js/maps.js'), 'utf8');
-const ini = reg.indexOf('export const MAPS = {');
-const registro = [...reg.slice(ini, reg.indexOf('\n};', ini)).matchAll(/^ {2}([a-z][a-z0-9_]*):\s*\{/gm)].map((m) => m[1]);
-const parados = [...((reg.match(/MAPAS_PARADOS = new Set\(\[([\s\S]*?)\]\)/) || [])[1] || '').matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]);
-const esperado = registro.filter((id) => !parados.includes(id));
+const registro = MAP_IDS, parados = [...MAPAS_PARADOS], esperado = MAP_IDS_JOGAVEIS;
 if (registro.length < 2 || !parados.length) falhas.push('a régua não leu o registro ou MAPAS_PARADOS de maps.js');
 
 const lista = rodar('--lista').stdout.trim().split('\n').filter(Boolean);

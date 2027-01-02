@@ -7,21 +7,16 @@
    fotografa UM mapa por hora, em rodízio: o mapa da hora H é jogaveis[H % N]. Com N
    jogáveis, cada mapa é refotografado a cada N horas (`--lista` mostra quais são).
 
-   A lista sai do registro (`public/js/maps.js`), pelo mesmo parse do gl-shots.mjs, menos
-   MAPAS_PARADOS: mapa novo entra no rodízio sozinho, mapa parado sai sozinho.
+   A lista sai do catálogo do jogo (`public/jogo/catalogo.json`), menos os parados: mapa novo
+   entra no rodízio sozinho, mapa parado sai sozinho.
 
    Uso: node tools/eval/gauntlet-rodizio.mjs [--hora=<inteiro>] [--lista]
    ============================================================================ */
 import { readFileSync } from 'node:fs';
 
-const REG = readFileSync('public/js/maps.js', 'utf8');
-const BLOCO = REG.slice(REG.indexOf('export const MAPS'), REG.indexOf('\n};', REG.indexOf('export const MAPS')));
-const IDS = [...BLOCO.matchAll(/^\s{2}([a-z][a-z0-9_]*)\s*:\s*\{/gm)].map((m) => m[1]);
-const PARADOS_BLOCO = (REG.match(/MAPAS_PARADOS\s*=\s*new Set\(\[([\s\S]*?)\]\)/) || [])[1] || '';
-const PARADOS = new Set([...PARADOS_BLOCO.matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]));
-const JOGAVEIS = IDS.filter((id) => !PARADOS.has(id));
+const JOGAVEIS = JSON.parse(readFileSync('public/jogo/catalogo.json', 'utf8')).mapas.filter((m) => !m.parado).map((m) => m.id);
 if (JOGAVEIS.length < 2) {
-  console.error('gauntlet-rodizio: registro de mapas não parseado — falhar alto é melhor que fotografar o nada');
+  console.error('gauntlet-rodizio: catálogo de mapas vazio — falhar alto é melhor que fotografar o nada');
   process.exit(1);
 }
 if (process.argv.includes('--lista')) { console.log(JOGAVEIS.join('\n')); process.exit(0); }
