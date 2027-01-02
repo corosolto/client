@@ -223,6 +223,7 @@ function jogoFalso({ mundo = mundoFalso(), jogadorEm = [0, 0], settings } = {}) 
       return { sp: VEL_BASE, walking: false, sprint: false };
     },
   };
+  game.portasModos = { documento: globalThis.document, janela: globalThis.window };
   const modo = criarInvasaoJavaporcos(game);
   modo.state.mutante = mutante;
   return { game, modo, sons, eventos, danos, player };

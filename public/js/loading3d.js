@@ -90,7 +90,7 @@ export class LoadingCharacterStage {
     this.ctrl = null;
     this.renderer.clear();
     if (id === 'javaporco' && !this.cache.has(id)) {
-      const {preloadJavaporcos, criarPreviewJavaporco} = await import('./mode_javaporcos.js');
+      const {preloadJavaporcos, criarPreviewJavaporco} = await import('./portas-modos-na-tela.js');
       await preloadJavaporcos();
       if (token !== this.token || !this.active) return;
       this.cache.set(id, {group: criarPreviewJavaporco(), javaporco: true});

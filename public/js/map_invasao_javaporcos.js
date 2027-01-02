@@ -2,7 +2,6 @@
    do mapa; o contrato do mundo e o custo do groundHeightAt estão em docs/maps/invasao-javaporcos.md. */
 import * as THREE from 'three';
 import { aplicaSombraSol } from './mapquality.js';
-import { preloadJavaporcos } from './mode_javaporcos.js';
 import { AMB_LOOPS } from './soundscape.js';
 import { detailFor } from './textures.js';
 import { VAO_BANDS, aoBoxGeo, aoMatFactory, ContactSkirt, BASE_FLOATING, onGround } from './vao.js';
@@ -34,7 +33,10 @@ export const INVASAO_JAVAPORCOS_PROPS = ['carro_batido_scan_03', 'perua_pichada_
   'galhos_secos', 'toco_arvore', 'tronco_caido', 'pedra_mata', 'saco_lixo', 'caixa_papelao', 'engradado_plastico',
   'cadeira_plastico', 'pneu_velho', 'tambor_metal', 'tampa_bueiro', 'lixeira_metal', 'lata_enferrujada',
   'poste_luz_praca', 'caixote_madeira'];
-export { preloadJavaporcos };
+export async function preloadJavaporcos() {
+  const portas = await import('./portas-modos-na-tela.js');
+  return portas.preloadJavaporcos();
+}
 
 const PASSO_NAV = 1.0;             // grade de navegação: 1,5 m deixava aresta cruzando muro de 0,15 m
 const RAIO_NAV = 0.45;             // meio corpo de javaporco adulto, com folga

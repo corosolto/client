@@ -57,6 +57,7 @@ const el = Object.fromEntries(['hud','hpNum','hpFill','ammoWeaponArt','ammoMag',
 const vip = { team: 'B', pos: new THREE.Vector3(), _meshWeapon: 'knife' };
 const result = [];
 const game = {
+  portasModos: { documento: globalThis.document, janela: globalThis.window },
   online: true, dedicated: false, time: 10, timeLeft: 305, state: 'live',
   bots: [vip], el, hud: { status: new StatusHud(el) }, playerTeam: 'B', player: { hp: 100, kills: 0, weapon: 'knife', alive: true, protUntil: 0 },
   world: { escortPath: [{ x: 0, z: 0 }, { x: 0, z: 4 }, { x: 0, z: 8 }], groundHeightAt: () => 0,

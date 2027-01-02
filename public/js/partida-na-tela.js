@@ -7,10 +7,13 @@ import { TelasDaPartida } from './telas-da-partida.js';
 import { PaginaDaPartida } from './pagina-da-partida.js';
 import { QuadroDaPartida } from './quadro-da-partida.js';
 import { comEfeitos } from './efeitos.js';
+import { portasModosNaTela } from './portas-modos-na-tela.js';
 
 const PECAS = [Corpo3P, ItensNoChao, TelasDaPartida, PaginaDaPartida, QuadroDaPartida, comEfeitos(Object, { BLOOD, GUNFEEL, PUNCH })];
 
-export class Game extends Regra {}
+export class Game extends Regra {
+  get portasModos() { return portasModosNaTela; }
+}
 for (const { prototype: peca } of PECAS) {
   for (const nome of Object.getOwnPropertyNames(peca)) {
     if (nome === 'constructor') continue;

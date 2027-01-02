@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Game, THREE, initTextures, renderer, sfx, PCHAR, CHARACTERS } from './harness.mjs';
 
 const mutations = {
-  hud: ['mode_operacao_flavio.js', "if ((!game.dedicated || game.online) && typeof document !== 'undefined') {", "if (!game.dedicated && typeof document !== 'undefined') {", 'espectador recebe HUD'],
+  hud: ['mode_operacao_flavio.js', "if ((!game.dedicated || game.online) && this.portas.documento) {", "if (!game.dedicated && this.portas.documento) {", 'espectador recebe HUD'],
   estado: ['mode_operacao_flavio.js', "_clienteEscolta() { return this.game.online && (!this.game.dedicated || this._espectadorEscolta()); }", "_clienteEscolta() { return this.game.online && !this.game.dedicated; }", 'espectador aplica estado'],
   autoridade: ['mode_operacao_flavio.js', "_autoridadeEscolta() { return !this.game.online || (this.game.dedicated && !this._espectadorEscolta()); }", "_autoridadeEscolta() { return !this.game.online || this.game.dedicated; }", 'espectador não decide vitória'],
   respawn: ['mode_operacao_flavio.js', "if (this._clienteEscolta()) return undefined;", "if (this.game.online && !this.game.dedicated) return undefined;", 'espectador não agenda respawn'],
