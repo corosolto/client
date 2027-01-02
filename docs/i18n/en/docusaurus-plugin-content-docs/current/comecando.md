@@ -181,7 +181,7 @@ public/                 THE GAME — vanilla ES modules, ZERO build
     main.js               menu, DOM wiring, persistence
     vmattach.js springs.js weapons.js fparms.js handik.js   viewmodel/weapons
     maps.js               the map REGISTRY (what is not here is not playable)
-    mapas/<id>/           map in a folder: ficha.js and cena.js (`npm run conteudo` registers it)
+    mapas/<id>/           map in a folder: ficha.js, cena.js and site.js (`npm run conteudo` registers it)
     map_brasilia.js map_piscina.js map_havan.js
     map_ferrovelho.js map_quebrada.js                       the registered maps
     map_piscinao_ramos.js     "Piscinão" — exists on disk, OUTSIDE the registry

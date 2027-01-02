@@ -128,6 +128,8 @@ public/js/mapas/<id>/
   ficha.js     data only: name, description, mode, category, author, date, footstep sound,
                props, animals, sky and light
   cena.js      monta(scene, T)
+  site.js      text for the /mapas and /maps pages, in Portuguese and English; only when
+               the map joins the menu
 ```
 
 The folder name is the map id. Copy the data file from `mapas/parque_treta/` and change the
@@ -137,12 +139,14 @@ values. `bandeira: true` opens the map in capture the flag; `false`, in rounds. 
 npm run conteudo
 ```
 
-The command checks the data file, says what is missing and writes the index
-(`mapas/indice.js` and `mapas/cenas.js`). Commit both with the folder: CI rejects a stale index.
+The command checks the data file, says what is missing and writes the index, the game catalog
+and the site list. Commit everything it changes with the folder: CI rejects a stale generated file.
 
 A new map starts in the workshop, outside the public list (`parado: true`). Play it at
-`/?oficina=1&map=<id>`. Joining the list is a decision of the game maintainers, and that is when
-the map gets its entry in `src/data/jogo.ts` and its poster `public/img/map-previews/<id>.jpg`.
+`/?oficina=1&map=<id>`. Joining the list is a decision of the game maintainers. That is when
+`parado` becomes `false` and the map gets its `site.js` (copy the one in `mapas/upa_24h/`) and its
+poster `public/img/map-previews/<id>.jpg`. `ordem` picks the position in the list; without it the
+map goes last.
 
 Older maps are still in `public/js/maps.js` and are moving to folders one by one.
 `npm run eval:conteudo-em-pasta` keeps a new map from entering there.
