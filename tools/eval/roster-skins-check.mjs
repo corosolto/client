@@ -14,6 +14,16 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { TRETA_SKINS, TRETA_WEAPON_SKINS, TRETA_GLOVES, TRETA_PACKS, TRETA_EYEWEAR } from '../../public/js/treta-catalog.js';
 import { tr, frase, LANG } from '../../public/js/i18n.js';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'sem-posse': /^RED {2}RS1 /,
+  'sem-disponivel': /^RED {2}RS2 /,
+  'sem-aprovado': /^RED {2}RS3 /,
+  'sem-desequipar': /^RED {2}RS5 .*não desequipa a skin/,
+  'sem-redesenho': /^RED {2}RS5 .*não redesenha o modal/,
+  'sem-nome-skin': /^RED {2}RS5 .*Selecionado não mostra a skin/,
+});
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
@@ -178,10 +188,12 @@ caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de
   assert.ok(selectedLine,'linha de seleção traduzida ausente');
   for(const lang of ['pt','en'])for(const skinAtual of [null,{name:'Skin do servidor'}]){
     const output={textContent:''};
-    const ctx=vm.createContext({location:{search:'?lang='+lang},URLSearchParams,
+    const ctx=vm.createContext({URLSearchParams,
       $:()=>output,selected:{name:'Personagem'},skinAtual,currentTeam:'E',
       FACTION_NAME:{E:'TIME E'},ladoValido:()=> 'E'});
     vm.runInContext(read('public/js/i18n.js').replace(/^export /gm,''),ctx);
+    // a página injeta a plataforma (ADR 0009): a régua monta o idioma como o site-links.js monta
+    vm.runInContext(`montarIdioma({ consulta: () => ${JSON.stringify('?lang='+lang)} })`,ctx);
     vm.runInContext(selectedLine,ctx);
     assert.equal(output.textContent,`${lang==='pt'?'Selecionado':'Selected'}: ${lang==='pt'?'TIME E':'TEAM E'} · Personagem${skinAtual?' · Skin do servidor':''}`,'a seleção traduzida não preserva o personagem e a skin equipada');
   }

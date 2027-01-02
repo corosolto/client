@@ -123,16 +123,12 @@ navigation budget before allocating nodes. If that happens, shrink the arena or 
 the spacing. The error appears in the editor and in the CLI, which exits with code 1.
 Delete/Backspace only delete the selected object when focus is outside editable fields.
 
-## Register in the menu
+## Register in the game
 
-The editor exports a `.json`; the menu needs a **3-line shell module** and **3 registration
-lines** (the **Copy registration snippet** button generates everything with the right
-names):
-
-1. `public/js/map_<id>.js` — imports `buildMapFromJSON`, stores the `SPEC` (the `.json`
-   content) and exports `build<Name>` + `<ID>_PROPS` (via `propIdsFromSpec`).
-2. In `public/js/maps.js`, three registrations: the `MAPS` entry (name, `ctfMode`,
-   `props`), the `MODULOS` import and the export names in `EXPORTS`.
+The **Copy registration snippet** button hands out the two files of the map folder,
+`public/js/mapas/<id>/cena.js` and `ficha.js`, with the props of the drawing already listed.
+Paste the `.json` content in the marked spot, write the description and the author, and run
+`npm run conteudo`. The meaning of each field is in [Create a map using AI](./criar-mapa-com-ia.md).
 
 :::caution Registering turns on the full quality gate
 A map in the menu is swept by **all** the map rulers (`map-check` MAP1-MAP6/CTF1-CTF2,

@@ -2,7 +2,7 @@
    O main.js entrega o estado em `ligaEscolhaDoPersonagem`; `app` tem o que os dois lados trocam. */
 import { VERSION } from './version.js';
 import { tr, frase } from './i18n.js';
-import { CHARACTERS, charWeapon, podeNoLado } from './characters.js';
+import { CHARACTERS, charWeapon, podeNoLado } from './data/elenco.js';
 import { preloadCharacterAssets, buildCharacterModel, hasModel, GLB_CHARS } from './glbchars.js';
 import { pvSetChar, pvSetVideo, pvStopVideo, staticPreviews, previewUsesStills, snapThumb, portraitUrl } from './previa-personagem.js';
 

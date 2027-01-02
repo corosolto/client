@@ -34,7 +34,7 @@ for (const arquivo of caminhosMidia) {
   hashMidia.update(arquivo).update('\0').update(readFileSync(join(ROOT, arquivo))).update('\0');
 }
 
-const characters = readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8');
+const characters = readFileSync(join(ROOT, 'public/js/data/elenco.js'), 'utf8');
 const weaponBlock = characters.match(/export const CHAR_WEAPON = \{([\s\S]*?)\n\};/);
 const weaponMap = Object.fromEntries(
   [...(weaponBlock?.[1] || '').matchAll(/(?:'([^']+)'|([\w-]+)):\s*'([^']+)'/g)]

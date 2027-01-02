@@ -306,6 +306,9 @@ console.log('\n· espectador');
 {
   const net = fakeNet(null);
   const g = montaJogo(net, { dedicated: true });
+  g.vm.root.visible = true;
+  g.update(1 / 60, false);
+  cobra(g.vm.root.visible === false, 'espectador (dedicated) não vê viewmodel parado na pose de construção');
   cobra(g.combatants.length === 10, `espectador vê os DEZ corpos (viu ${g.combatants.length}) — com jogador local sobrariam 9 e um jogador ficaria invisível`);
   net.snap = snapshot(200, 1, { yourEnt: -1 });
   g._mp.applySnapshot();
@@ -1027,7 +1030,7 @@ console.log('\n· nova partida do servidor (`partida`) e viewmodel montado depoi
   const fs = await import('node:fs');
   const net = fs.readFileSync('public/js/net.js', 'utf8');
   const main = codigoDaPagina();
-  const game = fs.readFileSync('public/js/game.js', 'utf8');
+  const game = fs.readFileSync('public/js/montagem-da-arma.js', 'utf8');
   // Régua executável com o NetClient REAL: janela de regex quebra com resets legítimos do ramo.
   const { NetClient } = await import('../../public/js/net.js');
   const cli = new NetClient('ws://fixture.invalid/ws'); let hooks;
@@ -1043,7 +1046,7 @@ console.log('\n· nova partida do servidor (`partida`) e viewmodel montado depoi
     'main.js remonta a partida por cima quando o servidor gira o mapa');
   cobra(/mpMontarPartida\(net, welcome\)/.test(main), 'e o welcome usa o MESMO caminho (uma montagem só)');
   cobra(/this\._vmMontarTardio = \(id\) => \{[\s\S]{0,300}mountRw\(g, id\)[\s\S]{0,600}this\._vmFrame\(true\)/.test(game),   // janela: entre o mount e o enquadramento entrou o esconder da caixa (BUG-121)
-    'game.js monta o GLB do viewmodel que chegou depois do construtor e re-enquadra');
+    'montagem-da-arma.js monta o GLB do viewmodel que chegou depois do construtor e re-enquadra');
   const testaMontagemTardia = (apply) => {
     const chamadas = [];
     const receiver = {
@@ -1065,8 +1068,6 @@ console.log('\n· nova partida do servidor (`partida`) e viewmodel montado depoi
   const semMontagem = Function(`return ({${metodo.replace(chamadaTardia, '')}})._applyVmVisibility;`)();
   cobra(!testaMontagemTardia(semMontagem), 'MUTANTE sem montagem tardia acende a régua da troca de arma');
   cobra(/meuJogo\._applyVmVisibility\?\.\(\)/.test(main), 'o preload ocioso das 26 armas também tenta montar a arma na mão');
-  cobra(/else if \(this\.vm && this\.vm\.root\) this\.vm\.root\.visible = false;/.test(game),
-    'espectador (dedicated) não vê viewmodel parado na pose de construção');
   cobra(/nomeE = meta\.nomeE \|\| 'ESQUERDA'/.test(main), 'botão do espectador diz o nome da FACÇÃO, não a letra do lado');
   const mutSemPartida = net.replace("m.type === 'partida'", "m.type === '__nunca__'");
   cobra(!/m\.type === 'partida'[\s\S]{0,400}this\.meta = m;/.test(mutSemPartida), 'MUTANTE sem o ramo `partida` acende a régua');

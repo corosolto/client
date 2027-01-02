@@ -3,7 +3,7 @@ import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 
-const catalog=readFileSync('public/js/characters.js','utf8').match(/export const CHARACTERS = ([\s\S]*?\n\]);/);
+const catalog=readFileSync('public/js/data/elenco.js','utf8').match(/export const CHARACTERS = ([\s\S]*?\n\]);/);
 if(!catalog)throw Error('Catálogo indisponível');
 const roster=vm.runInNewContext(catalog[1],{}, {timeout:20000});
 const output='artifacts/social/og-stylized',style='public/img/resultado/canarinho-vitoria.webp';

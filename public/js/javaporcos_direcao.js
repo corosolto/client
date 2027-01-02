@@ -1,7 +1,6 @@
 const indices = new WeakMap();
 const orcamentos = new WeakMap();
 const CELULA = 8;
-export const DIRECAO_FLUIDA = new URLSearchParams(globalThis.location?.search || '').get('boarsteer') !== '0';
 
 export function reservarPlano(modo,bot,tempo) {
   let orcamento=orcamentos.get(modo);

@@ -41,10 +41,19 @@ export function semMutantes(script) {
 /* O comando do passo sem os mutantes. Com `pre` ou `post` fica o npm, que é quem os roda. */
 export const comandoCurto = (scripts, passo) => (scripts[`pre${passo}`] || scripts[`post${passo}`] ? null : semMutantes(scripts[passo]));
 
+/* O arquivo que o sparse-checkout deixou fora do disco existe: lido como ausente, ninguém o citaria e o job seria pulado. */
+const foraDoDisco = () => new Set(execFileSync('git', ['ls-files', '-t', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 })
+  .split('\0').filter((l) => l.startsWith('S ')).map((l) => l.slice(2)));
+
 export function leitor() {
   const cache = new Map();
+  let fora;
   return (arquivo) => {
-    if (!cache.has(arquivo)) cache.set(arquivo, existsSync(arquivo) && statSync(arquivo).isFile() ? readFileSync(arquivo, 'utf8') : null);
+    if (!cache.has(arquivo)) {
+      const existe = existsSync(arquivo);
+      if (!existe && (fora ??= foraDoDisco()).has(path.posix.normalize(arquivo))) throw new Error(`${arquivo} está no git e fora do sparse-checkout deste job`);
+      cache.set(arquivo, existe && statSync(arquivo).isFile() ? readFileSync(arquivo, 'utf8') : null);
+    }
     return cache.get(arquivo);
   };
 }

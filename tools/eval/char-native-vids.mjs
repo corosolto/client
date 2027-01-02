@@ -24,7 +24,7 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const BASE = process.env.BASE || 'http://127.0.0.1:8123';
 const SO = process.argv.slice(2);
 const TIPOS = (process.env.TIPOS || 'selecao,vitoria,derrota').split(',').map((x) => x.trim());
-const characters = readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8');
+const characters = readFileSync(join(ROOT, 'public/js/data/elenco.js'), 'utf8');
 const roster = characters.match(/export const CHARACTERS = \[([\s\S]*?)\n\];\nexport const byId/);
 const weaponBlock = characters.match(/export const CHAR_WEAPON = \{([\s\S]*?)\n\};/);
 if (!roster || !weaponBlock) throw new Error('Não foi possível ler CHARACTERS/CHAR_WEAPON');

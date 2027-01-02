@@ -121,7 +121,7 @@ dado. Por isso todo `skip` carrega o motivo.
 
 Leia de novo o que aconteceu, porque é contraintuitivo: o agente **não trapaceou**. Ele
 não afrouxou nenhum teto. Ele subiu o placar de verdade. E o resultado foi pior, porque
-`VM_OFF[1]` é o termo que **domina a posição da arma na tela** — `public/js/game.js:555`
+`VM_OFF[1]` é o termo que **domina a posição da arma na tela** — `public/js/arma-na-mao.js`
 declara `VM_OFF = [0.03, -0.1000, 0]`, e `tools/eval/invariants.mjs:1163` mede a
 sensibilidade: *"tirar o recuoZ move o grip 3,5 cm; tirar o VM_OFF move 23 cm"*.
 
@@ -258,7 +258,7 @@ const vmOffY = (aspect) => VM_OFF[1] * ((16 / 9) / (aspect || 16 / 9));
 
 É a correção de enquadramento vertical por aspecto — o motivo de a arma ficar no mesmo
 lugar em 16:9 e em 3:2 (o dono joga em 3:2). Ela é **chamada** no argumento Y de
-`this.vm.root.position.set(...)`, em `public/js/game.js:4873`.
+`this.vm.root.position.set(...)`, no `_armaNoQuadro`, em `public/js/arma-na-mao.js`.
 
 O buraco, medido em 08/2026:
 
@@ -281,7 +281,7 @@ O conserto foi cirúrgico e vale copiar. A AUD1 hoje separa os três argumentos 
 `position.set(...)` com um **varredor de parênteses** — não `split(',')`, que cortaria
 dentro da chamada de função — e exige **nominalmente** que o argumento Y chame `vmOffY(`.
 E fecha o outro caminho junto (`tools/eval/invariants.mjs:1148-1151`): a fórmula do
-`vmOffY` é **lida do `game.js` e avaliada** em 16/9, e tem que dar exatamente `VM_OFF[1]`.
+`vmOffY` é **lida do `arma-na-mao.js` e avaliada** em 16/9, e tem que dar exatamente `VM_OFF[1]`.
 
 > Os dois cheques juntos cobrem os dois jeitos de a correção sumir: **apagar a CHAMADA**
 > (mutação medida em 08/2026) ou **adulterar a FÓRMULA**.
@@ -308,7 +308,7 @@ invariante está cega.
 :::
 
 `tools/eval/mat-check.mjs:18-27` resolve isso da forma mais direta possível: o corpo do
-`fixVmMaterials` é **recortado do `game.js` e executado** sobre um material-sonda. Se o
+`fixVmMaterials` é **recortado do `montagem-da-arma.js` e executado** sobre um material-sonda. Se o
 código mudar, a régua muda junto. *"uma régua que carrega uma CÓPIA da regra mente no dia
 em que a regra muda."*
 

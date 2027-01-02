@@ -28,9 +28,9 @@ concurrency:
   group: pr-fast-${{ github.event.pull_request.number || github.event.merge_group.head_ref || github.sha }}
   cancel-in-progress: ${{ github.base_ref != 'main' }}
 
-# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+# Conexão muda ou abaixo de 1 MB/s: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
@@ -169,7 +169,7 @@ jobs:
       # aqui verde. O runner roda todas e só reprova no fim (PI3 cobra esta lista).
       - name: Réguas de workflow, release, privacidade e escolha (node puro)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: node tools/eval/runner.mjs eval:wfsecret eval:wflocal eval:wftimeout eval:wfconcurrency eval:deploygate eval:autofix eval:mutcega eval:portaointeiro eval:release eval:privacy eval:noescolha eval:contagens-pr eval:mergequeue eval:sondafilho eval:wfpurge
+        run: node tools/eval/runner.mjs eval:wfsecret eval:wflocal eval:wftimeout eval:wfconcurrency eval:deploygate eval:autofix eval:mutcega eval:portaointeiro eval:release eval:privacy eval:noescolha eval:contagens-pr eval:mergequeue eval:sondafilho eval:wfpurge eval:checkoutleitura
       # Alerta #17: task record do Tripo com link de CloudFront assinado entrou versionado.
       # Varre todo arquivo versionado (node puro, sem dist) e prova o mutante.
       - name: Link pré-assinado de CDN não entra versionado (com mutante)
@@ -335,6 +335,9 @@ jobs:
       - name: Segredo de SSR é lido em runtime, não inlinado no build (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:envruntime
+      - name: Site local não grava na API de produção (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:apilocal
       - name: Allowlist de divergências conhecidas do staging Cloudflare
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:cfallowlist
@@ -1281,7 +1284,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lote: ${{ fromJSON(needs.setup.outputs.sem_dono || '[1, 2, 3]') }}
+        lote: ${{ fromJSON(needs.setup.outputs.sem_dono || '[1, 2, 3, 4]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 5
@@ -1386,12 +1389,13 @@ jobs:
     timeout-minutes: 5
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     steps:
-      # Leve: o dco lê mensagem de commit (`git log`/`git show -s`), nunca blob (CL1).
+      # Leve: história sem blob e só as réguas de CI no disco (CL1 e CL4).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 10
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout: scripts/ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'

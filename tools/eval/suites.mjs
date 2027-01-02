@@ -24,6 +24,7 @@ eval:toquecontroles
 eval:tpanim3p
 eval:emotes
 eval:emotepartida
+eval:resultadoteclas
 eval:postura
 eval:mapasobdemanda
 eval:glbpeso
@@ -345,6 +346,7 @@ eval:preview-grip-phase
 eval:knife-skin-markings
 eval:campo-uv
 eval:sondafilho
+eval:checkoutleitura
 eval:shot-final-pose
 eval:operacao-flavio
 eval:operacao-reset
@@ -366,6 +368,7 @@ eval:servertraffic
 eval:lixo
 eval:lab-publico
 eval:envruntime
+eval:apilocal
 eval:mp-reconexao
 eval:normaislisas
 eval:invasao_morro
@@ -422,6 +425,7 @@ eval:lotes-do-diff
 eval:juncao
 eval:jobsnavegador
 eval:camadas
+eval:conteudo-em-pasta
 eval:jogo-sozinho
 eval:jogo-sozinho:browser
 eval:fumaca-ao
@@ -558,6 +562,7 @@ eval:knife-skin-markings
 eval:campo-uv
 eval:grafite-atual:prova
 eval:sondafilho
+eval:checkoutleitura
 eval:shot-final-pose
 eval:javaporcos-client-room
 eval:operacao-flavio:browser-gate
@@ -574,6 +579,7 @@ const CORE = lista(`
 syntax
 eval:modgraph
 eval:camadas
+eval:conteudo-em-pasta
 eval:host
 eval:escolha-atrasada
 eval:codigo-da-pagina
@@ -605,6 +611,7 @@ eval:wfconcurrency
 eval:wfcheckout
 eval:portaogatilho
 eval:sondafilho
+eval:checkoutleitura
 eval:workflowguards
 `);
 

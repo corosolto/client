@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const source = readFileSync('public/js/characters.js', 'utf8');
+const source = readFileSync('public/js/data/elenco.js', 'utf8');
 const roster = vm.runInNewContext(source.match(/export const CHARACTERS = (\[[\s\S]*?\n\]);/)[1]).filter(c => c.team === 'P' || c.team === 'M');
 const weapons = vm.runInNewContext('(' + source.match(/export const CHAR_WEAPON = (\{[\s\S]*?\n\});/)[1] + ')');
 const repository = path.dirname(path.resolve(execFileSync('git', ['rev-parse', '--git-common-dir'], { encoding: 'utf8' }).trim()));

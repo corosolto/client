@@ -74,6 +74,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { freshReport } from './fresh-report.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 import { DUEL_REACTION_SECONDS } from './duel-metrics.mjs';
 import { MAP_IDS as IDS_MAPAS } from '../../public/js/maps.js';
 
@@ -1077,7 +1078,7 @@ bloco('vm', ['VM7','VM8'], async () => {
 // grip em view space que o auditor gravou. Diverge = o JSON está velho OU o espelho
 // quebrou; nos dois casos os números das VM não valem nada até alguém olhar.
 bloco('vm', ['AUD1'], async () => {
-  const gsrc = readFileSync(join(ROOT, 'public', 'js', 'game.js'), 'utf8');
+  const gsrc = codigoDoJogo();
   const vsrc = readFileSync(join(ROOT, 'public', 'js', 'data', 'vmconfig.js'), 'utf8');
   const pj = join(ROOT, 'tools', 'eval', 'vm_mint_audit.json');
   // as 3 etapas que o auditor tem que espelhar, conferidas no TEXTO do game.js: se alguém
@@ -1212,6 +1213,11 @@ bloco('vm', ['AUD1'], async () => {
        MUTAÇÃO QUE FAZ ESTA CLÁUSULA MORDER: apague `+ rg.pos.y` do argumento Y do
        `this.vm.root.position.set(...)` — a recarga deixa de descer na tela e, sem
        `rigConsumido`, o portão inteiro continuava verde. */
+    /* A arma mora em arma-na-mao.js e montagem-da-arma.js: fora da lista de peças, ou sem a chamada por quadro, o texto
+       acima continua todo no repositório e nada dele é desenhado. Mutantes: aud1-arma-sem-peca,
+       aud1-montagem-sem-peca e aud1-quadro-sem-arma. */
+    armaMontada: /const PECAS = \[[^\]]*\bArmaNaMao\b/.test(gsrc) && /const PECAS = \[[^\]]*\bMontagemDaArma\b/.test(gsrc),
+    quadroPedeArma: /^ {4}this\._armaNoQuadro\(dt,/m.test(gsrc),
     rigImportado: /import\s*\{[^}]*\bViewModelRig\b[^}]*\}\s*from\s*'\.\/springs\.js'/.test(gsrc),
     rigAtualizado: /this\.vm\.rig\.update\s*\(/.test(gsrc),
     rigRecarga: /this\.vm\.rig\.startReload\s*\(/.test(gsrc),
@@ -1485,7 +1491,7 @@ bloco('vm', ['AUD1I'], async () => {
    O ROLL FICA DE FORA de propósito: girar em torno do eixo da câmera não tira a alça do
    centro, e o roll já existia antes desta rodada sem ninguém reclamar. */
 bloco('fonte', ['VM17'], async () => {
-  const gsrc2 = readFileSync(join(ROOT, 'public', 'js', 'game.js'), 'utf8');
+  const gsrc2 = codigoDoJogo();
   const m = /const\s+vmAdsRot\s*=\s*\(\s*ang\s*,\s*adsF\s*\)\s*=>\s*([^;]+);/.exec(gsrc2);
   if (!m) {
     put('VM17', 'no ADS o pitch/yaw próprios da arma são zerados (rampa vmAdsRot)', false,

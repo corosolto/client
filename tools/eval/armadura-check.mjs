@@ -34,6 +34,15 @@
    (o motor roda em processo filho porque a querystring é lida na carga do game.js) */
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'sem-armadura': /✗ AR8 /,
+  'capacete-awp': /✗ AR4 /,
+  'pen-plana': /✗ AR5 /,
+  'sem-equipar': /✗ AR13 /,
+  'chumbo-cabeca': /✗ AR14 /,
+});
 
 const ARQ = fileURLToPath(import.meta.url);
 const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=').slice(1).join('=');

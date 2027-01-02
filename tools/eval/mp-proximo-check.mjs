@@ -10,29 +10,21 @@
      · o main.js liga `onProximo` ao preload e avisa `pronto` DEPOIS de montar, mesmo se a
        montagem falhar (senão o nó espera o teto inteiro).
    Uso: node tools/eval/mp-proximo-check.mjs [--mutante=sem-capacidade|proximo-vira-meta|sem-finally|meta-fora-do-try|onproximo-sem-catch|rotulo-velho] */
-import { readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { MAPS } from './harness.mjs';
 import { planoPreload, segundosAteVirada, textoProximo } from '../../public/js/mp-proximo.js';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-/* Mutantes de PRODUTO no net.js rodam numa cópia ao lado do original. */
 const MUTANTES_NET = {
   'sem-capacidade': [", pronto: '1' });", ' });'],
   'proximo-vira-meta': ['this.proximo = { ...m, recebidoEm: Date.now() };', 'this.meta = m; this.proximo = { ...m, recebidoEm: Date.now() };'],
 };
-const netReal = new URL('../../public/js/net.js', import.meta.url);
-let netUrl = netReal, netMutado = null;
-if (MUTANTES_NET[MUT]) {
-  const fonte = readFileSync(netReal, 'utf8');
-  const mutado = fonte.replace(...MUTANTES_NET[MUT]);
-  if (mutado === fonte) { console.error('mutante: trecho não encontrado'); process.exit(2); }
-  netMutado = new URL(`../../public/js/.net-mutante-${process.pid}.js`, import.meta.url);
-  writeFileSync(netMutado, mutado);
-  netUrl = netMutado;
-}
-const { NetClient } = await import(netUrl.href).finally(() => { if (netMutado) rmSync(fileURLToPath(netMutado), { force: true }); });
+const fonteNet = readFileSync(new URL('../../public/js/net.js', import.meta.url), 'utf8');
+const netMutado = MUTANTES_NET[MUT] ? fonteNet.replace(...MUTANTES_NET[MUT]) : fonteNet;
+if (MUTANTES_NET[MUT] && netMutado === fonteNet) { console.error('mutante: trecho não encontrado'); process.exit(2); }
+const { NetClient } = await moduloMutado('net.js', netMutado);
 const falhas = [];
 const cobra = (ok, msg) => { console.log(`${ok ? '  ok  ' : '  FALHA'} ${msg}`); if (!ok) falhas.push(msg); };
 

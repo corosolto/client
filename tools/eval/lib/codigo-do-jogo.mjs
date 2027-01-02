@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 
 const JS = new URL('../../../public/js/', import.meta.url);
-export const MODULOS = ['game.js', 'bot-regras.js', 'bot-rota.js', 'bots.js', 'bot-tiro.js', 'bot-cerebro.js', 'efeitos.js', 'granadas.js', 'movimento.js', 'escolhas-da-partida.js', 'corpo-3p.js', 'itens-no-chao.js', 'telas-da-partida.js', 'pagina-da-partida.js', 'partida-na-tela.js'];
+export const MODULOS = ['game.js', 'bot-regras.js', 'bot-rota.js', 'bots.js', 'bot-tiro.js', 'bot-cerebro.js', 'efeitos.js', 'granadas.js', 'movimento.js', 'escolhas-da-partida.js', 'arma-na-mao.js', 'montagem-da-arma.js', 'corpo-3p.js', 'itens-no-chao.js', 'telas-da-partida.js', 'pagina-da-partida.js', 'quadro-da-partida.js', 'partida-na-tela.js'];
 const le = (modulo) => readFileSync(new URL(modulo, JS), 'utf8');
 const nomeDe = (url) => url.split('?')[0].slice(JS.href.length);
 
@@ -31,9 +31,8 @@ export function fontesCom(trocas, alem) {
 }
 
 let cargas = 0;
-/* Devolve o import de uma cópia do jogo com as trocas. `alem` são outros módulos que também mudam. */
-export function copiaDoJogo(trocas, alem) {
-  const fontes = fontesCom(trocas, alem);
+/* Importa módulos do jogo com outra fonte, na memória: arquivo temporário em public/js derruba quem lista a pasta. */
+export function modulosMutados(fontes) {
   const marca = `?mutante=${++cargas}`;
   registerHooks({
     resolve(alvo, contexto, proximo) {
@@ -45,6 +44,9 @@ export function copiaDoJogo(trocas, alem) {
   });
   return (modulo) => import(new URL(modulo, JS).href + marca);
 }
+export const moduloMutado = (modulo, fonte) => modulosMutados(new Map([[modulo, fonte]]))(modulo);
+/* Devolve o import de uma cópia do jogo com as trocas. `alem` são outros módulos que também mudam. */
+export const copiaDoJogo = (trocas, alem) => modulosMutados(fontesCom(trocas, alem));
 export async function jogoCom(trocas) {
   const modulo = copiaDoJogo(trocas);
   return { ...await modulo('game.js'), ...await modulo('partida-na-tela.js') };

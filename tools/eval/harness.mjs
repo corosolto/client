@@ -107,7 +107,8 @@ export const { MAPS, MAP_IDS, carregaMapa } = await import(`${JS}/maps.js`);
    síncrono. Carrega tudo na entrada e o registro volta pronto. */
 await Promise.all(MAP_IDS.map((id) => carregaMapa(id)));
 export const { initTextures } = await import(`${JS}/textures.js`);
-export const { Game } = await import(`${JS}/${PURO ? 'game' : 'partida-na-tela'}.js`);
+export const { comMapa } = await import(`${JS}/partida-com-mapa.js`);
+export const Game = PURO ? comMapa((await import(`${JS}/game.js`)).Game) : (await import(`${JS}/partida-na-tela.js`)).Game;
 export const { confirmGate, CONFIRM_MIN_MS, CONFIRM_MAX_MS, pickMatchRoster, elencoDaEscolta } = await import(`${JS}/game.js`);
 export const { CHARACTERS } = await import(`${JS}/characters.js`);
 export const { montaHud = null } = PURO ? {} : await import(`${JS}/hud-partida.js`);

@@ -9,7 +9,9 @@
 import { existsSync } from 'node:fs';
 import { THREE, bootGame, initTextures } from './harness.mjs';
 import { rotasSeparadas } from './rotas-separadas.mjs';
-import { PARQUE_PROPS, PARQUE_AMBIENCE } from '../../public/js/map_parque.js';
+import ficha from '../../public/js/mapas/parque_treta/ficha.js';
+
+const { props: PARQUE_PROPS, ambience: PARQUE_AMBIENCE } = ficha;
 
 const MUTANTES = new Set(['aberto', 'sem-madureira', 'sem-central', 'rota-fechada', 'ctf-convergente', 'spawn-apertado', 'sem-ambiencia']);
 const MUT = (process.argv.find((a) => a.startsWith('--mutar=')) || '').split('=')[1] || '';

@@ -412,7 +412,7 @@ const physicalProfiles = {
     death: seguros(['Human_Vocalizations/Male_1_-_Grunt_18.wav', 'Human_Vocalizations/Male_1_-_Grunt_26.wav']),
   },
 };
-const rosterSource = readFileSync(join(RAIZ_REPO, 'public/js/characters.js'), 'utf8');
+const rosterSource = readFileSync(join(RAIZ_REPO, 'public/js/data/elenco.js'), 'utf8');
 const rosterBlock = rosterSource.split('export const CHARACTERS = [')[1]?.split('];\nexport const byId')[0];
 if (!rosterBlock) throw new Error('Registro CHARACTERS ausente; perfis físicos não foram instalados.');
 const CHARACTER_IDS = [...rosterBlock.matchAll(/\bid:\s*'([^']+)'/g)].map(match => match[1]);

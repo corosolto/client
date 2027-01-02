@@ -5,6 +5,8 @@ import { noTerreno } from './map_invasao_morro_planta.js';
 import { MATERIA } from './kit_favela_costura.js';
 
 const FAIXAS = [[-42, 'avenida'], [-18.4, 'baixo'], [18.4, 'quadra'], [35.6, 'vista'], [Infinity, 'alto']], SEM_PE = -99, MEIA_MAX = 4.5;
+/* A cadeia do shader despacha por id: matéria fora de MATERIA viraria outra em silêncio. */
+const DECLARADAS = new Set(Object.values(MATERIA));
 /* `solido` para tiro e faz sombra; `chao` não faz sombra; `enfeite` só faz sombra; `detalhe` nem uma coisa nem outra. */
 export const TIPOS = Object.freeze({ solido: [true, true], chao: [true, false], enfeite: [false, true], detalhe: [false, false] });
 
@@ -25,6 +27,7 @@ export function pincel() {
       a.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]); b.set(q[0] - p[1][0], q[1] - p[1][1], q[2] - p[1][2]); a.cross(b).normalize();
       const deitada = Math.abs(a.y) > 0.6, r = Math.hypot(a.x, a.z) || 1, tx = deitada ? 1 : a.z / r, tz = deitada ? 0 : -a.x / r, corre = p.map((c) => c[0] * tx + c[2] * tz), sobe = p.map((c) => (deitada ? c[2] : c[1]));
       const c0 = Math.min(...corre), w = f.w ?? Math.max(...corre) - c0, base = f.base ?? Math.min(...sobe), topo = f.topo ?? Math.max(...sobe), hy = f.v ? f.d / 2 : deitada ? (topo - base) / 2 : Math.min(MEIA_MAX, (topo - base) / 2), m = f.m ?? cor.m ?? MATERIA.liso, s = f.sorte ?? self.sorte;
+      if (!DECLARADAS.has(m)) throw new Error(`matéria ${m} fora de MATERIA (face ${tipo})`);
       for (let i = 0; i < n; i++) {
         o.pos.push(...p[i]); o.nor.push(a.x, a.y, a.z); o.cor.push(cor[0], cor[1], cor[2]);
         o.face.push((f.u ? f.u[i] : corre[i] - c0) - w / 2, f.v ? f.v[i] - hy : hy - (topo - sobe[i]), w / 2, hy); o.fio.push(corre[i], Array.isArray(f.pe) ? f.pe[i] : f.pe ?? SEM_PE, s, m);

@@ -58,7 +58,7 @@ const ARQUIVO_DO_MAPA = {
   ferro_velho: 'map_ferrovelho.js', escadao: 'map_escadao.js', praca_poderes: 'map_brasilia.js',
   amazonia: 'map_amazonia.js', lajes: 'map_lajes_authored.js', piscina_treta: 'map_piscina.js',
   loja_h: 'map_havan.js', atacadao_treta: 'map_atacadao.js', obras_prefeitura: 'map_obras.js',
-  parque_treta: 'map_parque.js', upa_24h: 'map_upa.js', posto_treta: 'map_posto.js',
+  parque_treta: 'mapas/parque_treta/cena.js', upa_24h: 'map_upa.js', posto_treta: 'map_posto.js',
   quebrada: 'map_quebrada.js', mansao: 'map_mansao.js', corrego: 'map_corrego.js',
   velho_oeste: 'map_velho_oeste.js', campomorro: 'map_campomorro.js',
   penitenciaria: 'map_penitenciaria.js',
@@ -102,6 +102,7 @@ const R_BODY = 0.38;    // raio do corpo (_collide)
 const DEGRAU = 0.30;    // desnível que o corpo sobe andando
 
 const { MAPS, bootGame, initTextures } = await import('./harness.mjs');
+const { FICHAS } = await import('../../public/js/mapas/indice.js');
 const { withVisibleShotOccluders } = await import('../../public/js/shot_surfaces.js');
 
 function isolarPar(adj) {
@@ -336,13 +337,13 @@ async function medir(id) {
 const deriva = [];
 const foraDoRegistro = [];
 const candidatos = fs.readdirSync(path.join(ROOT, 'public/js')).filter((f) => /^map_.*\.js$/.test(f));
+const arquivoDe = (id) => (FICHAS[id] ? `mapas/${id}/cena.js` : fonteDe(MAPS[id]?.build?.name || ''));
 const fonteDe = (nome) => candidatos.find((f) => {
   const src = fs.readFileSync(path.join(ROOT, 'public/js', f), 'utf8');
   return new RegExp(`export (async )?function ${nome}\\b`).test(src);
 });
 for (const id of Object.keys(MAPS)) {
-  const nome = MAPS[id].build?.name || '';
-  const achado = fonteDe(nome);
+  const achado = arquivoDe(id);
   if (!achado) continue;
   const src = fs.readFileSync(path.join(ROOT, 'public/js', achado), 'utf8');
   if (!REGRA.test(src)) continue;
@@ -350,9 +351,8 @@ for (const id of Object.keys(MAPS)) {
 }
 /* a tabela de arquivos tem que continuar batendo com o registro */
 for (const id of COM_REGRA) {
-  const nome = MAPS[id]?.build?.name || '';
-  const achado = fonteDe(nome);
-  if (!achado) { deriva.push(`${id}: build ${nome} não encontrado em public/js`); continue; }
+  const achado = arquivoDe(id);
+  if (!achado) { deriva.push(`${id}: build ${MAPS[id]?.build?.name || ''} não encontrado em public/js`); continue; }
   if (achado !== ARQUIVO_DO_MAPA[id]) deriva.push(`${id}: tabela diz ${ARQUIVO_DO_MAPA[id]} e o registro diz ${achado}`);
 }
 for (const arquivo of fs.readdirSync(path.join(ROOT, 'public/js'))) {

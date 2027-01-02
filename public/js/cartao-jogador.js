@@ -1,6 +1,6 @@
 /* CARTÃO DO JOGADOR: nick, foto, redes, nível e estatística deste navegador. O que é global vem de `host.ranking`. */
 import { host } from './host.js';
-import { CHARACTERS } from './characters.js';
+import { CHARACTERS } from './data/elenco.js';
 import { VERSION } from './version.js';
 import { tr } from './i18n.js';
 import { loadStats, playerXp } from './estatisticas.js';

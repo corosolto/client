@@ -1,0 +1,319 @@
+{
+  "base": "cb706184e78e4a9db09fe14be1a17c6077360f92",
+  "chrome": "158.0.8127.88",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "quality": "med",
+  "scope": "partida",
+  "bench": "b4ad45225816b3a6909ea0e79adfc1cadb7090be422395d14ca542203d6773d2",
+  "versions": {
+    "old": "cb706184e78e4a9db09fe14be1a17c6077360f92",
+    "new": "7a679a3fe61483b4941f06d3d2666f2d9b4744fc"
+  },
+  "sources": {
+    "old": {
+      "glbchars.js": "9c51cfffb8cafad0bd1dbc44ae7936c6c47894322dcc03fc965ed468c25bb430",
+      "porte-maos.js": "222b76b7165d45ff7ab9ca5f9634e0cbf3388d53770af1be4f2d98b5e532e1b7"
+    },
+    "new": {
+      "glbchars.js": "1b8f3965dc377e8a14edb31ce4e3eb0a92f9b6f84f3e6e814e3ddd832fd502a7",
+      "porte-maos.js": "ad58ffad022f92c33849e0d1865a78f62f19b861ce031566874cf37d75b83035"
+    }
+  },
+  "anchor": {
+    "team": "B",
+    "slot": 0,
+    "spawn": {
+      "x": -9,
+      "y": 0,
+      "z": 21
+    }
+  },
+  "cameras": {
+    "frente": {
+      "position": [
+        -9,
+        0,
+        21
+      ],
+      "yaw": 4.7124,
+      "pitch": 0,
+      "juizCam": {
+        "modo": "juiz",
+        "ang": 0,
+        "dist": 2.3,
+        "h": 0.95,
+        "look": 0.75,
+        "fov": 50
+      },
+      "camera": [
+        -6.700000000139648,
+        0.95,
+        20.999974654884788
+      ],
+      "quaternion": [
+        -0.030656852321484327,
+        0.7064457845438371,
+        0.03065719015006489,
+        0.7064379998259465
+      ],
+      "camView": "third",
+      "zoom": 1,
+      "projection": [
+        1.4296712803397058,
+        0,
+        0,
+        0,
+        0,
+        2.1445069205095586,
+        0,
+        0,
+        0,
+        0,
+        -1.0004000800160031,
+        -1,
+        0,
+        0,
+        -0.16003200640128026,
+        0
+      ],
+      "map": "piscina_treta",
+      "fov": 50,
+      "congelada": true,
+      "estavel": true
+    },
+    "tresq": {
+      "position": [
+        -9,
+        0,
+        21
+      ],
+      "yaw": 4.7124,
+      "pitch": 0,
+      "juizCam": {
+        "modo": "juiz",
+        "ang": 40,
+        "dist": 2.1,
+        "h": 1.05,
+        "look": 0.85,
+        "fov": 50
+      },
+      "camera": [
+        -7.391291794676231,
+        1.05,
+        22.34983625307812
+      ],
+      "quaternion": [
+        -0.043011462963194545,
+        0.42214705752497106,
+        0.02005686308448206,
+        0.9052842637094634
+      ],
+      "camView": "third",
+      "zoom": 1,
+      "projection": [
+        1.4296712803397058,
+        0,
+        0,
+        0,
+        0,
+        2.1445069205095586,
+        0,
+        0,
+        0,
+        0,
+        -1.0004000800160031,
+        -1,
+        0,
+        0,
+        -0.16003200640128026,
+        0
+      ],
+      "map": "piscina_treta",
+      "fov": 50,
+      "congelada": true,
+      "estavel": true
+    }
+  },
+  "poses": {
+    "pistol-frente-A.png": {
+      "clip": "idle1h",
+      "clipTime": 0.5,
+      "weapon": "pistol",
+      "camera": "frente"
+    },
+    "pistol-frente-B.png": {
+      "clip": "idle1h",
+      "clipTime": 1.7,
+      "weapon": "pistol",
+      "camera": "frente"
+    },
+    "pistol-tresq-A.png": {
+      "clip": "idle1h",
+      "clipTime": 0.5,
+      "weapon": "pistol",
+      "camera": "tresq"
+    },
+    "pistol-tresq-B.png": {
+      "clip": "idle1h",
+      "clipTime": 1.7,
+      "weapon": "pistol",
+      "camera": "tresq"
+    },
+    "p90-frente-A.png": {
+      "clip": "idle",
+      "clipTime": 0.5,
+      "weapon": "p90",
+      "camera": "frente"
+    },
+    "p90-frente-B.png": {
+      "clip": "idle",
+      "clipTime": 1.7,
+      "weapon": "p90",
+      "camera": "frente"
+    },
+    "p90-tresq-A.png": {
+      "clip": "idle",
+      "clipTime": 0.5,
+      "weapon": "p90",
+      "camera": "tresq"
+    },
+    "p90-tresq-B.png": {
+      "clip": "idle",
+      "clipTime": 1.7,
+      "weapon": "p90",
+      "camera": "tresq"
+    }
+  },
+  "runs": [
+    {
+      "id": "old1",
+      "start": "2027-01-02T06:16:57.309Z",
+      "nearestRightGripMeters": [
+        0.0229
+      ],
+      "model": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
+      "csSat": 1.32,
+      "pageErrors": [],
+      "report": "2e03f2ba7071f3e30b0e00e40d7895f18566c895537d07d6bffac58464fcfd45",
+      "png": {
+        "med-pistol-frente-A.png": "cb63349e6524b8df91477ff1d81d1b56e984d6d6d18d55c9901257c184d59e19",
+        "med-pistol-frente-B.png": "cb09ee5631a68f029c224bc71aa573df1d3c6482c2d541a144d512c4f8ef2a47",
+        "med-pistol-tresq-A.png": "e1780c56eb83a5f36da312579c73f02b84d28ccdffc79647a7d36fd5dedc1af1",
+        "med-pistol-tresq-B.png": "603cbe48e5239616109d71982c4e3ef5e8a5ced5b8579121376b9c4fcb534a39",
+        "med-p90-frente-A.png": "e24d6118e662041aab70c1c915d0306a66bf48d4d610777b18d318c7b6344792",
+        "med-p90-frente-B.png": "f1f04c67e09ccc194c1c71d936ed1ab7e75357d43ce93e5e573d36b956042b3f",
+        "med-p90-tresq-A.png": "b0cf34e9eaf8b30e16fca3de5258d727a82271c1da5927568673761177836141",
+        "med-p90-tresq-B.png": "e103ce2e8bcde75ea573bc570c48f111a2722d3bc15fc600f981e968b0204532"
+      }
+    },
+    {
+      "id": "old2",
+      "start": "2027-01-02T06:17:58.407Z",
+      "nearestRightGripMeters": [
+        0.0229
+      ],
+      "model": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
+      "csSat": 1.32,
+      "pageErrors": [],
+      "report": "b4e65867a3e72bc6abd458734c501ac44105fe91b07ecca2ce7692c3ed3d66d3",
+      "png": {
+        "med-pistol-frente-A.png": "2f1d50d2708964f9f9fcbec378ed199570123477ab530bbfc6821e769f9fbc71",
+        "med-pistol-frente-B.png": "56bd8fadeeb549c318ee4e6cc5dde4a7ad5ef5f46d6528075739acc2db0cb1cd",
+        "med-pistol-tresq-A.png": "0fb29b908a3bab5a8c5be0209b5dc03c4598cca6f141c8dab46969c13f171c56",
+        "med-pistol-tresq-B.png": "b6bcd7dfe82dd81e2b85ad04fac0ca5b19b8f7aff49ca84530254aebb4a9349d",
+        "med-p90-frente-A.png": "589cf8987623eb53df6afd77e7e668b79f691efeb090a94cb21e3eb5f5e8a192",
+        "med-p90-frente-B.png": "602784b8c1e2d216011b746d2abef9c1b4c6509432bad4206f9068890c6dd5b0",
+        "med-p90-tresq-A.png": "146cd9ad8f68d1e10eb3d9d2603af3d08bfb6c17ab40e5554800d917a45c7647",
+        "med-p90-tresq-B.png": "39636604b7603e37b26b7576aa948625004ca5c533f44bdf16c64f667e457a16"
+      }
+    },
+    {
+      "id": "old3",
+      "start": "2027-01-02T06:18:35.547Z",
+      "nearestRightGripMeters": [
+        0.0229
+      ],
+      "model": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
+      "csSat": 1.32,
+      "pageErrors": [],
+      "report": "f140eab316094d5a4b45429283cdb721b908dc31f075c8c7871d009b32e2cd6a",
+      "png": {
+        "med-pistol-frente-A.png": "f5c0eebc8cd4d8c9cc7a3332f98d417715e2f232c520c34e6986fcca810e0844",
+        "med-pistol-frente-B.png": "2dc589e47f436bee51fb525ff975d28bd0b718c9a58d849645de87474258b5fc",
+        "med-pistol-tresq-A.png": "18390e633995f1abb58dc494af8965299221bb709af023560d4bd843b2c08bc5",
+        "med-pistol-tresq-B.png": "6da0935201fafe9fb44f09473bd3ab8e6f4e4cfa61948239f67ddde1ae16224f",
+        "med-p90-frente-A.png": "397829dfa2e183e10af26160328fb3fb6bd3770310eb204bc608da5914fefc13",
+        "med-p90-frente-B.png": "1432ebf77dfe0c5e65a9caa530dd966ce0f1c59e6c0515ccce1f16259c42252e",
+        "med-p90-tresq-A.png": "924f607720cfeeccde1a96fea2943c596270401671ec2a0d48bef988778b0260",
+        "med-p90-tresq-B.png": "4b4215358369bcf6c6dceab16b5fe940263f08ea507f901b36639ec2649ea067"
+      }
+    },
+    {
+      "id": "new1",
+      "start": "2027-01-02T06:19:12.743Z",
+      "nearestRightGripMeters": [
+        0.0145
+      ],
+      "model": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
+      "csSat": 1.32,
+      "pageErrors": [],
+      "report": "3e3d4508f2138ed029f5672a98c08e2f06f2b5fc4c09599cf00a567b86f80129",
+      "png": {
+        "med-pistol-frente-A.png": "23adef2c237596a91de2c0a1a41c39ede733c3f79bcd38780fd31712c32853bf",
+        "med-pistol-frente-B.png": "d46965e4fea0b4d9346372537c3c147b582319815beca18f3a51e452f9ded137",
+        "med-pistol-tresq-A.png": "01ba37c0dda42466c5f633cffec7aa18d0fb64532cf0739eff84e1e871ebfa8d",
+        "med-pistol-tresq-B.png": "ef186dcf7d4a3597a27b58fadbc5b4e9a3407081b67d39570d79bc24963a7499",
+        "med-p90-frente-A.png": "d149a4e56feb5e6b4bfe45d51d50aeee3ded3743ab3065c8a666fae514272db2",
+        "med-p90-frente-B.png": "c4ac9f59928cecf54e1c5fd023f26428cebdf4b9172ebf827b36ee1dba7d9f0f",
+        "med-p90-tresq-A.png": "72adef718413d4d634b9cd0c3179629a9459bd320c15be3219b3102b9100a2e2",
+        "med-p90-tresq-B.png": "edf491c55bdf4ed7679327c543c4ba3c572ce362b51eafbd231fbfaf66362c01"
+      }
+    },
+    {
+      "id": "new2",
+      "start": "2027-01-02T06:19:48.769Z",
+      "nearestRightGripMeters": [
+        0.0145
+      ],
+      "model": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
+      "csSat": 1.32,
+      "pageErrors": [],
+      "report": "43c9ffcfba05ba720547ebfe3e1877f6a550514b11a5f21d0203a733da60f0a4",
+      "png": {
+        "med-pistol-frente-A.png": "31a88217aea5fbb612a31e50fd1d0796d9c9342c698df5253468f9e9e9086c4f",
+        "med-pistol-frente-B.png": "91fcc5f26465cef781c6d631e753df4bab595dbda5b4f76fef0ea3bc648155e4",
+        "med-pistol-tresq-A.png": "3f0d88e37b8bbbcfa4da3a0a06d125ffb8c0ce28edcd5a1ea189b25834383ed4",
+        "med-pistol-tresq-B.png": "e7f4326d004884011441435070242c08b9cb23f9e0538a110ff2bd1780fd3fa5",
+        "med-p90-frente-A.png": "13de498d1704616c6fce5a9c31d68999b1f2b1577b71d5064d15b67e6b8d6007",
+        "med-p90-frente-B.png": "7aac48b50a64f760196d262aa788bf7a2c60568dde1dd2306de21e000a9b5276",
+        "med-p90-tresq-A.png": "69ae8e01196d00ff13fc9df5228d9a2794c39253973c32378b9b5be761665caf",
+        "med-p90-tresq-B.png": "02a4713bc8a3ad7c26bc208fac5ec495479a33e091897d674dd02cda833448d3"
+      }
+    },
+    {
+      "id": "old4",
+      "start": "2027-01-02T06:20:23.982Z",
+      "nearestRightGripMeters": [
+        0.0229
+      ],
+      "model": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
+      "csSat": 1.32,
+      "pageErrors": [],
+      "report": "d296633dc1b4646bd50187446814951fdc5812fa473052db94fea4067f7302fe",
+      "png": {
+        "med-pistol-frente-A.png": "ab851d4865163196fa2283d28f18151c29e40ad772a7ca4178ff9e55b7091fdd",
+        "med-pistol-frente-B.png": "fc0df7db7bf4c00e5148e64d111bc75e714b81ce6b09fd55891613f8845f4d8f",
+        "med-pistol-tresq-A.png": "b8191aaec5a2462144ae0a6859a202d4b468c4c49e1e183319f079b644b92a08",
+        "med-pistol-tresq-B.png": "14ed9702271adba16392fdc092bb1bd287a13b49894d47a5b645b6a9825c0afd",
+        "med-p90-frente-A.png": "b08bfd361a4b40b6631689e3b4e1bca591d779a9f8592bf022a4634e3028401e",
+        "med-p90-frente-B.png": "bdc69a251ca2dc4accff8619716fd8bb772959282f3e1508dff9e63ef4dc17da",
+        "med-p90-tresq-A.png": "91bf595b69e062ccae6fbcb458255e6a4a3703e7ce1dd050083ee209cdc1a47c",
+        "med-p90-tresq-B.png": "4bed317804298ffe7fe0ad34a361afdd42f0dd5a6262dafb4da38d45c8cf3c67"
+      }
+    }
+  ]
+}

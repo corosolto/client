@@ -14,7 +14,7 @@ const nivelDoPersonagem = (def) => host.passe.nivel(def);
 import {tretaPack} from './data/pack-definitions.js';
 import {characterRelease} from './data/content-releases.js';
 import { initTextures, ajustarAnisotropia } from './textures.js';
-import { CHARACTERS, byId, charWeapon, ladosDe, podeNoLado } from './characters.js';
+import { CHARACTERS, byId, charWeapon, ladosDe, podeNoLado } from './data/elenco.js';
 import { preloadEyewearAssets } from './eyewear.js';
 import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, GLB_CHARS, carregaTroca } from './glbchars.js';
 import { preloadFPArms } from './fparms.js';
@@ -30,12 +30,13 @@ import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
 import { sorteioDoElenco, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads } from './escolhas-da-partida.js';
 import { economiaLigada } from './economia-partida.js';
+import { avancarQuadro } from './loop-partida.js';
 import { urlDeSaidaDoCenario } from './cenarios.js';
 import { VERSION } from './version.js';
 import { stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
 import { mapPreviewPoster as escadaoMapPreviewPoster, stopMapPreview } from './escadao_preview.js';
 const mapPreviewPoster = (id, version) => escadaoMapPreviewPoster(id, `${version}${previewRevision(id)}`);
-import { LANG, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
+import { LANG, montarIdioma, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
 import { enableLightBloom } from './bloom.js';
 import { defineHora } from './look.js';
 import { enableStylize } from './stylize.js';
@@ -57,7 +58,7 @@ import {
   stopHiddenPreview, clearCompactPreviews, portraitUrl, portraitFallbackUrl,
 } from './previa-personagem.js';
 import { ligaMapasDoMenu, apontaMapa, gotoMap, matchRounds, setMapMode, renderMapScreen, MAP_DESC, WPN_MODE_LABEL } from './mapas-menu.js';
-import { startVisibleRotation } from './media-rotation.js';
+const startVisibleRotation = (...args) => host.midia.girar(...args);
 import { ligaPapeisDeParede, applyHomeWall, applySetupWall, vesteEspera, HOME_WALL, HOME_WALL_3X2 } from './papeis-de-parede.js';
 import { catsDe } from './mapcat.js';
 import { carregarModuloComRetry } from './module-retry.js';
@@ -77,6 +78,8 @@ import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, dprDoDegrau, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol } from './mapquality.js';
+// O i18n não lê a página (ADR 0009): sem o site-links.js (jogo sozinho) quem injeta a plataforma é este boot.
+montarIdioma({ consulta: () => location.search, armazenamento: () => localStorage, idiomaDoNavegador: () => navigator.language, geo: () => window.__GEO_LANG__ });
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
 const renderer = criaRenderer({}, { compatibility: SAFE_MODE });
@@ -1092,7 +1095,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     ? {...settings, bots: tamanhoTime, allyBots: Math.max(0, tamanhoTime - 1), enemyBots: cooperativo ? 0 : tamanhoTime,
       javaporcos: {...settings.javaporcos, coop: cooperativo}}
     : cenarioLancamento ? new Proxy({ quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }, { get: (forced, key) => Object.prototype.hasOwnProperty.call(forced, key) ? forced[key] : settings[key], set: (forced, key, value) => { if (Object.prototype.hasOwnProperty.call(forced, key)) forced[key] = value; else settings[key] = value; return true; } })
-    : ehMapaJavaporcos(mapaLancamento) ? equipeJavaporcos(settings) : settings;
+    : ehMapaJavaporcos(mapaLancamento) ? equipeJavaporcos(settings, location.search) : settings;
   /* ELENCO: no multiplayer ele vem PRONTO do servidor (welcome.roster). Sortear o próprio faria
      cada jogador da mesma sala ver bonecos diferentes, e o nome do killfeed não bateria com o
      rosto que apareceu na tela. Fora do multiplayer, sorteio normal — com a ESCALAÇÃO do
@@ -2343,12 +2346,9 @@ const clock = new THREE.Clock();
 // Descarte o intervalo da aba oculta ao retomar o quadro.
 document.addEventListener('visibilitychange', () => clock.getDelta());
 let menuAngle = 0;
-/* #295: o clamp de 50 ms é teto POR PASSO, não por frame. Como teto por frame ele
-   descartava metade do tempo real abaixo de 20 FPS e o jogo virava câmera lenta.
-   Fatia o frame em passos de ≤ 50 ms (mesma semântica por passo) com teto de
-   fatias — máquina que não acompanha descarta o excesso em vez de acumular
-   dívida (espiral da morte). */
-const PASSO_TETO = 4;
+function atualizarPartida(dt, render, dtObjetivo) {
+  game.update(dt, render, dtObjetivo);
+}
 
 /* ESCADA ADAPTATIVA. A detecção de máquina fraca roda uma vez no boot; mapa caro, partida
    cheia e fumaça acontecem depois. Ver docs/QUALIDADE-ADAPTATIVA.md. */
@@ -2451,14 +2451,7 @@ function loop(agoraMs = performance.now()) {
   hdPartida.iniciaQuadro();
   if (game && !game.preparando && !csOpen && hdPartida.segura) game.update(0, true);
   else if (game && !game.preparando && !csOpen) {
-    let resto = dtReal;
-    for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
-      const passo = Math.min(0.05, resto);
-      resto -= passo;
-      const ultimo = resto <= 1e-6 || n === PASSO_TETO - 1;
-      // O último passo desenha e entrega ao cronômetro os segundos que a física descartou.
-      game.update(passo, ultimo, passo + (ultimo ? resto : 0));
-    }
+    avancarQuadro(dtReal, atualizarPartida);
   } else if (!game) {
     aqueceMenu();
     if (!splashAtiva && menuPronta === menuScene) {

@@ -4,6 +4,7 @@ import { host } from './host.js';
 import { VERSION } from './version.js';
 import { tr, frase } from './i18n.js';
 import { MAPS, MAPAS_PARADOS, ehMapaJavaporcos, resolveMapId } from './maps.js';
+import { FICHAS } from './mapas/indice.js';
 import { MAP_DATA, CAT_DESC, catsDe, autorDe, oficialDe } from './mapcat.js';
 import { sanitizeRounds, ROUNDS_CUSTOM_MAX } from './escolhas-da-partida.js';
 import { equipeJavaporcos } from './javaporcos_equipe.js';
@@ -118,7 +119,6 @@ export const MAP_DESC = {
   posto_treta: 'Posto de combustível na beira da BR: loja de conveniência, bombas de cobertura e treta no fluorescente.',
   atacadao_treta: 'Galpão de atacado em guerra: gôndolas apertadas, caixas de cobertura e o estacionamento disputado carrinho por carrinho.',
   campomorro: 'Campo de várzea cercado pelo morro: oito becos, arquibancada com torcida e galpão do baile.',
-  parque_treta: 'Um parque de diversões em guerra de confete: carrossel no centro, roda-gigante, castelo colorido e três rotas de ataque.',
   velho_oeste: 'Duelo na cidade empoeirada: saloon, banco, carroças e tumbleweeds cruzando três rotas entre casas de madeira.',
   distrito_rural: 'Defenda fazendas e depósitos de ração. Entre nos celeiros e procure abrigo nas coberturas.',
   vila_da_mata: 'Defenda uma vila de casas portuguesas. Explore a praça, os sobrados e as ruelas da encosta.',
@@ -128,6 +128,7 @@ export const MAP_DESC = {
   upa_24h: 'Pronto-socorro lotado: salas de verdade, corredor em cruz e treta no fluorescente — 100% interno.',
   obras_prefeitura: 'Canteiro de obra eterna: terreno ondulado, buracos de escavação, tapumes e a treta do desvio de verba.',
 };
+for (const [id, f] of Object.entries(FICHAS)) MAP_DESC[id] = f.descricao;
 let mapCategory = 'TODOS';
 // Chega tarde, por rede, ou nunca: a tela abre sem o número e redesenha quando ele vem.
 let mapPlays = {};

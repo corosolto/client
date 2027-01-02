@@ -1,7 +1,7 @@
 // Rede de segurança e caminho do preview para as rotas que mudaram de casa. Ver docs/APIS.md.
 import type { APIRoute } from 'astro';
 import { proxyApiRequest } from '../../lib/api-proxy.mjs';
-import { backendUrl, envRuntime } from '../../lib/env-runtime';
+import { backendUrl, emServidorLocal, envRuntime, saidaDoBackend } from '../../lib/env-runtime';
 import { sendXConversion } from '../../lib/x-conversions';
 import { X_EVENT_IDS } from '../../lib/x-pixel';
 
@@ -44,11 +44,11 @@ const handler: APIRoute = async (context) => {
     request,
     `${backendUrl().replace(/\/$/, '')}/api/${rota}${url.search}`,
     clientAddress,
-    fetch,
+    saidaDoBackend(request),
     { segredo: envRuntime('API_PROXY_SECRET') || '', session: ['treta','passe','social','social-auth','social-avatar','gameplay-upload','register','avatar','mp-ticket','clans','unique'].includes(rota), userAgent: rota === 'unique' },
   );
   const step = funnelBody?.step;
-  if (resposta.ok && (step === 'match_start' || step === 'match_end')) {
+  if (resposta.ok && !emServidorLocal(request) && (step === 'match_start' || step === 'match_end')) {
     const clientIp = clientAddress || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
     const matchEventId = typeof funnelBody?.matchEventId === 'string' ? funnelBody.matchEventId : crypto.randomUUID();
     void sendXConversion({

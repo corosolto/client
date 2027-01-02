@@ -114,7 +114,7 @@ const offYFor = (offY169, aspect) => offY169 * (A169 / aspect);
    para 0,50-0,62. O tamanho angular da arma é ~ S·L/(Zg·2H) e o teto GEOMÉTRICO dele é
    L/(back·2H) — com Zg travado por baixo pela folga da coronha (VM8), NENHUM valor de
    vmScale/recuoZ/minz passa desse teto. H é a única variável que o move sem tocar na
-   geometria da arma. H = tan(V0/2)·16/9 (game.js: VM_FOV_DEFAULT + vmFovForAspect), e
+   geometria da arma. H = tan(V0/2)·16/9 (montagem-da-arma.js: VM_FOV_DEFAULT + vmFovForAspect), e
    V0=80 dá 112° de FOV HORIZONTAL no viewmodel — muito mais aberto que o CS 1.6, que
    desenha o viewmodel na lente do mundo (fov 90 => meia-tangente 1,0). Era por isso que
    a arma saía 2-4x menor que a foto. */
@@ -303,7 +303,7 @@ function viavelZg(id, p, lo = 0.12, hi = 1.80, n = 200) {
 function paramsDoRepo() {
   return {
     vmScale: F_REPO.vmScale, recuoZ: F_REPO.recuoZ, nearX: F_REPO.nearX, tanBarrel: F_REPO.tanBarrel,
-    V0: V0DEG,                      // lente do viewmodel (game.js: VM_FOV_DEFAULT) — ver Hde()
+    V0: V0DEG,                      // lente do viewmodel (montagem-da-arma.js: VM_FOV_DEFAULT) — ver Hde()
     offX: OFF_REPO[0], offY: OFF_REPO[1], zMul: { ...F_REPO.zMul },
     cls: JSON.parse(JSON.stringify(F_REPO.cls)), classOf: F_REPO.classOf,
   };

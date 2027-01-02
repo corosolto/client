@@ -23,7 +23,7 @@ const profileCardSvg=(p,character=null,portrait=null,brand=logo)=>cardSvg(p,char
 const font=readFileSync('src/lib/font-data.ts','utf8');
 const dir=mkdtempSync(path.join(tmpdir(),'profile-contract-')),file=path.join(dir,'bold.ttf');
 writeFileSync(file,Buffer.from([...font.matchAll(/'([A-Za-z0-9+/=]+)'/g)].map(m=>m[1]).join(''),'base64'));
-const rosterSource=readFileSync('public/js/characters.js','utf8').match(/export const CHARACTERS = ([\s\S]*?\n\]);/);assert(rosterSource);
+const rosterSource=readFileSync('public/js/data/elenco.js','utf8').match(/export const CHARACTERS = ([\s\S]*?\n\]);/);assert(rosterSource);
 const roster=vm.runInNewContext(rosterSource[1],{}, {timeout:20000});
 const config=readFileSync('astro.config.mjs','utf8');
 let prepare=config.slice(config.indexOf('const roster='),config.indexOf('/* MANIFESTO'));

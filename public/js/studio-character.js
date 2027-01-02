@@ -205,13 +205,15 @@ async function fetchBytes(fetchImpl, url, maxBytes) {
 }
 
 const baseHref = () => globalThis.location?.href || 'http://localhost/';
+// A origem dos pacotes é decidida pela location desta página: a view é quem a tem (ADR 0009).
+const packUrl = (path) => studioPackUrl(path, globalThis.location);
 
 async function resolveUncached(pin, fetchImpl, subtle) {
   validatePin(pin);
   if (!subtle || typeof subtle.digest !== 'function') fail('studio_webcrypto_unavailable', 'crypto.subtle ausente: sem verificação não há carga');
   if (typeof fetchImpl !== 'function') fail('studio_fetch_failed', 'fetch indisponível');
 
-  const manifestUrl = new URL(studioPackUrl(pin.manifestUrl), baseHref());
+  const manifestUrl = new URL(packUrl(pin.manifestUrl), baseHref());
   const manifestBytes = await fetchBytes(fetchImpl, manifestUrl.href, MAX_PACK_BYTES);
   const manifestSha256 = await sha256Hex(subtle, manifestBytes);
   if (manifestSha256 !== pin.manifestSha256) fail('studio_manifest_sha_mismatch', `${manifestSha256} ≠ ${pin.manifestSha256}`);
@@ -292,7 +294,7 @@ async function resolveUncached(pin, fetchImpl, subtle) {
    para a vida da página; falha sai do cache para a próxima chamada tentar de novo. */
 const _requests = new Map();
 export function resolveStudioCharacter(pin, { fetchImpl = globalThis.fetch?.bind(globalThis), subtle = globalThis.crypto?.subtle } = {}) {
-  const key = JSON.stringify([studioPackUrl(pin?.manifestUrl), pin?.manifestSha256, pin?.kind, pin?.id, pin?.version, pin?.minRuntime, pin?.skeleton]);
+  const key = JSON.stringify([packUrl(pin?.manifestUrl), pin?.manifestSha256, pin?.kind, pin?.id, pin?.version, pin?.minRuntime, pin?.skeleton]);
   const cached = _requests.get(key);
   if (cached) return cached;
   const request = resolveUncached(pin, fetchImpl, subtle);

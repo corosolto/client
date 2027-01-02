@@ -14,6 +14,7 @@
         "data/cabecas-hitbox.js",
         "data/character-palm-fits.js",
         "data/content-releases.js",
+        "data/elenco.js",
         "data/emote-catalog.js",
         "data/foregrips.js",
         "data/fp-maos.js",
@@ -50,7 +51,8 @@
         "profile-character-catalog.js",
         "rotas.js",
         "treta-features.js",
-        "version.js"
+        "version.js",
+        "mapas/indice.js"
       ]
     },
     "core": {
@@ -82,13 +84,15 @@
         "javaporcos_direcao.js",
         "javaporcos_ondas.js",
         "javaporcos_partida.js",
+        "loop-partida.js",
         "mode_javaporcos.js",
         "mode_operacao_flavio.js",
         "movimento.js",
         "objective-result.js",
         "player_height.js",
         "recoil.js",
-        "shot_surfaces.js"
+        "shot_surfaces.js",
+        "static_raycast_index.js"
       ]
     },
     "view": {
@@ -100,6 +104,7 @@
       "pagina": true,
       "modulos": [
         "anim-speed-ref.js",
+        "arma-na-mao.js",
         "armadura-visual.js",
         "camera3p.js",
         "audio.js",
@@ -131,7 +136,7 @@
         "mapquality.js",
         "meleevm.js",
         "mira-lente.js",
-        "partida-na-tela.js",
+        "montagem-da-arma.js",
         "porte-braco.js",
         "porte-curto-dados.js",
         "porte-curto.js",
@@ -145,10 +150,12 @@
         "procedural-cap.js",
         "procedural-urban-apparel.js",
         "procedural-urban-rigid.js",
+        "quadro-da-partida.js",
         "qualidade-adaptativa.js",
         "hd_kit.js",
         "relevo.js",
         "luz-direta.js",
+        "soundscape.js",
         "springs.js",
         "studio-character.js",
         "studio-skeleton.js",
@@ -184,6 +191,7 @@
       ],
       "pagina": true,
       "modulos": [
+        "mapas/cenas.js",
         "amazonia_cabins.js",
         "amazonia_fauna_motion.js",
         "amazonia_foliage_clearance.js",
@@ -210,6 +218,7 @@
         "kit_favela_leitura.js",
         "kit_favela_montagem.js",
         "kit_favela_paredes.js",
+        "kit_favela_objeto.js",
         "kit_favela_piso.js",
         "kit_favela_topo.js",
         "kit_favela_varal.js",
@@ -256,7 +265,6 @@
         "map_corrego.js",
         "map_corrego_hd.js",
         "map_lajes_hd.js",
-
         "map_decals.js",
         "map_escadao.js",
         "map_escadao_contour.js",
@@ -273,6 +281,7 @@
         "map_invasao_morro_fundo.js",
         "map_invasao_morro_jogo.js",
         "map_invasao_morro_objetos.js",
+        "map_invasao_morro_pecas.js",
         "map_invasao_morro_pincel.js",
         "map_invasao_morro_planta.js",
         "map_invasao_morro_volumes.js",
@@ -301,7 +310,6 @@
         "map_navegacao.js",
         "map_obras.js",
         "map_operacao_flavio.js",
-        "map_parque.js",
         "map_penitenciaria.js",
         "map_piscina.js",
         "map_piscinao_ramos.js",
@@ -325,7 +333,6 @@
         "mapprops.js",
         "maps.js",
         "skylife.js",
-        "soundscape.js",
         "vao.js",
         "wind.js"
       ]
@@ -472,6 +479,8 @@
         "menu-music-selection.js",
         "musica-menu.js",
         "papeis-de-parede.js",
+        "partida-com-mapa.js",
+        "partida-na-tela.js",
         "previa-personagem.js",
         "qa-mobile.js",
         "remote-video.js",
@@ -489,10 +498,17 @@
       ]
     }
   },
-  "dividas": {
-    "audio.js": [
-      "online: apibase.js"
+  "pastas": [
+    [
+      "mapas/[^/]+/ficha\\.js",
+      "content"
     ],
+    [
+      "mapas/[^/]+/.+",
+      "maps"
+    ]
+  ],
+  "dividas": {
     "botbrain/brain.js": [
       "página: fetch"
     ],
@@ -500,61 +516,22 @@
       "net: chat.js"
     ],
     "compra-partida.js": [
-      "página: document",
-      "view: characters.js"
-    ],
-    "data/pack-origin.js": [
-      "página: location"
+      "página: document"
     ],
     "game.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
-      "maps: graffiti_pass.js",
-      "maps: lajes_raycast_index.js",
-      "maps: mapprops.js",
-      "maps: maps.js",
-      "maps: soundscape.js",
       "página: Image",
       "página: document",
       "página: location",
-      "página: window",
       "view: authoredvm.js",
       "view: brasoes.js",
       "view: characters.js",
       "view: emotes.js",
-      "view: fparms.js",
       "view: glbchars.js",
-      "view: meleevm.js",
-      "view: springs.js",
-      "view: textures.js",
-      "view: vmattach.js",
-      "view: vmlab.js",
-      "view: vmlaunch.js",
-      "view: vmvisibility.js",
-      "view: weapons.js"
+      "view: textures.js"
     ],
     "glove-skin-stage.js": [
       "view: vmhands.js"
-    ],
-    "i18n.js": [
-      "página: document",
-      "página: localStorage",
-      "página: location",
-      "página: navigator",
-      "página: window"
-    ],
-    "javaporcos_direcao.js": [
-      "página: location"
-    ],
-    "javaporcos_intro.js": [
-      "online: media-rotation.js"
-    ],
-    "lobby-online.js": [
-      "online: apibase.js",
-      "online: client-id.js",
-      "online: host-api.js"
-    ],
-    "main.js": [
-      "online: media-rotation.js"
     ],
     "mode_javaporcos.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
@@ -572,36 +549,22 @@
       "view: eyewear.js",
       "view: glbchars.js"
     ],
-    "nos.js": [
-      "online: compartilhar.js"
-    ],
-    "shot_surfaces.js": [
-      "página: location"
-    ],
     "site-bg.js": [
       "maps: map_brasilia.js",
       "view: glcontext.js",
       "view: textures.js"
     ],
     "tp/passe-modelo.js": [
-      "view: characters.js",
       "view: glbchars.js",
       "view: glcontext.js"
     ],
-    "tp/passe.js": [
-      "view: characters.js"
-    ],
     "tp/perfil.js": [
       "maps: maps.js"
-    ],
-    "tp/resultado.js": [
-      "online: compartilhar.js"
     ],
     "tp/social.js": [
       "net: nos.js"
     ],
     "treta-store.js": [
-      "view: characters.js",
       "view: eyewear.js"
     ],
     "weapon-skin-stage.js": [

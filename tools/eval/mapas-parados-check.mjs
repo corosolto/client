@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { MAPS } from './harness.mjs';
+import { MAPAS_PARADOS } from '../../public/js/maps.js';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -47,11 +48,9 @@ const falhas = [];
 if (!MAPSRC) falhas.push('MP0 public/js/maps.js não encontrado');
 if (!MAINSRC) falhas.push('MP0 public/js/main.js não encontrado');
 
-/* A lista vem do fonte, nunca repetida aqui: régua que guarda sua própria cópia dos ids
+/* A lista vem do registro do jogo, nunca repetida aqui: régua que guarda sua própria cópia dos ids
    envelhece calada no dia em que um mapa volta. */
-const paradosSrc = MAPSRC && /export const MAPAS_PARADOS = new Set\(\[[\s\S]*?\]\);/.exec(MAPSRC)?.[0];
-if (MAPSRC && !paradosSrc) falhas.push('MP0 MAPAS_PARADOS não encontrado em maps.js');
-let PARADOS = paradosSrc ? [...paradosSrc.matchAll(/'([^']+)'/g)].map((m) => m[1]) : [];
+let PARADOS = [...MAPAS_PARADOS];
 
 if (mutante === 'some-do-registro') PARADOS = [...PARADOS, 'mapa_que_nao_existe'];
 if (mutante === 'vaza-no-menu' && MAPSRC) {

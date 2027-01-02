@@ -153,11 +153,14 @@ let main = codigoDaPagina();
 let mapcat = readFileSync(join(ROOT, 'public/js/mapcat.js'), 'utf8');
 let css = readFileSync(join(ROOT, 'public/style.css'), 'utf8');
 let i18n = readFileSync(join(ROOT, 'public/js/i18n.js'), 'utf8');
+// O i18n não lê a página (ADR 0009): o navegador entra pela porta que site-links.js e main.js montam.
+let siteLinks = readFileSync(join(ROOT, 'public/js/site-links.js'), 'utf8');
+const idiomaDoNavegadorNaPorta = (texto) => /montarIdioma\(\{[^}]*idiomaDoNavegador: \(\) => navigator\.language/.test(texto);
 let astro = paginaDoJogo();
 /* A rota /api/map-plays saiu deste repositório (ver docs/APIS.md). O que ela faz por dentro
    agora é cobrado no backend; aqui fica o que é do CLIENTE: que a tela chame a rota e aguente
    a resposta não chegar. */
-const characters = readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8');
+const characters = readFileSync(join(ROOT, 'public/js/data/elenco.js'), 'utf8');
 let videoGenerator = readFileSync(join(ROOT, 'tools/eval/char-native-vids.mjs'), 'utf8');
 let game = readFileSync(join(ROOT, 'public/js/pagina-da-partida.js'), 'utf8') + readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
 const escolhas = readFileSync(join(ROOT, 'public/js/escolhas-da-partida.js'), 'utf8');
@@ -437,8 +440,8 @@ game = muta('mouse-invertido-ignorado', game,
 loading3d = muta('loading-vira-esquerda', loading3d,
   'built.group.rotation.y = 0.42;',
   'built.group.rotation.y = -0.42;');
-main = muta('idioma-por-navegador', main,
-  'await resolveGeoLang();\n', '');
+siteLinks = muta('idioma-por-navegador', siteLinks,
+  'idiomaDoNavegador: () => navigator.language,\n', '');
 astro = muta('idioma-prerender', astro,
   "import pkg from '../../package.json';",
   "export const prerender = false;\nimport pkg from '../../package.json';");
@@ -1188,7 +1191,7 @@ const idiomaGeo = !/export const prerender = false/.test(astro)
   && /export const prerender = false/.test(apiGeoLang)
   && /langFromCountry/.test(apiGeoLang)
   && /export async function resolveGeoLang/.test(i18n)
-  && /navigator\.language/.test(i18n)
+  && idiomaDoNavegadorNaPorta(siteLinks) && idiomaDoNavegadorNaPorta(main)
   // Sem top-level await: o contrato autoritativo é a cadeia que traduz antes de finishBoot.
   && /window\.__CS_LANG_READY__\s*=\s*moduleSequencingReady\.then\(\(\)\s*=>\s*resolveGeoLang\(\)\)\.then/.test(main)
   && /void window\.__CS_LANG_READY__\.then\(finishBoot\)\.catch/.test(main);

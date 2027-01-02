@@ -108,15 +108,17 @@ const srcMain = readFileSync(`${ROOT}public/js/main.js`, 'utf8');
 const srcMaps = Object.fromEntries(MAPAS.map((id) => [id,
   readFileSync(`${ROOT}public/js/${id==='lajes'?'map_lajes_authored.js':`map_${id}.js`}`, 'utf8')]));
 const fireBody = corpoMetodo(srcGame, '\n  _fireHitscan(');
-const updateBody = corpoMetodo(srcGame, '\n  update(dt');
+const quadro = readFileSync(`${ROOT}public/js/quadro-da-partida.js`, 'utf8');
+const atualizaAmbiente = corpoMetodo(srcGame, '\n  update(dt').includes('this._apresentarQuadro(dt)')
+  && corpoMetodo(quadro, '\n  _apresentarQuadro(dt').includes('this.world.ambience?.update');
 const mapasIntegrados = Object.entries(srcMaps).filter(([, src]) =>
   src.includes('createFavelaAmbience') && /\bambience\b/.test(src)).map(([id]) => id);
 put('AM2', 'os três builders instanciam o controlador comum', mapasIntegrados.length === MAPAS.length,
   `${mapasIntegrados.length}/${MAPAS.length}: ${mapasIntegrados.join(', ') || 'nenhum'}`);
 put('AM3', 'preload e hooks moram nos caminhos executados de produção',
   srcMain.includes('preloadMapAmbientLife') && fireBody.includes('this.world.ambience?.onShot')
-    && updateBody.includes('this.world.ambience?.update'),
-  `preload=${srcMain.includes('preloadMapAmbientLife')} fire=${fireBody.includes('this.world.ambience?.onShot')} update=${updateBody.includes('this.world.ambience?.update')}`);
+    && atualizaAmbiente,
+  `preload=${srcMain.includes('preloadMapAmbientLife')} fire=${fireBody.includes('this.world.ambience?.onShot')} update=${atualizaAmbiente}`);
 
 const assetReport = {};
 if (!faltando.length) {

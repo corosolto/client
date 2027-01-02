@@ -36,11 +36,11 @@ import { fileURLToPath } from 'node:url';
 
 const JS = new URL('../../public/js/', import.meta.url).href;
 const TELA = `${JS}partida-na-tela.js`, ARNES = new URL('./harness.mjs', import.meta.url).href;
-const PECAS = [...readFileSync(new URL(TELA), 'utf8').matchAll(/^import .* from '\.\/([\w-]+\.js)';$/gm)].map((m) => m[1]).filter((m) => m !== 'game.js');
+const PECAS = [...readFileSync(new URL(TELA), 'utf8').matchAll(/^import .* from '\.\/([\w-]+\.js)';$/gm)].map((m) => m[1]).filter((m) => !['game.js', 'partida-com-mapa.js'].includes(m));
 const DA_TELA = [...PECAS, 'partida-na-tela.js', 'hud-partida.js', 'camera3p.js', 'mira-lente.js'], DO_PURO = ['game.js', 'harness.mjs'];
 const MUTANTES = {
   'monta-com-hasown': ['GP0', 'partida-na-tela.js', 'Object.prototype.hasOwnProperty.call(Game.prototype, nome)', 'Object.hasOwn(Game.prototype, nome)'],
-  'sem-momento': ['GP1', 'game.js', '  _updateCrosshairParallax() {}\n', ''],
+  'sem-momento': ['GP1', 'game.js', '  _armaNoQuadro() {}\n', ''],
   'regra-puxa-tela': ['GP2', 'game.js', "import * as THREE from 'three';\n", "import * as THREE from 'three';\nimport './corpo-3p.js';\n"],
   'arnes-com-tela': ['GP2', 'harness.mjs', "searchParams.has('puro')", "searchParams.has('nunca')"],
   'main-sem-tela': ['GP4', 'main.js', "import('./partida-na-tela.js')", "import('./game.js')"],

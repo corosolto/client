@@ -1,4 +1,4 @@
-// Gerado de characters.js por scripts/profile-character-catalog.mjs.
+// Gerado de data/elenco.js por scripts/profile-character-catalog.mjs.
 export const PROFILE_CHARACTERS=Object.freeze({
   "esquerdomacho":Object.freeze({"id":"esquerdomacho","nome":"Esquerdomacho","portrait":"/img/resultado/esquerdomacho-vitoria.webp"}),
   "sindicato":Object.freeze({"id":"sindicato","nome":"Líder do Sindicato","portrait":"/img/resultado/sindicato-vitoria.webp"}),

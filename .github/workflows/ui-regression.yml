@@ -10,9 +10,9 @@ concurrency:
   group: ui-regression-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+# Conexão muda ou abaixo de 1 MB/s: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
@@ -25,9 +25,11 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-          # Leve (CL1): o decide só lê nomes do diff; quando há tela, o worktree da base
-          # busca os blobs dele sob demanda.
+          # Leve (CL1): decidir só lê nomes do diff, sem arquivo no disco. A árvore vem depois, se houver tela.
           filter: blob:none
+          sparse-checkout: |
+            !/*
+          sparse-checkout-cone-mode: false
       # Só compara tela quando o PR mexe no que vira tela. PR de docs, CI, régua ou backend
       # passava 35 min subindo dois `astro dev` para descobrir que nada mudou. O job continua
       # existindo e sai VERDE no pulo — não vira check pendente caso seja obrigatório.
@@ -45,6 +47,16 @@ jobs:
             echo "::notice::nenhum arquivo de tela no diff — ui-regression pulado"
             echo "ui=0" >> "$GITHUB_OUTPUT"
           fi
+      # O actions/checkout não repete o download dos arquivos; aqui cada árvore tem três tentativas.
+      - name: Traz as árvores da proposta e da base
+        if: steps.muda.outputs.ui == '1'
+        timeout-minutes: 15
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          tenta() { for i in 1 2 3; do "$@" && return 0; echo "::warning::tentativa $i de 3 falhou: $*"; sleep 5; done; return 1; }
+          tenta git sparse-checkout disable
+          tenta git worktree add --detach "$RUNNER_TEMP/ui-base" "$BASE"
       - if: steps.muda.outputs.ui == '1'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -55,7 +67,6 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
-          git worktree add --detach "$RUNNER_TEMP/ui-base" "${{ github.event.pull_request.base.sha }}"
           npm ci --ignore-scripts --prefix "$RUNNER_TEMP/ui-base"
       - name: Subir base e proposta
         if: steps.muda.outputs.ui == '1'

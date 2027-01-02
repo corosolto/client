@@ -13,7 +13,7 @@ test('o Lobisomem fica fora das mãos de primeira pessoa', () => {
 });
 
 test('todo id da lista existe no elenco', () => {
-  const elenco = ler('public/js/characters.js');
+  const elenco = ler('public/js/data/elenco.js');
   for (const id of SEM_MAOS_FP) assert.match(elenco, new RegExp(`\\bid: '${id}'`), id);
 });
 

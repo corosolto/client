@@ -15,12 +15,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (MUT && !['sem-construtor', 'faca-privada'].includes(MUT)) throw new Error(`mutante desconhecido: ${MUT}`);
 
-let game = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+let game = codigoDoJogo();
 if (MUT === 'sem-construtor') game = game.replace(/new KnifeMeleeViewModel\(/g, 'nuncaConstruido(');
 let melee = fs.readFileSync(path.join(ROOT, 'public/js/meleevm.js'), 'utf8');
 if (MUT === 'faca-privada') melee = melee.replace('/models/viewmodels/coro/melee/knife-hires.glb', '/private-assets/viewmodels/knife/knife-baked-runtime.glb');

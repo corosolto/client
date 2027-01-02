@@ -146,7 +146,10 @@ async function telas(mutante, cap) {
     }
     await page.keyboard.press('y'); await page.waitForTimeout(300);
     const gaveta = await page.evaluate(() => document.getElementById('tp-resenha')?.hasAttribute('data-aberta'));
-    await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+    await page.keyboard.press('Escape');
+    // O Chrome entrega o `close` junto com o próximo quadro, que num runner lento passa de 600 ms. É ele que tira a história e devolve o foco.
+    await page.waitForFunction(() => !document.querySelector('dialog[data-historia]'), null, { timeout: espera(8000) }).catch(() => {});
+    await page.waitForTimeout(600);   // ninguém pode tirar o foco do painel depois
     const s = await page.evaluate(() => ({ aberto: !!document.querySelector('dialog[open]'), foco: document.activeElement?.id || document.activeElement?.tagName }));
     e3.push(...escapeFailures(gaveta, s, tag));
     await ctx.close();

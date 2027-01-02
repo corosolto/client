@@ -98,7 +98,8 @@ const mutacoes = {
   'esqueleto-validacao-ignorada': [SKELETON, 'return invalid ? detail : null;', 'return null;', ['R18:', 'R18g:']],
   'esqueleto-nome-do-loader': [SKELETON, "(typeof bone.userData?.name === 'string' ? bone.userData.name : bone.name)", 'bone.name', ['R18g:']],
   'origem-errada': [ORIGEM, `'${CDN}'`, "'https://assets.corosolto.com'", ['R19a:', 'R19b:', 'R19c:', 'R19d:']],
-  'origem-ignorada': [RES, 'new URL(studioPackUrl(pin.manifestUrl), baseHref())', 'new URL(pin.manifestUrl, baseHref())', ['R19b:', 'R19c:']],
+  'origem-sem-location': [RES, 'const packUrl = (path) => studioPackUrl(path, globalThis.location);', 'const packUrl = (path) => studioPackUrl(path);', ['R19b:', 'R19c:']],
+  'origem-ignorada': [RES, 'new URL(packUrl(pin.manifestUrl), baseHref())', 'new URL(pin.manifestUrl, baseHref())', ['R19b:', 'R19c:']],
   'origem-sempre-cdn': [ORIGEM, "return !host || HOST_LOCAL.test(host) ? '' : STUDIO_PACK_CDN_ORIGIN;", 'return STUDIO_PACK_CDN_ORIGIN;', ['R19a:']],
   'csp-sem-origem': ['borda.json', `connect-src 'self' https: ${CDN} `, "connect-src 'self' ", ['R19d:']],
 };
@@ -526,6 +527,8 @@ try {
       }
     }
     if (O.studioPackUrl('https://pack.test/x/manifest.json', new URL(casos[0][0])) !== 'https://pack.test/x/manifest.json') falha('R19a: URL absoluta foi reescrita');
+    // Sem location (arnês, CLI) a origem é vazia; a view passa a location da página (mutante origem-sem-location).
+    if (O.studioPackUrl('/packs/character/x/1/manifest.json') !== '/packs/character/x/1/manifest.json') falha('R19a: sem location a origem devia ser vazia (/packs/ local)');
 
     const PASTA = '/packs/character/sintetico/1.2.3/';
     const naOrigem = (caso, estraga = () => {}) => pacote(caso, (c, fase) => {

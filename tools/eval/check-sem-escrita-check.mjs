@@ -14,12 +14,15 @@
  *   CS4  nenhum script de passo do portão grava arquivo versionado por caminho literal
  *        (tools|public|src|docs) fora de `process.env.JSON === '1'`;
  *   CS5  com um decalque a menos no servidor, censo e auditoria de grafite saem 78 mandando rodar
- *        o fetch-decals.sh, e com o acervo inteiro seguem para o navegador.
+ *        o fetch-decals.sh, e com o acervo inteiro seguem para o navegador;
+ *   CS6  nenhuma régua cria módulo temporário `.nome-${process.pid}.js` na árvore: outro portão lista
+ *        public/js ao mesmo tempo e cai com ENOENT (02/01/2027, eval:modgraph). Use moduloMutado().
  *
  * Mutações (sai 1 se a mutação PASSAR):
  *   --mutante=gerador      devolve `grafite` ao check:fast
  *   --mutante=base-padrao  devolve o padrão localhost:8123 ao graffiti-census
  *   --mutante=audit-grava  devolve a gravação incondicional do graffiti_audit.json
+ *   --mutante=copia-na-arvore  devolve a cópia do placar.js ao lado do original
  *   --mutante=censo-sem-acervo | --mutante=audit-sem-acervo  a régua mede sem conferir o acervo
  *
  *   node tools/eval/check-sem-escrita-check.mjs
@@ -34,10 +37,13 @@ import { nomesDoAcervo } from './lib/acervo-de-grafite.mjs';
 import { SUITES } from './suites.mjs';
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-if (!['', 'gerador', 'base-padrao', 'audit-grava', 'censo-sem-acervo', 'audit-sem-acervo'].includes(MUTANTE)) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(1); }
+if (!['', 'gerador', 'base-padrao', 'audit-grava', 'copia-na-arvore', 'censo-sem-acervo', 'audit-sem-acervo'].includes(MUTANTE)) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(1); }
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TETO = 73;
 const PADRAO = /(\|\||\?\?)\s*['"`]https?:\/\/(localhost|127\.0\.0\.1):8123/;
+const COPIA = /['"`/}]\.[\w.-]+-\$\{process\.pid\}(.*\.m?js\b|-\$\{)/;
+/* Copiam ferramenta, não o jogo. Só diminui. */
+const COPIAM = ['tools/eval/pacote-jogo-check.mjs', 'tools/eval/pos-alvo-check.mjs', 'tools/eval/rig-maos-check.mjs', 'tools/eval/social-serve-check.mjs'];
 const SEM_BASE = ['tools/gen-graffiti-layout.mjs', 'tools/eval/graffiti-census.mjs', 'tools/eval/graffiti-audit.mjs', 'tools/eval/gl-metrics.mjs'];
 
 const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts;
@@ -46,6 +52,11 @@ const lerFonte = (rel) => {
   if (MUTANTE === 'audit-grava' && rel === 'tools/eval/graffiti-audit.mjs') {
     const m = s.replace("if (process.env.JSON === '1') writeFileSync('tools/eval/graffiti_audit.json'", "writeFileSync('tools/eval/graffiti_audit.json'");
     if (m === s) { console.error('MUTANTE NAO APLICOU: audit-grava'); process.exit(1); }
+    return m;
+  }
+  if (MUTANTE === 'copia-na-arvore' && rel === 'tools/eval/placar-amigo-check.mjs') {
+    const m = s.replace("await moduloMutado('placar.js', placar)", 'await import(`../../public/js/.mut-amigo-${process.pid}.js`)');
+    if (m === s) { console.error('MUTANTE NAO APLICOU: copia-na-arvore'); process.exit(1); }
     return m;
   }
   if (MUTANTE !== 'base-padrao' || rel !== 'tools/eval/graffiti-census.mjs') return s;
@@ -97,7 +108,9 @@ const varrer = (dir, out = []) => {
   }
   return out;
 };
-const comPadraoTotal = [...varrer(join(ROOT, 'tools')), ...varrer(join(ROOT, 'scripts'))].filter((f) => PADRAO.test(lerFonte(f)));
+const arneses = [...varrer(join(ROOT, 'tools')), ...varrer(join(ROOT, 'scripts'))], comPadraoTotal = arneses.filter((f) => PADRAO.test(lerFonte(f)));
+const copiam = arneses.filter((f) => /^tools\/eval\/(?!check-sem-escrita)/.test(f) && COPIA.test(lerFonte(f)));
+const copiaNova = copiam.filter((f) => !COPIAM.includes(f)), copiaPaga = COPIAM.filter((f) => !copiam.includes(f));
 
 const estado = () => execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: ROOT, encoding: 'utf8' });
 const antes = estado();
@@ -149,6 +162,9 @@ const res = [
     gravadores.length ? `${gravadores.join(', ')} — guarde a gravação com process.env.JSON === '1', como o graffiti-census` : 'só com JSON=1'],
   ['CS5', 'sem o acervo inteiro as réguas de grafite não medem e mandam baixar', acervo.every((r) => r.ok),
     acervo.map((r) => `${r.arq}: um a menos sai ${r.sem}, inteiro sai ${r.com}${r.ok ? '' : ' (esperado 78 com a ordem, e o navegador)'}`).join('; ')],
+  ['CS6', 'nenhuma régua cria módulo temporário na árvore', copiaNova.length === 0 && copiaPaga.length === 0,
+    copiaNova.length ? `${copiaNova.join(', ')} — carregue a fonte trocada com moduloMutado() de tools/eval/lib/codigo-do-jogo.mjs`
+      : copiaPaga.length ? `${copiaPaga.join(', ')} não copia mais: tire de COPIAM` : `${COPIAM.length} copiam ferramenta, nenhuma o jogo`],
 ];
 const falhou = res.some(([, , ok]) => !ok);
 for (const [id, desc, ok, evid] of res) console.log(`${ok ? '✓' : '✗'} ${id}  ${desc} — ${evid}`);

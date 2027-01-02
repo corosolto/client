@@ -33,10 +33,11 @@
 
    Uso: node tools/eval/ctfhud-check.mjs [--mutate | --mutate=relogio] [--json]
    ============================================================================ */
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { FaixaDeBandeiras } from '../../public/js/faixa-bandeiras.js';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -56,9 +57,7 @@ async function jogo() {
     console.error('  Se você reescreveu _updateCtfHud, ajuste GUARDA junto.');
     process.exit(1);
   }
-  const copia = path.join(ROOT, 'public', 'js', `.mut-ctfhud-${process.pid}.js`);
-  writeFileSync(copia, SRC.replace(GUARDA, ''));
-  try { return (await import(pathToFileURL(copia).href)).Game; } finally { rmSync(copia, { force: true }); }
+  return (await moduloMutado('game.js', SRC.replace(GUARDA, ''))).Game;
 }
 const Game = await jogo();
 
@@ -68,9 +67,7 @@ async function statusHud() {
   if (!MUTA_RELOGIO) return (await import(pathToFileURL(arquivo).href)).StatusHud;
   const fonte = readFileSync(arquivo, 'utf8');
   if (fonte.split(RELOGIO).length !== 2) { console.error('✗ MUTAÇÃO IMPOSSÍVEL: o apagar do `urgente` mudou de forma; ajuste RELOGIO junto.'); process.exit(1); }
-  const copia = path.join(ROOT, 'public', 'js', `.mut-relogio-${process.pid}.js`);
-  writeFileSync(copia, fonte.replace(RELOGIO, `if (q.modo === 'captura') ${RELOGIO}`));
-  try { return (await import(pathToFileURL(copia).href)).StatusHud; } finally { rmSync(copia, { force: true }); }
+  return (await moduloMutado('status-hud.js', fonte.replace(RELOGIO, `if (q.modo === 'captura') ${RELOGIO}`))).StatusHud;
 }
 const StatusHud = await statusHud();
 

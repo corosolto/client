@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHARACTERS, charWeapon } from './characters.js';
+import { CHARACTERS, charWeapon } from './data/elenco.js';
 import { buildCharacterModel, hasModel, preloadCharacterAssets } from './glbchars.js';
 import { criaRenderer } from './glcontext.js';
 import { tr } from './i18n.js';

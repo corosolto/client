@@ -5,15 +5,15 @@
    O CASO (ops-diag #1231, 07/11/2026): o boot de produção pedia
    `/img/chars-hero/julia-zanatta.webp` e levava 404. O `portraitUrl` da prévia
    supunha hero para todo personagem ("os 44 têm arquivo" — comentário velho: o
-   characters.js tem 63 ids e só 45 heros), e mais seis consumidores montavam a
+   o elenco tem 63 ids e só 45 heros), e mais seis consumidores montavam a
    mesma URL na mão. A fonte única agora é `public/js/data/retratos.js`.
 
    O QUE MEDE (node puro, sem Chrome):
    RH1 · HERO_IDS == public/img/chars-hero/*.webp, nos dois sentidos;
    RH2 · RECORTE_IDS == public/img/chars/*.webp, nos dois sentidos;
-   RH3 · todo id do characters.js tem busto em public/img/chars/avatars/ (a última
+   RH3 · todo id de data/elenco.js tem busto em public/img/chars/avatars/ (a última
          fonte de retratoFontes, que por isso nunca termina em 404);
-   RH4 · para TODO id do characters.js, cada URL de retratoFontes existe em disco, e o
+   RH4 · para TODO id de data/elenco.js, cada URL de retratoFontes existe em disco, e o
          portraitUrl/portraitFallbackUrl REAIS do main.js (fatia rodada em vm) apontam
          para arquivo existente — personagem sem hero nunca pede /img/chars-hero/<id>;
    RH5 · nenhum fonte de public/js ou src monta URL de chars-hero fora do retratos.js.
@@ -60,11 +60,10 @@ comparar('RH1', 'HERO_IDS', retratos.HERO_IDS, 'img/chars-hero');
 comparar('RH2', 'RECORTE_IDS', retratos.RECORTE_IDS, 'img/chars');
 
 // ── RH3 ──────────────────────────────────────────────────────────────────────
-/* characters.js importa three e lê `location`: os ids saem do texto do array. */
-const chars = ler('public/js/characters.js');
+const chars = ler('public/js/data/elenco.js');
 const bloco = chars.slice(chars.indexOf('export const CHARACTERS = ['), chars.indexOf('\n];', chars.indexOf('export const CHARACTERS = [')));
 const ids = [...bloco.matchAll(/^ {2}\{\s*id:\s*'([a-z0-9_-]+)'/gm)].map((m) => m[1]);
-if (ids.length < 50) falhas.push(`RH3 só ${ids.length} ids lidos do characters.js — o parser perdeu o array`);
+if (ids.length < 50) falhas.push(`RH3 só ${ids.length} ids lidos de data/elenco.js — o parser perdeu o array`);
 for (const id of ids) if (!existsSync(join(PUB, 'img/chars/avatars', `${id}.webp`))) falhas.push(`RH3 ${id} sem busto em public/img/chars/avatars/ — retratoFontes termina em 404`);
 
 // ── RH4 ──────────────────────────────────────────────────────────────────────

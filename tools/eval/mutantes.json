@@ -31,16 +31,37 @@
     {
       "id": "aud1-pose-ads-pistol",
       "o_que": "_adsPose.pistol deslocada do JSON — AUD1 lê _adsPose do game.js vivo e exige pior Δ(grip,boca) no ADS <= 0.004 de tela. 16 cm de recuo (z: -0.2) divergem do ads.gripTela gravado.",
-      "arquivo": "public/js/game.js",
+      "arquivo": "public/js/montagem-da-arma.js",
       "de": "pistol: { x: -0.06, y: 0.0175, z: -0.035, s: 1, rx: 0, ry: 0 },",
       "para": "pistol: { x: -0.06, y: 0.0175, z: -0.2, s: 1, rx: 0, ry: 0 }, /* MUTAÇÃO aud1-pose-ads-pistol */"
     },
     {
       "id": "aud1-escala-por-arma",
       "o_que": "weaponCFG(id).vm removida do multiplyScalar — a etapa vmEscala exige que game.js multiplique vmScale×vm POR ARMA. Sem o termo, o auditor mede uma arma de outro tamanho que a desenhada (buraco do 20/22).",
-      "arquivo": "public/js/game.js",
+      "arquivo": "public/js/montagem-da-arma.js",
       "de": "rw.scale.multiplyScalar(VM_FRAME.vmScale * (weaponCFG(id).vm ?? 1));",
       "para": "rw.scale.multiplyScalar(VM_FRAME.vmScale); /* MUTAÇÃO aud1-escala-por-arma */"
+    },
+    {
+      "id": "aud1-arma-sem-peca",
+      "o_que": "ArmaNaMao fora da lista de peças da partida — o código da arma continua no repositório e ninguém o monta. A etapa armaMontada do AUD1 tem de cair.",
+      "arquivo": "public/js/partida-na-tela.js",
+      "de": "const PECAS = [ArmaNaMao, ",
+      "para": "const PECAS = ["
+    },
+    {
+      "id": "aud1-montagem-sem-peca",
+      "o_que": "MontagemDaArma fora da lista de peças: a pose de mira, a escala e a lente continuam no texto e a partida nunca monta a arma. A etapa armaMontada do AUD1 tem de cair.",
+      "arquivo": "public/js/partida-na-tela.js",
+      "de": "ArmaNaMao, MontagemDaArma, ",
+      "para": "ArmaNaMao, "
+    },
+    {
+      "id": "aud1-quadro-sem-arma",
+      "o_que": "o quadro não pede mais a pose da arma — o auditor mediria coice, ADS e rig que não chegam à tela. A etapa quadroPedeArma do AUD1 tem de cair.",
+      "arquivo": "public/js/game.js",
+      "de": "    this._armaNoQuadro(dt, { sp, moving, realScope, lente, landImpact });",
+      "para": "    /* MUTAÇÃO aud1-quadro-sem-arma */"
     }
   ]
 }

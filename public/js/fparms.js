@@ -14,7 +14,7 @@
 // chutando juntos.
 //
 // Se o asset falhar no load, buildFPArms retorna null e o caller cai nas mãos
-// procedurais antigas (fpArm/frontHand do game.js) — ÚNICO fallback restante.
+// procedurais antigas (fpArm/frontHand de montagem-da-arma.js) — ÚNICO fallback restante.
 import * as THREE from 'three';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -76,7 +76,7 @@ let _loading = null;
 const _loader = new GLTFLoader();
 
 // Preload do asset dedicado. Falha → _armsTpl fica null → buildFPArms devolve null →
-// fallback procedural (fpArm/frontHand do game.js).
+// fallback procedural (fpArm/frontHand de montagem-da-arma.js).
 export function preloadFPArms() {
   if (!_loading) {
     _loading = new Promise((res, rej) => _loader.load(assetUrl('models/fparms/arms.glb'), res, undefined, rej))

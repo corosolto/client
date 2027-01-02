@@ -16,6 +16,15 @@
    Mutantes: --mutante=sem-ping-partida | ping-sem-conta | sem-modo-arma | ping-duplicado | ping-antes-guarda */
 import { readFileSync } from 'node:fs';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'sem-ping-partida': /^PC3 FALHA/,
+  'ping-sem-conta': /^PC2 FALHA/,
+  'sem-modo-arma': /^PC6 FALHA/,
+  'ping-duplicado': /^PC1 FALHA/,
+  'ping-antes-guarda': /^PC2 FALHA/,
+});
 
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 if (mutante && !['sem-ping-partida', 'ping-sem-conta', 'sem-modo-arma', 'ping-duplicado', 'ping-antes-guarda'].includes(mutante)) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }

@@ -1,18 +1,16 @@
 // Parque da Treta: arena CTF simétrica em fim de tarde, inteiramente procedural.
 // Rebuild USANTOS (régua: tools/eval/parque-vida-check.mjs).
 import * as THREE from 'three';
-import { InstBatch, PropBatch, mergeParts, placeProp } from './mapprops.js';
-import { applyLook } from './map_sky.js';
-import { aplicaSombraSol } from './mapquality.js';
-import { createFavelaAmbience } from './ambientlife.js';
-import { AMB_LOOPS } from './soundscape.js';
-import { metrosPorUV, chaveUV, caixaUV, planoUV, cilindroUV, coneUV, esferaUV } from './map_uv.js';
+import { InstBatch, PropBatch, mergeParts, placeProp } from '../../mapprops.js';
+import { applyLook } from '../../map_sky.js';
+import { aplicaSombraSol } from '../../mapquality.js';
+import { createFavelaAmbience } from '../../ambientlife.js';
+import { AMB_LOOPS } from '../../soundscape.js';
+import { metrosPorUV, chaveUV, caixaUV, planoUV, cilindroUV, coneUV, esferaUV } from '../../map_uv.js';
 
 /* props GLB do mapa (Mint, FONTE.md): os moldes substituem o procedural no
    browser; no arnês node placeProp devolve null e o procedural cobre (mesma
    estrutura de colisores nos dois mundos — lição 3). */
-export const PARQUE_PROPS = ['parque_coreto', 'roda_gigante_roda', 'roda_gigante_base', 'carrossel', 'barraca_quermesse', 'predio_artdeco'];
-export const PARQUE_AMBIENCE = ['rat', 'pigeonGround', 'dog', 'parrot'];
 
 const HALF_X = 32;
 const HALF_Z = 42;
@@ -26,7 +24,7 @@ const RODA_H = 0.938 * RODA_ESCALA, RODA_BASE_H = 0.775 * RODA_ESCALA;
 const CORETO = { x: -25, z: -22.5 };
 const ESTACAO = { x: 24.5, z: 16.5 };
 
-export function buildParque(scene, T) {
+export function monta(scene, T) {
   const colliders = [];
   const occluders = [];
   const pickups = [];

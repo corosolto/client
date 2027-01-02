@@ -2,7 +2,7 @@
 // o guard por __ADAPTADOR__ saiu junto com a Vercel.
 import { defineMiddleware } from 'astro:middleware';
 import { borda } from '#borda';
-import { backendUrl } from './lib/env-runtime';
+import { backendUrl, saidaDoBackend } from './lib/env-runtime';
 import { desvioParaApp, trafficEntry, uniqueRegister } from './lib/server-traffic.mjs';
 
 // Env lida POR REQUISIÇÃO: no Workers a ponte do src/cf/worker.ts copia [vars] e
@@ -21,7 +21,7 @@ export const onRequest = defineMiddleware((context, next) => {
     const unique = entry.kind === 'browser'
       ? uniqueRegister(visitorIp, request.headers.get('user-agent'), secret, day)
       : null;
-    borda.agendar(context.locals, fetch(`${backendUrl().replace(/\/$/, '')}/api/server-traffic`, {
+    borda.agendar(context.locals, saidaDoBackend(request)(`${backendUrl().replace(/\/$/, '')}/api/server-traffic`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-csb-proxy-auth': secret },
       body: JSON.stringify({ ...entry, unique }),

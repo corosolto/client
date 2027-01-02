@@ -12,8 +12,7 @@ const FALSOS = {
   'client-id.js': "export const clientUuid = () => globalThis.__hostEmNode.id(); export const getAnonId = () => 'navegador';",
   'version.js': "export const VERSION = 'teste';",
   'player-unique.js': 'export const jogadoresUnicos = { evento() {} };',
-  /* Os dois puxam o Three.js, e nenhum método do host passa por ele. */
-  'characters.js': 'export const byId = () => null;',
+  /* Puxa o Three.js, e nenhum método do host passa por ele. */
   'eyewear.js': 'export const eyewearFitCount = () => 0, eyewearProfile = () => null, loadEyewearFitData = async () => ({ manifest: { eyewear: {} } });',
 };
 const doJogo = (nome) => readFileSync(new URL(`../../../public/js/${nome}`, import.meta.url), 'utf8');

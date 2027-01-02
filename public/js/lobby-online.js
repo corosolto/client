@@ -1,13 +1,10 @@
 /* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
 import { host } from './host.js';
-import { getSessionId, getToken } from './host-api.js';
-import { clientUuid, getAnonId } from './client-id.js';
-import { CHARACTERS, charWeapon, podeNoLado } from './characters.js';
+import { CHARACTERS, charWeapon, podeNoLado } from './data/elenco.js';
 import { preloadCharacterAssets, GLB_CHARS } from './glbchars.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';
-import { apiUrl } from './apibase.js';
 import { MAPS, ehMapaJavaporcos, resolveMapId, MAPAS_PARADOS, comMapaCarregado, defineSeedHavan } from './maps.js';
 import { WEAPON_IDS } from './weapons.js';
 import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
@@ -137,8 +134,10 @@ async function obterMpTicket(action, no = mpNoAtual) {
   if (localMp && no?.id === 'url' && !NOS.some((oficial) => oficial.url === no.url)) return '';
   const node = String(no?.ticketNode || no?.id || '').toLowerCase();
   if (!NO_RE.test(node)) return '';   // forma do id em nos.js; 'br2' é nó, não erro de digitação
-  const uid = getAnonId();
-  const token = getToken();
+  const url = host.api.url('/api/mp-ticket');
+  const uid = host.identidade.anonId();
+  const token = host.identidade.token();
+  if (!url || !uid || token == null) throw new Error('host: ticket multiplayer requer API e identidade');
   const nick = (nickEl.value || '').trim();
   if (nick && mpTicketIdentityUid !== uid) {
     const reg = await host.ranking.registrar({ nick });
@@ -147,9 +146,11 @@ async function obterMpTicket(action, no = mpNoAtual) {
       if (reg.nick) app.registeredNick = reg.nick;
     }
   }
-  const r = await fetch(apiUrl('/api/mp-ticket'), {
+  const sessionId = host.identidade.sessaoId();
+  if (!sessionId) throw new Error('host: ticket multiplayer requer ID de sessão');
+  const r = await fetch(url, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ node, action, anonId: uid, sessionId: getSessionId(), token }),
+    body: JSON.stringify({ node, action, anonId: uid, sessionId, token }),
   });
   if (!r.ok) throw new Error(`ticket_${r.status}`);
   const body = await r.json();
@@ -400,7 +401,7 @@ async function mpAtualizarSalas() {
     assistir.onclick = () => { ui.click(); mpEntrar(r, 'spec'); };
     const convite = document.createElement('button');
     convite.className = 'mp-convite-chip'; convite.type = 'button'; convite.textContent = r.convite || 'CONVITE';
-    convite.title = 'Copiar o link de convite desta sala';
+    convite.title = linkDeConvite(r.convite) ? 'Copiar o link de convite desta sala' : 'Copiar o código de convite desta sala';
     convite.onclick = () => { ui.click(); mpCopiarConvite(r.convite, convite); };
     acoes.append(assistir, convite);
     box.appendChild(div);
@@ -412,7 +413,7 @@ async function mpAtualizarSalas() {
    clássico de a pessoa clicar três vezes sem saber se funcionou. */
 async function mpCopiarConvite(convite, botao) {
   if (!convite) return;
-  const link = linkDeConvite(convite);
+  const link = linkDeConvite(convite) || convite;
   const antes = botao ? botao.textContent : '';
   try { await navigator.clipboard.writeText(link); if (botao) botao.textContent = 'COPIADO!'; }
   catch { if (botao) botao.textContent = convite; mpErro(`Copie à mão: ${link}`); }
@@ -452,17 +453,22 @@ function mpModalSalaCriada(sala, senha = '') {
     catch { mpErro(`Copie à mão: ${sala.convite}`); fecha(); }
   };
   const link = mpEl('mp-modal-copiar-link');
-  if (link) link.onclick = async () => {
-    ui.click();
-    try { await navigator.clipboard.writeText(linkDeConvite(sala.convite)); rotula(link, 'COPIADO!'); }
-    catch { mpErro(`Copie à mão: ${linkDeConvite(sala.convite)}`); fecha(); }
-  };
+  const url = linkDeConvite(sala.convite);
+  if (link) {
+    link.classList.toggle('hidden', !url);
+    link.onclick = url ? async () => {
+      ui.click();
+      try { await navigator.clipboard.writeText(url); rotula(link, 'COPIADO!'); }
+      catch { mpErro(`Copie à mão: ${url}`); fecha(); }
+    } : null;
+  }
   /* WhatsApp: `wa.me/?text=` abre o app no celular e o WhatsApp Web no computador, com a
      mensagem pronta e o link dentro — sem pedir número, a pessoa escolhe o grupo lá. */
-  host.social.compartilharSala(mpEl('mp-modal-compartilhar'), { convite: sala.convite, url: linkDeConvite(sala.convite) });
+  host.social.compartilharSala(mpEl('mp-modal-compartilhar'), { convite: sala.convite, url });
   const zap = mpEl('mp-modal-zap');
   if (zap) {
-    zap.href = `https://wa.me/?text=${encodeURIComponent(frase('conviteZap', linkDeConvite(sala.convite)))}`;
+    zap.classList.toggle('hidden', !url);
+    if (url) zap.href = `https://wa.me/?text=${encodeURIComponent(frase('conviteZap', url))}`;
     zap.onclick = () => ui.click();
   }
   const entrar = mpEl('mp-modal-entrar');
@@ -515,7 +521,8 @@ document.addEventListener('cs-treta-solo', async () => {
     if (!no) return mpErro('Nenhum servidor de partidas solo premiadas está disponível agora. Você pode jogar no menu JOGAR.');
     mpSelecionarNo(no);
     const ticket = await obterMpTicket('create');
-    const senha = clientUuid();
+    const senha = host.identidade.uuid();
+    if (!senha) throw new Error('host: partida solo premiada requer gerador de ID');
     const ctf = modoEfetivoAtual() === 'ctf';
     const sala = await createRoom(no.http, {
       name: 'SOLO TRETA$', solo: true, private: true, password: senha,

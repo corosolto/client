@@ -12,7 +12,7 @@
        ampliados ~4× (o próprio char-result-stills registra "79×199 px ampliada 6,7×"
        antes do conserto dele); a margem fica certa e a figura sai em escada.
 
-   O QUE ESTA RÉGUA MEDE, por personagem do elenco (characters.js):
+   O QUE ESTA RÉGUA MEDE, por personagem do elenco (data/elenco.js):
      R1 par      derrota é byte-idêntica à vitória
      R2 corte    nenhum pixel de figura na borda do quadro, e o topo da figura não é
                  um corte reto (faixa de 0,4% da altura no topo com < 35% da largura)
@@ -50,7 +50,7 @@ const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('
 const TELA = process.argv.includes('--tela');
 const LIMIAR_D = 0.70, LIMIAR_TOPO = 0.35, ALPHA = 24;
 
-const ids = [...readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8')
+const ids = [...readFileSync(join(ROOT, 'public/js/data/elenco.js'), 'utf8')
   .match(/export const CHARACTERS = ([\s\S]*?\n\]);/)[1]
   .matchAll(/\{\s*id:\s*'([^']+)'/g)].map((m) => m[1]);
 if (ids.length < 10) throw new Error(`elenco lido com ${ids.length} ids: parsing quebrado`);

@@ -1,13 +1,13 @@
 import { THREE } from './harness.mjs';
 import { StaticBatch } from '../../public/js/mapprops.js';
-import { indexLajesRaycast } from '../../public/js/lajes_raycast_index.js';
+import { indexStaticRaycast } from '../../public/js/static_raycast_index.js';
 
 export function stressLajesRaycast() {
   const root = new THREE.Group(), material = new THREE.MeshBasicMaterial(), batch = new StaticBatch();
   const box = new THREE.BoxGeometry(1, 1, 1);
   for (const x of [0,1,2,3]) batch.add(box, new THREE.Matrix4().makeTranslation(x,0,0), material);
   box.dispose(); const [mesh] = batch.build(root), source = mesh.geometry;
-  const original = mesh.raycast, dispose = indexLajesRaycast(mesh), indexed = mesh.raycast;
+  const original = mesh.raycast, dispose = indexStaticRaycast(mesh), indexed = mesh.raycast;
   const raycaster = new THREE.Raycaster(), round = n => Math.round(n*1e6)/1e6;
   const signature = h => [h.object === mesh, round(h.distance), h.faceIndex, h.face.a, h.face.b, h.face.c,
     h.point.toArray().map(round), h.uv.toArray().map(round), h.normal.toArray().map(round)];

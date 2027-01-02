@@ -4,22 +4,13 @@ import { timesComTerritorio } from './objective-result.js';
 import * as THREE from 'three';
 import {alturaOlhos} from './player_height.js';
 import { ajustarAnisotropia } from './textures.js';
-import { MAPS, resolveMapId } from './maps.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
 import { criarOperacaoFlavio } from './mode_operacao_flavio.js';
-import { atualizaCortes } from './mapprops.js';
-import { buildCharacter, poseCharacter, byId, CHARACTERS, charWeapon, podeNoLado } from './characters.js';
+import { buildCharacter, poseCharacter } from './characters.js';
+import { byId, CHARACTERS, charWeapon, podeNoLado } from './data/elenco.js';
 import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver } from './glbchars.js';
-import { weaponModel, weaponCFG, hasWeapon, preloadWeapons, ONE_HANDED, WEAPON_IDS, PISTOLS, gripPoints } from './weapons.js';
-import { buildFPArms, poseToWeapon, FP_OFF } from './fparms.js';
-import { maosFpSuportadas } from './data/fp-maos.js';
-import { gloveSkinStyle } from './data/glove-skin-definitions.js';
 import { EMOTES_ENABLED } from './emote-features.js';
-import { VM_FRAME } from './vmattach.js';
-import { vmlabPose, VMLAB_SCOPED, VMLAB_NO_ALIGN } from './vmlab.js';
 import { buildRecoilPattern, RECOIL_PARAMS, RECOIL_PATTERN, RECOIL_CLASS, REC_DEG, REC } from './recoil.js';
-import { RecoilAxis, ViewModelRig } from './springs.js';
-import { KnifeMeleeViewModel } from './meleevm.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { frase, tr } from './i18n.js';   // EN por camada — o crash 'frase is not defined' de 06/08 foi este import faltando
 // cor de facção: UMA origem, importada também por brasoes.js e characters.js. O espelho
@@ -32,17 +23,13 @@ import { factionColor, factionInk } from './factions.js';
 import { ESPELHO } from './paleta.js';
 import { PlayerRecorder } from './botbrain/recorder.js';   // BOTBRAIN: grava (estado→ação) do jogador (só quando recordTraining)
 import { BotBrain } from './botbrain/brain.js';            // BOTBRAIN: inferência (rede treinada rodando no bot)
-import { createSoundscape } from './soundscape.js';        // vida 1: áudio ambiente por mapa (world.sound)
-import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não roda a passada de grafite (ver o cabeçalho de grafitar)
-import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe, limparTexturas } from './authoredvm.js';
-import { VM_RUNTIME } from './vmlaunch.js';
-import { viewmodelVisibility } from './vmvisibility.js';
+import { limparTexturas } from './authoredvm.js';
 
 import { WEAPONS } from './data/weapons.js';
 import { ECONOMIA, economiaLigada, MAPAS_PICKUP_GRATIS, creditar } from './economia-partida.js';
 import { CompraPartida } from './compra-partida.js';
 import { danoComArmadura, ARMADURA_MAX } from './armadura.js';
-import { perfilArma } from './data/weapon-profiles.js';
+import { perfilArma, PISTOLS } from './data/weapon-profiles.js';
 export { perfilArma };
 import { saidaPenetracao, resolverRaio } from './ballistics.js';
 import { entradaCombatente, ALCANCE_TIRO } from './hitboxes.js';
@@ -53,9 +40,11 @@ import {
 } from './bot-regras.js';
 import { comBots } from './bots.js';
 import { comGranadas } from './granadas.js';
+import { avancarPartida } from './loop-partida.js';
+import { FICHAS } from './mapas/indice.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
-import { indexLajesRaycast } from './lajes_raycast_index.js';
+import { indexStaticRaycast } from './static_raycast_index.js';
 export { cenarioDaUrl } from './cenarios.js';
 import {
   ROUNDS_MAX, sanitizeRounds, roundsDoCenario, BOT_WEAPON_POOL, sorteioDoElenco,
@@ -66,7 +55,7 @@ export {
 } from './escolhas-da-partida.js';
 const { pickMatchRoster, elencoDaEscolta, _doLado, _sorteavel } = sorteioDoElenco({ CHARACTERS, byId, podeNoLado });
 export { pickMatchRoster, elencoDaEscolta };
-usarIndiceEstatico(indexLajesRaycast);
+usarIndiceEstatico(indexStaticRaycast);
 export { saidaPenetracao, resolverRaio };
 // Reexporta pra não quebrar quem já consumia a tabela daqui: server/room.js (servidor
 // autoritativo) e tools/eval/botdiag.mjs. Consumidor novo importa de data/weapons.js.
@@ -85,11 +74,9 @@ const NODE_RUNTIME = typeof process !== 'undefined' && Boolean(process.versions?
 const ANNOUNCER_LAB = ['kills', 'rounds', 'all'].includes(QS.get('announcerlab')) ? QS.get('announcerlab') : '';
 /* Replay cam de headshot (#364) REMOVIDA a pedido do dono: nada aqui pode voltar a mexer em
    câmera, FOV ou dt no abate. Régua do contrário: tools/eval/replaycam-check.mjs */
-// ?vmlab=1 usa o viewmodel afinado; sem a flag mantém o calibrado.
-const VMLAB = QS.get('vmlab') === '1';
 // Sonda interna para conferir no navegador as 26 poses já montadas, sem alterar o
 // loadout de uma partida normal. Só é honrada junto de ?debug=1.
-const VM_QA_WEAPON = QS.get('debug') === '1' && WEAPON_IDS.includes(QS.get('vmweapon')) ? QS.get('vmweapon') : null;
+const VM_QA_WEAPON = QS.get('debug') === '1' && Object.keys(WEAPONS).includes(QS.get('vmweapon')) ? QS.get('vmweapon') : null;
 // `?debug=1` libera `[` e `]` para percorrer o arsenal sem recarregar (BUG-156).
 export const VM_QA_CICLO = QS.get('debug') === '1';
 const VM_QA_ADS = QS.get('debug') === '1' && QS.get('vmads') === '1';
@@ -101,14 +88,6 @@ const FLASH_DEBUG_N = FLASH_ON && QS.get('debug') === '1'
   ? Math.max(0, Math.min(5, parseInt(QS.get('flashes'), 10) || 0)) : 0;
 // Tipo da granada → campo de estoque no combatente. Um lugar só: eram três ternários soltos.
 export const NADE_ESTOQUE = { smoke: 'smokes', frag: 'frags', flash: 'flashes' };
-/* KILL-SWITCH DA RODADA DE MATERIAL: ?vmmat=legacy devolve, de uma vez, o clamp
-   `min(metalness, 0.55)` do viewmodel E o orçamento fixo de 7,60 unidades de luz da vmScene.
-   Está aqui em cima, num lugar só, porque as duas coisas são UMA correção (ver o bloco do
-   `fixVmMaterials`): a arma ficou branca porque o material perdeu metalicidade E porque a
-   luz era 2,7× a do mapa. Desfazer uma sem a outra troca um defeito por outro. A conta que
-   justifica a troca é analítica (tools/eval/mat_shade.py) e não passou por GPU nenhuma —
-   esta querystring é a saída honesta caso a GPU do dono discorde da conta. */
-const VM_MAT_LEGACY = QS.get('vmmat') === 'legacy';
 // RESPAWN 2.5→2.2 e SPAWN_PROT 3→2: o custo medido de morrer em Brasília era ~16s (16% do
 // round) olhando pra esplanada vazia. Menos espera + spawn escolhido por segurança
 // (_pickSpawn) encurta o caminho de volta pra briga sem virar respawn de arena.
@@ -329,7 +308,7 @@ export function coneDoDisparo(estado, W, rnd) {
 // Kill-switch: ?blood=0 desliga o sangue (spray + mancha em parede/chão + poça sob o
 // cadáver). Muda o "gore" sentido pelo jogador — flag pro A/B do dono, como ?gunfeel=0.
 const BLOOD = new URLSearchParams(location.search).get('blood') !== '0';
-export { BLOOD, GUNFEEL, PUNCH };
+export { BLOOD, FX_CLARAO, GUNFEEL, PUNCH, STATIC_CLASS };
 const D2R = Math.PI / 180;
 // rad/px do arrasto no toque: 0,0024 pedia 1309 px para meia-volta, 0,0078 fecha em ~403 px.
 // Medição e cláusulas em docs/mobile/CONTROLES-TOQUE.md.
@@ -371,168 +350,6 @@ STATIC_CLASS.shotgun = 'shotgun';
 STATIC_CLASS.md97 = 'rifle';
 for (const w of ['awp', 'mosin', 'svd', 'sks']) STATIC_CLASS[w] = 'awp';
 STATIC_CLASS['knife'] = 'knife';
-// FOV da vmCamera com HORIZONTAL constante (GAUNTLET 2.0 — bug 3:2): referência 16:9
-// (fov vertical 70). Em telas mais altas (MacBook 3024×1964 ≈ 1.54:1) o FOV horizontal
-// encolhia e o VM invadia a tela; aqui o vertical abre p/ compensar — em 16:9 retorna
-// exatamente 70 (comportamento de referência inalterado).
-// GUNFEEL: V0 70→62. O viewmodel do CS2/Valorant é MAIS FECHADO que o mundo — lente
-// fechada = menos distorção de perspectiva na borda do quadro (é ela que abria o
-// antebraço em "tubo"). Par NEUTRO em tamanho aparente com VM_SHRINK 0.72→0.62:
-//   (0.62/1.0683) ÷ (0.72/1.2448) = 1.003   [H = tan(V0/2)·16/9 = meia-tangente
-// HORIZONTAL, constante em qualquer aspecto por construção desta função]
-// — a arma NÃO cresce na tela, a regra do dono continua valendo. O que a lente fechada
-// muda é só o MAPEAMENTO: um ponto a x/|z| fixo anda ~+3,3%W p/ a direita e ~+4%H p/
-// baixo — e é exatamente esse deslocamento que leva a borda esquerda do VM da AK de
-// 0,600 (baseline, à esquerda da régua CS2) para 0,634 (dentro de 0,62–0,65).
-// CORREÇÃO R2: a doc dizia 0.64, o código sempre teve 0.62. ?vmwide=1 reverte o PAR
-// inteiro (70 + 0.72) — nunca mexa em um sem o outro, senão a arma cresce/encolhe.
-/* ===== ENQUADRAMENTO DO VIEWMODEL — look Quake 4 / UT / Halo =====
-   Diagnóstico (refs do dono: Quake 4, Halo Infinite, UT): nas refs a câmera olha POR TRÁS
-   e AO LONGO da arma — traseira grande, boca pequena, cano convergindo pro centro, peça
-   deformada por perspectiva. O nosso frame mostrava a arma de FLANCO (espessura uniforme
-   da coronha à boca, dava pra ler o nome na madeira da SVD) = retrato de catálogo.
-   A causa NÃO era ângulo (o cano já está paralelo à mira, rotation.set(0,0,roll) — regra
-   dura) e sim DISTÂNCIA + LENTE: arma longe do olho com lente fechada = projeção quase
-   ortográfica. O remédio é o oposto da receita CS2/Valorant: lente ABERTA, arma PERTO,
-   coronha CORTADA pela borda direita.
-   (O bloco ?vmlook=quake|halo|cs que morava aqui foi REMOVIDO: editava o pipeline Tripo,
-   morto desde que o padrão é MINT_VM — os presets renderizavam idênticos no caminho ativo
-   e só enganavam. O tuning real acontece nos 5 knobs abaixo + VM_FRAME do vmattach.js.)
-
-   5 KNOBS por querystring (defaults = o valor de produção):
-     ?vmfov=N   lente do VM em graus (V0 em 16:9). O item nº1 do look: lente aberta =
-                perspectiva forte = traseira grande e boca pequena (razão de escorço ≥1,8).
-     ?vmzmul=N  multiplica o recuo de tamanho aparente do Zg (<1 aproxima a arma do olho).
-     ?vmnearx=N trava de borda (fração da meia-largura). >1 deixa a coronha SAIR pelo
-                canto — em Quake 4/UT a traseira é cortada pela borda, é assinatura do look.
-     ?vmtanh=N  sobrescreve o tanH de TODAS as classes (compensa a lente aberta puxando a
-                arma pro centro; sem isso ela cai em cima da mira).
-     ?vmtanb=N  sobrescreve o tanBarrel (ângulo do cano abaixo do eixo, na tela).
-   Mexa nos cinco JUNTOS: isolado, cada um piora (só abrir FOV joga a arma pro meio; só
-   aproximar estoura a coronha; só subir tanH com lente fechada manda a arma pra fora). */
-/* Lente base do VM em 16:9. Histórico: 70 → 62 → 64 (CS2/Valorant) → 92 (Quake 4, rejeitado
-   pelo dono no A/B) → 80 (look CS 1.6 "escolhido no olho") → 42 (RODADA DA REFERÊNCIA MEDIDA).
-   POR QUE 80 ERA A CAUSA RAIZ DO "a arma está 2 a 4× menor": V0=80 em 16:9 dá meia-tangente
-   HORIZONTAL 1,4917, ou seja 112° de FOV horizontal no viewmodel. O tamanho angular da arma é
-   S·L/(Zg·2H) e o teto GEOMÉTRICO dele é L/(back·2H) — o `back` (coronha atrás do grip) não
-   deixa o grip se aproximar mais que isso sem a coronha atravessar a lente (VM8). Com H=1,49
-   esse teto era ~8,5% de área para a AK, contra os 8,11-13,09% MEDIDOS na referência
-   (tools/eval/ref-measure.py sobre references/viewmodel/): a faixa da VM5 era inalcançável
-   para 26/26 armas por LENTE, não por tuning. Nenhum valor de vmScale/recuoZ/minz/zMul
-   resolve — a busca está em tools/eval/vm-solve.mjs (Hde(), busca em 2 estágios).
-   V0=42 dá H=0,6824 (68° horizontal). Medido depois da troca, no vm_mint_audit.json:
-   AK 11,7% de área (ref 8,11 piso / M4 9,78 / Vandal 13,09), boca em 0,572 (ref 0,513-0,598),
-   borda esquerda 0,591 (ref 0,520-0,565), eixo 30,6° (ref CS 27,3° e 34,8°).
-   Par do tanH 0,20 e do tanBarrel 0,22 do VM_FRAME — os três SÓ funcionam juntos (ver o
-   bloco de ?vmfov/?vmtanh/?vmtanb acima). */
-const VM_FOV_DEFAULT = 42;
-const VM_KNOB = (() => {
-  const q = new URLSearchParams(location.search);
-  const num = (k) => { const v = q.get(k); return (v !== null && v !== '' && !isNaN(+v)) ? +v : null; };
-  // ?vmpitch= / ?vmyaw= (RODADA DO GRIP + PITCH): inclinação própria da arma em GRAUS,
-  // sobrescrevendo TODAS as classes de uma vez — mesmo espírito do ?vmtanh=. Em graus e não
-  // em rad porque este knob é para olhar na tela e comparar com a foto, não para a matemática.
-  // ?vmroll= completa o trio: roll é a inclinação LATERAL da arma (girar em torno do cano),
-  // que é o "tá muito inclinada pro lado" — pitch/yaw sozinhos não a alcançavam.
-  return { zmul: num('vmzmul'), nearx: num('vmnearx'), tanh: num('vmtanh'), tanb: num('vmtanb'),
-    pitch: num('vmpitch'), yaw: num('vmyaw'), roll: num('vmroll') };
-})();
-/* PITCH/YAW DO VIEWMODEL SOB ADS (RODADA DO GRIP + PITCH) — ver VM_FRAME.cls em vmattach.js.
-   A arma ganhou inclinação própria para o look CS 1.6 (a boca sobe sem o grip subir), e
-   inclinação própria DESALINHA a alça de mira. Esta função é a rampa que devolve a arma ao
-   eixo enquanto o ADS entra: adsF=0 -> ângulo cheio, adsF=1 -> zero.
-   POR QUE É UMA FUNÇÃO NOMEADA E NÃO `ang * (1 - a)` inline: a VM17 (invariants.mjs) avalia
-   ESTA declaração e também exige que o `rotation.set` do viewmodel a CHAME — é a mesma
-   trava que a AUD1 pôs no vmOffY depois que uma mutação apagou a chamada e o portão ficou
-   verde. Declarar sem chamar tem que ser vermelho. */
-const vmAdsRot = (ang, adsF) => ang * (1 - adsF);
-
-/* Teto de tamanho da arma em tela (dono, 30/09: "em monitores grandes a arma cresce
-   muito"). Acima de VM_TETO_PX de largura CSS a arma para de crescer em pixels. */
-const VM_TETO_PX = (() => { const v = +new URLSearchParams(location.search).get('vmteto'); return v > 0 ? v : 1920; })();
-function vmFovForAspect(aspect) {
-  const _q = new URLSearchParams(location.search);
-  // FOV base do viewmodel (V0 vale em 16:9; a função mantém a meia-tangente HORIZONTAL
-  // constante em qualquer aspecto). Tunável ao vivo com ?vmfov=N.
-  const REF = 16 / 9, V0 = (_q.get('vmfov') ? +_q.get('vmfov') : (_q.get('vmwide') === '1' ? 70 : VM_FOV_DEFAULT)) * Math.PI / 180;
-  const halfH = Math.atan(Math.tan(V0 / 2) * REF);
-  return 2 * Math.atan(Math.tan(halfH) / aspect) * 180 / Math.PI;
-}
-// Offset base do viewmodel em VIEW SPACE (x=direita, y=cima, z=frente) — empurra a arma pro
-// CANTO inferior-direito. Tunável ao vivo com ?vmoff=x,y,z.
-/* y −0,0818 (RODADA DA REFERÊNCIA MEDIDA; era −0,23).
-   O −0,23 vinha do "a boca fica a ~0,66H", número que veio de um vídeo assistido e nunca de
-   um pixel. A medição (tools/eval/ref-measure.py sobre references/viewmodel/) diz que no CS
-   a boca fica em y 0,513-0,598, LOGO abaixo da mira — não em 0,667-0,816, que é onde o
-   −0,23 punha a nossa. Ou seja: o offset estava afundando a arma meia tela.
-   O VALOR NÃO FOI ESCOLHIDO, FOI RESOLVIDO: a VM9 fixa o offset assim que Zg e a lente
-   estão fixos — gripY = 0,5 + 0,5·c/Zg + k·tanH·tanBarrel com c = −offY·(16/9)/H.
-   y −0,0818 -> −0,1000 (RODADA DO GRIP + PITCH). Não é tuning: a VM9 foi MEDIDA nesta
-   rodada e a banda dela mudou de 0,84-0,92 (asserida) para 0,90-1,08 (grip 0,915 na M4A1
-   do CS 1.6; FORA do quadro na AK e na Vandal — tools/eval/ref-measure.py, bloco GRIP).
-   Com V0=42 (H=0,6824) e os minz por classe, −0,0818 punha o grip em 0,853-0,914 (15/26
-   armas abaixo do piso novo) e −0,1000 põe em 0,959-1,063, dentro da banda com folga nas
-   duas pontas. A janela inteira que a VM9 admite é offY ∈ [−0,139 ; −0,091] para o rifle.
-   Ver tools/eval/vm-solve.mjs (janelaVM9) e --prova-vazio. */
-const VM_OFF = (() => { const s = (new URLSearchParams(location.search).get('vmoff') || '').split(',').map(Number); return s.length === 3 && s.every((n) => !isNaN(n)) ? s : [0.03, -0.1000, 0]; })();
-/* OFFSET VERTICAL EM FRAÇÃO DE ALTURA DE TELA, NÃO EM METROS FIXOS (rodada do vm-solve).
-   VM_OFF[1] passou a ser o valor NA REFERÊNCIA 16:9, e o offset REAL acompanha a
-   meia-tangente VERTICAL do aspecto corrente: offY(a) = VM_OFF[1] · V(a)/V(16:9).
-   Como vmFovForAspect trava a meia-tangente HORIZONTAL (V(a) = H/a), isso é (16/9)/a.
-   PORQUÊ (a conta está em tools/eval/vm-solve.mjs, bloco 3, e é uma IMPOSSIBILIDADE, não
-   um tuning): com o offset constante em metros, um ponto fixo do view space projeta a
-   (gripY − 0,5) proporcional ao aspecto, e a razão 16:9 / 3:2 é (16/9)/(3/2) = 1,1852
-   SEMPRE — independe de V0, de tanH, de Zg, de tudo. Logo, se a VM9 exige o grip a
-   ≥ 0,84 da altura nos DOIS aspectos, o Δ da VM10 é no MÍNIMO 0,1852·0,34 = 0,0630,
-   contra um teto de 0,03. VM9 e VM10 eram matematicamente incompatíveis; nenhum valor de
-   recuoZ/tanH/minz/zMul/vmScale/V0 fecharia as duas.
-   Escalando o offset por V, a contribuição dele na tela vira 0,5·c/z — a MESMA fração de
-   altura nos dois aspectos —, e o Δ que sobra é só o do cano: 0,0931·tanH·tanBarrel ≈ 0,017.
-   O deslocamento continua no ROOT (e não no gy do grupo da arma) DE PROPÓSITO: gy é o que a
-   VM3 mede como ângulo do cano, e jogar 40° de deslocamento vertical lá dentro seria mover
-   a medida para fora do alcance da invariante — a fraude que a VM12 existe para impedir. */
-/* SEM KILL-SWITCH AQUI DE PROPÓSITO. Tentei um ?vmpar=0 pra permitir A/B no navegador e a
-   AUD1 FICOU VERMELHA na hora: o auditor avalia o corpo desta arrow com só VM_OFF e aspect
-   em escopo (vm-mint-audit.mjs, loadOffYFn), então qualquer variável nova aqui faz o auditor
-   deixar de medir a tela. Preferi manter a régua mordendo a ter a conveniência. Para
-   comparar lado a lado, use o commit anterior — não afrouxe o loadOffYFn. */
-const vmOffY = (aspect) => VM_OFF[1] * ((16 / 9) / (aspect || 16 / 9));
-/* ===================== G3-R1: VIEWMODEL = OS 26 GLBs DA MINT =====================
-   A 1ª pessoa usava um pipeline PRÓPRIO — 8 GLBs-herói da Tripo (arms_*.glb, 18 MB cada)
-   + um kit de textura-variante e attachments procedurais sobre ~5 malhas base. Resultado
-   medido: 26 armas viravam 8 identidades + 5 bases, que é exatamente a reclamação do dono
-   ("várias armas têm visuais iguais, perderam a identidade dos models do mint.gg"). A 3ª
-   pessoa e o chão, enquanto isso, sempre usaram os 26 GLBs da Mint — um por arma, com
-   identidade própria e com len/rot/gripZ JÁ MEDIDOS em weapons.js.
-   Existe UM caminho só para as 26 armas: GLB da Mint + braços FP (buildFPArms) + IK no
-   grip real (poseToWeapon). O pipeline Tripo viveu atrás do kill-switch ?tripovm=1 para
-   A/B e foi REMOVIDO em 07/08/2026 (pedido do dono): 154 MB de public/models/fpvm no
-   repo/deploy sem nenhum jogador baixar. Foram juntos: SNIPER_VM/RIFLE_VM/PISTOL_VM/
-   SHOTGUN_VM, DED_VM, staticVmKey, vmPreloadClasses, _buildStaticVmClass,
-   _ensureStaticVm, _rebuildStaticVmClass e o bloco ?tvm=1. O histórico está no git. */
-// (VM_SHRINK, o encolhimento global dos VMs estáticos Tripo, morreu com eles em
-// 07/08/2026. O par `?vmwide=1` segue vivo só no FOV — ver vmFovForAspect.)
-// EIXO do viewmodel — CALIBRAÇÃO R2 (conserto de regressão).
-// A rodada 1 leu pos.x como se fosse um ÂNGULO DE MIRA e o cortou pela metade (ak
-// 0.19→0.092, "27° → 14°"). pos.x NÃO aponta o cano: ele diz de QUE ÂNGULO a câmera
-// enxerga a arma. Quem alinha o cano ao crosshair é o YAW (≤0.09 em todas desde o
-// G2-R14A) — esse continua corrigido e intocado. Com x/|z| em 0.25 o olho passa a
-// olhar quase PELA linha do cano e a silhueta colapsa; medido nas capturas da r1:
-//   • cano + bloco de gás + alça + BOCA da AK somem por escorço atrás da mão esquerda
-//     em 100% dos frames (quebra o `_vmMuzzleCls`: a origem do flash/tracer sai do quadro);
-//   • a coronha, que antes seguia o receiver pra direita, passa a se projetar POR CIMA
-//     dele e lê como um bloco de madeira solto;
-//   • o antebraço deixa de sair pela borda (0,999 → 0,957) e vira um toco/cotovelo;
-//   • o VM cruza a linha central (borda esq 0,600 → 0,518).
-// Aritmética do enquadramento — sx_origem = 0,5 + 0,5·(x/|z|)/H, com H = tan(V0/2)·16/9.
-// Com V0=62 (H = 1,0683) a régua do dono "borda esquerda em 62–65%W" exige
-// x/|z| ≈ 0,47–0,54 → 25–28°, que é EXATAMENTE a tabela anterior à r1. Os dois alvos
-// dados (14° e 62–65%W) são incompatíveis; o alvo de enquadramento é o que o dono vê.
-// Logo o DEFAULT volta a ser a tabela calibrada (2º argumento) e a lente fechada faz o
-// trabalho de empurrar tudo para a direita. ?vmaxis=1 traz de volta a tabela estreita
-// da rodada 1 (A/B). Cai bem em quality 'low': é só transform, custo zero.
-const VMP = (n, o) => (new URLSearchParams(location.search).get('vmaxis') === '1' ? n : o);
-// GUN-SPACE e attachments: public/js/vmattach.js (medidas em tools/g2-gunspace.mjs).
 
 // Dificuldade por bot: o SORTEIO fica (variedade dentro da partida — nem todo inimigo é
 // igual), mas a MÉDIA volta a ser do jogador. Antes 50% dos bots eram 'ruim' e a variância
@@ -596,8 +413,9 @@ export class Game extends comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
 }), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, GLTFLoader }) {
-  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, nomeDoMapa, monta, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
     super();
+    if (!mundoPronto && typeof monta !== 'function') throw new TypeError('Game requer mundoPronto ou monta(scene, texturas)');
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
     this._ctfOpt = ctf;
@@ -645,13 +463,12 @@ export class Game extends comGranadas(comMovimento(comBots({
     this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 400);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
-    this._mapId = resolveMapId(mapId);
-    grafiteNoDedicado(dedicated);   // antes do build: a passada roda dentro dele
-    // `mundoPronto` é o que o `build` deste mapa devolveu numa partida anterior: o servidor não paga o build de novo.
-    this.world = mundoPronto || MAPS[this._mapId].build(this.scene, textures);
+    this._mapId = mapId;
+    this._nomeDoMapa = nomeDoMapa;
+    this.world = mundoPronto || monta(this.scene, textures);
     if (mundoPronto) this.scene.add(mundoPronto.root);
     this.sfx.setGameMode?.(this.world.mode);
-    this._buildEnv();   // IBL: env map de gradiente dusk -> materiais PBR (Standard) ganham ambiente/reflexo
+    this._buildEnv();
     this.flashTex = textures.flash;
     // TRETA$ substitui o arsenal; contraprovas em docs/visual-consistency/PICKUPS-FLASH.md.
     this.dedicated = !!dedicated;
@@ -826,260 +643,10 @@ export class Game extends comGranadas(comMovimento(comBots({
       this.teamCount = { [playerTeam]: nMine, [this.enemyTeam]: nFoe };   // exposto p/ debug/harness
     }
 
-    // ---- view model ----
-    this.vm = this._buildViewModels();
-    // VM em CENA PRÓPRIA (port do CoD: viewScene/viewCamera separados, render/index.js):
-    // a arma ganha rig de luz dedicado (key/fill/rim/bounce) que NÃO depende do sol do
-    // mapa — legível no escuro, rim recortando a silhueta, sem estourar no claro. O
-    // composer desenha essa cena por cima do mundo (RenderPass clear=false/clearDepth=
-    // true, ver bloom.js/stylize.js); sem pós (quality low/?bloom=0) há fallback no tick.
-    // vm.root continua recebendo os mesmos transforms em view space (kick/bob/sway/ADS).
-    // Os moldes autorados chegam a oito unidades após normalizar a câmera; far=50 evita
-    // cortar a arma sem alterar pose, escala ou enquadramento.
-    this.vmCamera = new THREE.PerspectiveCamera(vmFovForAspect(this.camera.aspect), this.camera.aspect, 0.01, 50);
-    /* RE-ENQUADRA com a lente de verdade: o 1º _vmFrame(true) rodou DENTRO do
-       _buildViewModels (linha 622), ANTES desta vmCamera existir — a trava de borda usou o
-       fallback de 62° e o cache de aspecto (_vmFrameAspect) impedia o recálculo pra
-       sempre. Descoberto na rodada do look Quake 4: ?vmfov= mudava a lente mas NÃO a trava,
-       e a arma encolhia. Aqui o aspecto não mudou, então força. */
-    if (this._vmFrame) this._vmFrame(true);
-    this.vmScene = new THREE.Scene();
-    this.vmScene.environment = this._vmEnv || null;   // IBL só aqui: a cena do mapa fica sem (ver _buildEnv)
-    this.vmScene.add(this.vm.root);
-    // BUG-75: arma visível é o GLB do Coro Solto; mãos com pele/roupa do personagem.
-    // Tudo-ou-nada (vmlaunch.js): sem a chave nenhum controlador nasce e tudo fica no fparms.
-    const authoredDef = byId(this.playerCharId);
-    const authoredPal = authoredDef?.pal || { skin: 0xd9a066, shirt: 0x27364a };
-    this.vm.authored = AUTHORED_VM_ENABLED ? createAuthoredViewModels(this.vm.root, () => {
-      if (!this._disposed && this.vm) this._applyVmVisibility();
-    }, { id: this.playerCharId, faction: this.playerFaction, gloveSkinId: this.playerGloveId, weaponSkins: this.playerWeaponSkins, skin: authoredPal.skin, sleeve: authoredPal.shirt, accent: authoredPal.pants }) : null;
-    {
-      /* ORÇAMENTO DE LUZ DO VIEWMODEL — MAT2. O rig abaixo (key/fill/sky/rim/bounce+hemi)
-         somava 7,60 unidades FIXAS, contra 2,60 (ferro_velho) a 3,60 (praca_poderes) dos mapas:
-         a mesma arma recebia 2,1× a 2,9× mais luz na mão do que no chão, e é metade da queixa
-         "na mão fica branca, no chão fica escura" (a outra metade era o clamp de metalness,
-         ver `fixVmMaterials`). Um número fixo aqui também é frágil por construção: qualquer
-         mapa novo com outro sol reabre a divergência sem ninguém perceber.
-         Então o nível PASSA A SEGUIR O MAPA: soma o que o mapa REALMENTE acendeu (direcional
-         + hemisférica + ambiente; pontual fica fora — é local, com decaimento, e não banha a
-         cena) e escala o rig inteiro pra 1,15× disso. A FORMA do rig (5 direções, cores,
-         proporção entre elas) é preservada — ela foi calibrada e não é o defeito.
-         POR QUE 1,15 E NÃO 1,00: a arma na mão está sempre no primeiro plano e precisa ficar
-         legível também quando o jogador está na sombra; 15% acima é o menor empurrão que
-         mantém isso. Medido em tools/eval/mat_shade.py: com 1,15× a MESMA arma sai +3,8 L*
-         (praca_poderes) e +1,9 L* (ferro_velho) em relação ao drop no chão, contra +14,7 / +13,2
-         de antes. Kill-switch: ?vmlux=<k> força o multiplicador do rig, sem piso nem teto
-         (?vmlux=1 reproduz as 7,60 unidades antigas em qualquer mapa — conferido); e
-         ?vmmat=legacy volta o rig E o material de uma vez só. */
-      const LUX_RIG = 7.60;            // soma nominal das intensidades escritas abaixo
-      /* game.js:818 — FATOR DE NÍVEL, agora MEDIDO em vez de argumentado. A rodada passada
-         escolheu 1,15 ("a arma na mão precisa ficar legível na sombra") sem medir nada, e o
-         preço apareceu na cromaticidade: com 1,15 a arma na mão fica +5,5 L* acima do drop
-         no praca_poderes, e no AgX (bloom.js, sat 1,12) mais luminância no MESMO albedo marrom sai
-         como mais CROMA — é metade do "dourado" que o dono viu. Com 1,00 a arma na mão é a
-         MESMA arma do chão, que é literalmente o que o MAT1 cobra. O MAT2 continua verde:
-         a faixa dele é [0,80-1,40] e 1,00 está no meio. Kill-switch de sempre: ?vmlux=<k>. */
-      const VM_LUX_FATOR = 1.00;
-      const luxMapa = (() => {
-        let s = 0;
-        this.scene.traverse((o) => {
-          if (!o.isLight || !(o.intensity > 0)) return;
-          if (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight) s += o.intensity;
-        });
-        return s;
-      })();
-      const luxOv = parseFloat(QS.get('vmlux'));
-      // piso 0,30: um mapa noturno não pode apagar a arma da mão do jogador (é HUD, não cenário)
-      const vmK = VM_MAT_LEGACY ? 1
-        : isFinite(luxOv) ? luxOv
-          : Math.min(1, Math.max(0.30, (VM_LUX_FATOR * luxMapa) / LUX_RIG));
-      this._vmLux = { luxMapa: +luxMapa.toFixed(3), vmK: +vmK.toFixed(4), soma: +(LUX_RIG * vmK).toFixed(3) };
-      /* ===== TINTA DO RIG — game.js:824-900 =====================================
-         O QUE O DONO VIU: "a mesma arma no chão sai cinza-escura correta, na mão sai
-         DOURADA/BRONZE". A rodada passada casou o NÍVEL de luz (bloco acima, MAT2) e
-         declarou o caso resolvido porque o ΔL* mão−chão caiu de 15,5 pra 5,3. Errado
-         pela metade: L* é só claridade. Medido agora com a* e b* (tools/eval/mat_shade.py
-         ganhou `srgb_to_lab`, e o MAT1 ganhou o Δa*b*), com o rig FIXO de cores abaixo:
-             praca_poderes        AK  na mão C* 7,05 h 36,9°  |  no chão C* 3,47 h 27,3°  (2,03×)
-             praca_poderes        AKM na mão C*10,58          |  no chão C* 5,63          (1,88×)
-             ferro_velho  AKM na mão C* 8,62          |  no chão C*13,15          (0,66×)
-         Ou seja: no praca_poderes a arma na mão fica DUAS VEZES mais saturada (e no matiz do
-         ouro, 30-55°); no ferro velho ela fica DESSATURADA. É o MESMO defeito nos dois
-         sinais, e a causa não é o env map (na época a vmScene usava o MESMO
-         `scene.environment` do mapa) — é ESTE rig: as 6 cores abaixo são CONSTANTES
-         enquanto o sol de cada mapa vai de #fff4e2 (praca_poderes, quase branco) a #ffc07a
-         (ferro_velho, laranja de fim de tarde). O nível seguia o mapa; a COR não seguia.
-         CORREÇÃO: um ganho cromático por canal que faz a cor SOMADA do rig bater com a cor
-         SOMADA das luzes do mapa, preservando (a) a forma do rig — as 5 direções e o
-         contraste quente/frio entre elas, que foram calibrados e não são o defeito — e
-         (b) a luminância, porque o nível já é assunto do vmK. A conta é feita em espaço
-         LINEAR (é onde o shader multiplica) e o ganho é normalizado pela luminância, então
-         ele muda MATIZ e CROMA e não mexe em L*.
-         Kill-switch: ?vmmat=legacy volta tudo (material + nível + tinta); ?vmtint=0 volta
-         só a tinta, pra separar as duas coisas num A/B se a GPU do dono discordar. */
-      const s2l = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-      const l2s = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
-      const linDe = (hex) => [s2l(((hex >> 16) & 255) / 255), s2l(((hex >> 8) & 255) / 255), s2l((hex & 255) / 255)];
-      const lum = (v) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
-      /* DUAS FORMAS FORAM MEDIDAS, E A ESCOLHA É POR NÚMERO (registro de experimento):
-         (A) POR PAPEL — key/rim herdam a cor da direcional mais forte do mapa, fill/sky a
-             cor de céu da hemisférica, bounce/hemi a cor de chão. Fisicamente mais bonito
-             de explicar. MEDIDO: Δa*b* mediano por mapa 1,33 / 1,29 / 0,40 / 0,16 / 0,60.
-         (B) GANHO POR CANAL — um ganho cromático único que faz a cor SOMADA do rig bater
-             com a cor SOMADA das luzes do mapa. MEDIDO: 1,08 / 0,86 / 0,81 / 0,12 / 0,43.
-         (B) ganha em 4 dos 5 mapas e na média (0,66 contra 0,76), então (B) fica. Anoto (A)
-         porque a intuição diz o contrário e a próxima pessoa vai querer tentar de novo. */
-      const corDoMapa = (() => {
-        const a = [0, 0, 0];
-        this.scene.traverse((o) => {
-          if (!o.isLight || !(o.intensity > 0)) return;
-          let c = null;
-          if (o.isDirectionalLight || o.isAmbientLight) c = linDe(o.color.getHex());
-          else if (o.isHemisphereLight) {
-            const s = linDe(o.color.getHex()), g = linDe(o.groundColor.getHex());
-            c = [(s[0] + g[0]) / 2, (s[1] + g[1]) / 2, (s[2] + g[2]) / 2];
-          } else return;
-          for (let k = 0; k < 3; k++) a[k] += c[k] * o.intensity;
-        });
-        return a;
-      })();
-      // o rig, com as intensidades NOMINAIS (o vmK é escalar e sai na divisão)
-      const RIG = [
-        [0xffe8c4, 3.2, -0.45, 0.75, 0.55],    // key: quente, cima-frente-esquerda
-        [0x9ec4ff, 0.8, 0.6, -0.15, 0.5],      // fill: frio, baixo-frente-direita
-        [0xa8c8ff, 0.25, 0.55, 0.35, 0.75],    // sky fill: fria, do lado oposto à key
-        // NOTA (R6.8): a fill camera-locked foi medida inútil (mediana 7.9→8.0) — quem
-        // carrega a AK é o piso emissivo por-classe (emisI 5, mediana 7.9→36.7). Removida
-        // porque gessificava os metais claros (shotgun).
-        [0xffd7a8, 1.6, 0.2, 0.35, -0.9],      // rim: quente, por trás — recorta a silhueta
-        [0xffb87a, 0.85, -0.2, -0.86, 0.47],   // bounce: chão quente vindo de baixo
-      ];
-      const HEMI_RIG = [0x8fb6ff, 0x36302a, 0.9];
-      /* CASAMENTO POR PAPEL — TENTADO E MEDIDO PIOR, FICA COMO REGISTRO.
-         A ideia (boa no papel): cada luz do rig imita uma fonte real, então que tire a cor
-         dela — key/rim do sol do mapa, fill/sky do céu da hemisférica, bounce/hemi do chão.
-         Δa*b* mediano por mapa (awp / praca / pool / havan / ferro):
-             só por papel            1,33 · 1,29 · 0,40 · 0,16 · 0,60   (média 0,756)
-             papel + ganho por canal 1,30 · 0,65 · 0,29 · 0,08 · 0,20   (média 0,505)
-             SÓ ganho por canal      0,84 · 0,40 · 0,64 · 0,09 · 0,19   (média 0,432)  <- fica
-         O ganho por canal sozinho ganha porque ele corrige a irradiância SOMADA, que é o
-         que o sombreamento integra; o casamento por papel acerta a cor de cada fonte mas
-         erra a mistura (5 direções do rig contra 1 sol do mapa). Anotado porque a intuição
-         diz o contrário e a próxima pessoa vai querer refazer. */
-      /* PASSO 2 — GANHO POR CANAL sobre o rig JÁ casado por papel: corrige o resto da
-         diferença entre a cor somada do rig e a cor somada das luzes do mapa. */
-      const corDoRig = (() => {
-        const a = [0, 0, 0];
-        for (const [hex, i] of RIG) { const c = linDe(hex); for (let k = 0; k < 3; k++) a[k] += c[k] * i; }
-        const s = linDe(HEMI_RIG[0]), g = linDe(HEMI_RIG[1]);
-        for (let k = 0; k < 3; k++) a[k] += ((s[k] + g[k]) / 2) * HEMI_RIG[2];
-        return a;
-      })();
-      const semTinta = VM_MAT_LEGACY || QS.get('vmtint') === '0';
-      const ganho = (() => {
-        if (semTinta) return [1, 1, 1];
-        // canal do rig ou do mapa em ~0 => ganho 1 nesse canal (não inventa cor onde não há)
-        const g = [0, 1, 2].map((k) => (corDoRig[k] > 1e-6 && corDoMapa[k] > 1e-6 ? corDoMapa[k] / corDoRig[k] : 1));
-        const L = lum(g);
-        return L > 1e-6 ? g.map((v) => v / L) : [1, 1, 1];   // normaliza: muda COR, não NÍVEL
-      })();
-      /* Aplica o ganho a UMA cor e devolve {hex, mult}: se algum canal estoura 1,0 o
-         excesso vai pra INTENSIDADE em vez de ser cortado — cortar mudaria justamente a
-         cor que a gente está tentando acertar. */
-      const tinge = (hex) => {
-        const c = linDe(hex).map((v, k) => v * ganho[k]);
-        const m = Math.max(c[0], c[1], c[2], 1e-9);
-        const esc = m > 1 ? m : 1;
-        const s = c.map((v) => Math.round(Math.min(1, Math.max(0, l2s(v / esc))) * 255));
-        return { hex: (s[0] << 16) | (s[1] << 8) | s[2], mult: esc };
-      };
-      // direções fixas em VIEW SPACE (a vmCamera nunca se move — posiciona uma vez só)
-      const aplicadas = [];
-      for (const [hex, i, x, y, z] of RIG) {
-        const t = tinge(hex);
-        const l = new THREE.DirectionalLight(t.hex, i * vmK * t.mult);
-        l.position.set(x, y, z); l.castShadow = false; this.vmScene.add(l, l.target);
-        aplicadas.push({ orig: hex, novo: t.hex, i: +(i * vmK * t.mult).toFixed(4) });
-      }
-      {
-        const ts = tinge(HEMI_RIG[0]), tg = tinge(HEMI_RIG[1]);
-        // a hemisférica tem duas cores e UMA intensidade: usa o maior estouro pras duas,
-        // senão o céu e o chão sairiam com pesos relativos diferentes do original
-        const mult = Math.max(ts.mult, tg.mult);
-        const rec = (t) => {
-          if (mult === t.mult) return t.hex;
-          const c = linDe(t.hex).map((v) => v * (t.mult / mult));
-          const s = c.map((v) => Math.round(Math.min(1, Math.max(0, l2s(v))) * 255));
-          return (s[0] << 16) | (s[1] << 8) | s[2];
-        };
-        this.vmScene.add(new THREE.HemisphereLight(rec(ts), rec(tg), HEMI_RIG[2] * vmK * mult));
-        aplicadas.push({ orig: HEMI_RIG[0], novo: rec(ts), i: +(HEMI_RIG[2] * vmK * mult).toFixed(4) });
-      }
-      this._vmTinta = { semTinta, ganho: ganho.map((v) => +v.toFixed(4)),
-        corMapa: corDoMapa.map((v) => +v.toFixed(4)), corRig: corDoRig.map((v) => +v.toFixed(4)), luzes: aplicadas };
-      // muzzle flash CoD: point light quente NA CENA DO VM pulsando ~45ms a cada tiro —
-      // ilumina o viewmodel por dentro (a vmScene é renderizada à parte, então a luz do
-      // mundo não pega na arma). Sempre presente com intensidade 0 (sem recompilar shader).
-      this._vmFlashLight = new THREE.PointLight(0xffd9a0, 0, 3, 2);
-      this._vmFlashLight.position.set(0.1, -0.06, -0.75);   // boca do cano em view space (pose GAUNTLET 2.0)
-      this.vmScene.add(this._vmFlashLight);
-      this._vmFlash = { t: 1, life: 0.045, peak: 1.0 };
-      // Clarão dos tiros por opção do jogador; faíscas ficam de fora (BUG-174; a
-      // fumaça do cano saiu de vez no BUG-185). Fatores medidos no dev.html. Régua: eval:fxFlash.
-      const _fx = FX_CLARAO[this.settings.fxFlash] ?? 1;
-      this._fxTune = { light: _fx, flash: _fx, spark: 1 };   // multiplicadores de FX (dev.html game-backed); BUG-185: fumaça do cano removida
-    }
-    this.scene.userData.vmPass = { scene: this.vmScene, camera: this.vmCamera };
     this.scene.userData.mundo = this.world; this.scene.userData.mapa = this._mapId;
-    // Faca melee autossuficiente (piloto knife-hires, BUG-75 M8): o módulo já
-    // estava na árvore e o game referenciava vm.melee em 12 pontos sem construí-lo.
-    this.vm.melee = !AUTHORED_VM_ENABLED ? null : new KnifeMeleeViewModel({
-      parent: this.vmScene,
-      profile: {
-        id: this.playerCharId,
-        faction: this.playerFaction,
-        gloveSkinId: this.playerGloveId,
-        skin: this.playerDef?.pal?.skin,
-        sleeve: this.playerDef?.pal?.shirt,
-        accent: factionColor(this.playerFaction),
-      },
-      knifeSkinId: this.playerKnifeSkinId,
-      onReady: () => {
-        if (this._disposed) return;
-        this._applyVmVisibility();
-        if (this.player.weapon === 'knife') this.vm.melee.draw();
-      },
-    });
-
+    this._montaArma();
     this._montaEfeitos();
     this.drops = [];
-    // Pose de ADS (iron-sight) POR CLASSE (R7.5): delta aplicado ao vm.root conforme adsF
-    // 0→1 — x/y/z deslocam, s = scale-down, rx/ry nivelam a pose baked. LIMITAÇÃO MEDIDA
-    // (6 sweeps de captura, r75): o arms_rifle.glb é mesh ÚNICO com o cano baked em
-    // diagonal (cant no roll) e o braço de apoio envolve o near-plane da câmera — qualquer
-    // centralização forte varre o braço pela lente (por isso o damp 0.12 da R5). A pose
-    // final é rotação-dominante: a arma VIRA e SOBE em direção ao centro de forma legível
-    // sem invadir a tela. Pistol mantém a curva antiga ×0.35 ("mira pelo slide", aprovada).
-    this._adsPose = {
-      rifle:  { x: -0.03, y: 0.005, z: -0.04, s: 1, rx: 0, ry: 0 },   // rx/ry zerados (G2-R6A): a pose forward já nasce nivelada — a rotação era p/ corrigir a diagonal baked antiga
-      shotgun:{ x: -0.03, y: 0.005, z: -0.04, s: 1, rx: 0, ry: 0 },   // G2-R14A: ADS da shotgun (mesma receita do rifle — mesh baked impede sight picture, VM desliza)
-      pistol: { x: -0.06, y: 0.0175, z: -0.035, s: 1, rx: 0, ry: 0 },
-      _hip:   { x: -0.02, y: 0.006, z: -0.012, s: 1, rx: 0, ry: 0 },
-    };
-    // Boca REAL do cano por classe (R7.6): média dos vértices no 4% mais profundo (-z) do
-    // mesh estático do VM, medida em probe headless (view space == camera space — vmCamera
-    // e câmera principal dividem a orientação). Antes o flash/tracer nasciam de um ponto
-    // fixo da câmera a ~250px da arma ("impacto na parede", crítico R7.5).
-    this._vmMuzzle = {
-      rifle:   new THREE.Vector3(0.245, -0.144, -0.352),
-      shotgun: new THREE.Vector3(0.221, -0.214, -0.355),
-      pistol:  new THREE.Vector3(0.036, 0.018, -0.29),   // centro da face do cano (bore) — calibrado em captura hip+kick
-      awp:     new THREE.Vector3(0.076, -0.191, -0.427),
-      knife:   new THREE.Vector3(0.2, -0.12, -0.4),
-    };
-    // boca por ARMA medida no GLB pelo _vmFrame (origem do flash/tracer). Lookup
-    // arma→fallback no _muzzleWorld.
-    Object.assign(this._vmMuzzle, this._vmMuzzleExt || {});
     // granada de fumaça: projétil (mesh) + nuvem de sprites billboard que bloqueia a visão dos bots
     this._grenades = []; this._smokes = this.scene.userData.smokes = [];
     this._grenGeo = new THREE.SphereGeometry(0.06, 8, 6);
@@ -1179,518 +746,6 @@ export class Game extends comGranadas(comMovimento(comBots({
   }
 
   /* ================= setup ================= */
-  // IBL: env map procedural HDR-ish (equirect 512×256 em FLOAT) -> scene.environment.
-  // ANTES: um gradiente sRGB 16×128 hardcoded. Como canvas é 8 bits, o "sol" não podia
-  // passar de 1.0 linear — nenhum material tinha reflexo especular com range, e a mesma
-  // faixa dusk servia pros 4 mapas (meio-dia de Brasília com céu de pôr do sol).
-  // AGORA: DataTexture FloatType, então o disco solar vale ~55 em linear (HDR de verdade)
-  // e o PMREM gera os mips de rugosidade com highlight que sobrevive ao tonemap. Modelo:
-  // gradiente zênite→horizonte + glow de Mie ao redor do sol + disco + chão com albedo +
-  // haze no horizonte. Direção/cor do sol vêm do próprio DirectionalLight do mapa
-  // (this.world.sun), então cada mapa ganha o SEU céu. Isso melhora TODOS os materiais
-  // PBR de uma vez (é o único ambiente que o jogo tem além do hemi).
-  // Intensidade exposta em ?env=<mult> (default 1.0); ?env=0 volta pro ambiente só-hemi.
-  _buildEnv() {
-    try {
-      const mult = (() => { const v = parseFloat(new URLSearchParams(location.search).get('env')); return isFinite(v) ? v : 1.0; })();
-      if (mult <= 0) { this.scene.environment = null; this._vmEnv = null; return; }
-      const W = 512, H = 256;
-      const sun = this.world && this.world.sun;
-      const sd = new THREE.Vector3(0.35, 0.75, -0.25);
-      if (sun && sun.position && sun.position.lengthSq() > 0.001) sd.copy(sun.position).normalize();
-      const sc = new THREE.Color(sun ? sun.color.getHex() : 0xffe8c8);
-      // energia do céu acompanha (de leve) a intensidade do sol do mapa: mapa de fim de
-      // tarde não recebe o mesmo ambiente de um meio-dia.
-      const sunI = Math.min(3.2, Math.max(0.6, sun ? sun.intensity : 1.6));
-      const skyE = mult * (0.62 + 0.14 * sunI);
-      const zen = [0.075, 0.16, 0.36], hor = [0.55, 0.62, 0.72];   // linear (sRGB primaries)
-      const gnd = [0.085, 0.078, 0.066];                            // albedo do chão * bounce
-      const data = new Float32Array(W * H * 4);
-      for (let j = 0; j < H; j++) {
-        const v = (j + 0.5) / H, phi = (v - 0.5) * Math.PI;
-        const sy = Math.sin(phi), cy = Math.cos(phi);
-        for (let i = 0; i < W; i++) {
-          const u = (i + 0.5) / W, th = (u - 0.5) * Math.PI * 2;
-          const dx = cy * Math.cos(th), dz = cy * Math.sin(th);
-          const cosS = dx * sd.x + sy * sd.y + dz * sd.z;
-          let r, g2, b;
-          if (sy >= 0) {
-            const t = Math.pow(1 - sy, 5);                       // zênite -> horizonte
-            r = zen[0] + (hor[0] - zen[0]) * t;
-            g2 = zen[1] + (hor[1] - zen[1]) * t;
-            b = zen[2] + (hor[2] - zen[2]) * t;
-            const mie = Math.pow(Math.max(cosS, 0), 6) * 0.45 + Math.pow(Math.max(cosS, 0), 48) * 1.1;
-            r += mie * sc.r; g2 += mie * sc.g * 0.92; b += mie * sc.b * 0.72;
-            if (cosS > 0.99965) { r += 55 * sc.r; g2 += 55 * sc.g; b += 55 * sc.b; }   // disco (~1.5°)
-          } else {
-            // chão: albedo * irradiância do céu, clareando no horizonte (haze/poeira)
-            const t = Math.pow(1 + sy, 8);
-            r = gnd[0] * (1 + 3.2 * t); g2 = gnd[1] * (1 + 3.0 * t); b = gnd[2] * (1 + 2.6 * t);
-          }
-          const o = (j * W + i) * 4;
-          data[o] = r * skyE; data[o + 1] = g2 * skyE; data[o + 2] = b * skyE; data[o + 3] = 1;
-        }
-      }
-      const tex = this._texLocal(new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType));
-      tex.mapping = THREE.EquirectangularReflectionMapping;
-      tex.colorSpace = THREE.LinearSRGBColorSpace;   // já está em linear, sem decode
-      tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
-      tex.needsUpdate = true;
-      const pmrem = new THREE.PMREMGenerator(this.renderer); pmrem.compileEquirectangularShader();
-      if (this._envRT) this._envRT.dispose();
-      this._envRT = pmrem.fromEquirectangular(tex);
-      // IBL só no viewmodel (dono, 13/10/2026, #832): os mapas foram aprovados com o IBL preto e
-      // lavavam com ele; a arma ganha volume. A vmScene recebe a textura no construtor.
-      this.scene.environment = null;
-      this._vmEnv = this._envRT.texture;
-      tex.dispose(); pmrem.dispose();
-    } catch (e) { console.warn('env map', e); }
-  }
-
-  _buildViewModels({ fallback = false, root = null } = {}) {
-    root ||= new THREE.Group();
-    if (AUTHORED_VM_ENABLED && !fallback) {
-      this._vmFrame = () => {};
-      this._vmMontarTardio = null;
-      this._weaponOnly = false;
-      return {
-        root, models: Object.create(null), awp: null, pistol: null, knife: null, arms: null,
-        grip: Object.create(null), ads: Object.create(null), rot: Object.create(null),
-        kick: 0, kickSide: 0, bobPhase: 0,
-        rig: new ViewModelRig({ bobGain: 0 }),
-        recoil: new RecoilAxis(11, 0.5, 0.12, 0.15),
-      };
-    }
-    const dark = c => new THREE.MeshLambertMaterial({ color: c });
-    // First-person arms inherit the selected character's skin + sleeve colors.
-    const pdef = byId(this.playerCharId);
-    const pal = (pdef && pdef.pal) || { skin: 0xd9a066, shirt: 0x3a4a5a };
-    // Luva equipada vence a cor do time também no caminho legado usado pelas skins de arma.
-    const GLOVE = { E: 0xd83232, B: 0x28c858, U: 0x8a3ffc, M: 0x9d4edd };
-    const cosmeticGlove = gloveSkinStyle(this.playerGloveId);
-    const skinMat = dark(cosmeticGlove ? Number.parseInt(cosmeticGlove.glove.slice(1), 16) : pal.skin);
-    if (!cosmeticGlove && GLOVE[this.playerFaction]) skinMat.color.lerp(new THREE.Color(GLOVE[this.playerFaction]), 0.85);
-    const sleeveMat = dark(cosmeticGlove ? Number.parseInt(cosmeticGlove.sleeve.slice(1), 16) : pal.shirt);
-    const skin = skinMat; // legacy alias
-    // A curled gripping hand built from two-segment fingers (proximal + distal phalanx),
-    // a slimmer palm and an angled thumb — reads as an actual gripping hand, not a brick.
-    const fpArm = (w = 0.08) => {
-      const g = new THREE.Group();
-      const sc = w / 0.08; // callers pass a smaller w for pistols/knife → scale the whole hand
-      const knuckle = new THREE.Group(); g.add(knuckle);
-      // palm — flattened capsule laid across the grip (X axis), slimmer (mão menos "blocão")
-      const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.030, 0.052, 4, 8), skinMat);
-      palm.rotation.z = Math.PI / 2; palm.scale.set(1, 1, 0.5);
-      palm.castShadow = false; knuckle.add(palm);
-      // four two-segment fingers wrapping over the grip, spaced along Z (mais longos e finos)
-      const proxGeo = new THREE.CapsuleGeometry(0.0072, 0.030, 3, 6);
-      const distGeo = new THREE.CapsuleGeometry(0.0064, 0.026, 3, 6);
-      for (let i = 0; i < 4; i++) {
-        const f = new THREE.Group();
-        const prox = new THREE.Mesh(proxGeo, skinMat);
-        prox.rotation.set(0.5, 0, Math.PI / 2); prox.position.set(0, 0.012, 0);
-        const dist = new THREE.Mesh(distGeo, skinMat);
-        dist.rotation.set(1.15, 0, Math.PI / 2); dist.position.set(-0.017, -0.006, 0);
-        f.add(prox, dist);
-        f.position.set(0.004, 0.024, -0.026 + i * 0.016);
-        knuckle.add(f);
-      }
-      // thumb on the near side, angled up along the grip
-      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.038, 3, 6), skinMat);
-      thumb.rotation.set(0.35, 0, 0.55); thumb.position.set(-0.03, 0.004, 0.026);
-      thumb.castShadow = false; knuckle.add(thumb);
-      knuckle.scale.setScalar(sc);
-      // Forearm angled toward the screen's bottom corner, carrying the sleeve colour;
-      // a rounded cuff at the wrist. Capsule/cylinder → no hard box edges.
-      const fore = new THREE.Group();
-      fore.rotation.set(0.78, 0.62, 0);
-      const L = 0.38 * sc;
-      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(w * 0.46, L, 4, 10), sleeveMat);
-      sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, 0, L * 0.5 + 0.04);
-      sleeve.castShadow = false; fore.add(sleeve);
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.56, w * 0.52, 0.04, 12), skinMat);
-      cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, 0.05);
-      cuff.castShadow = false; fore.add(cuff);
-      g.add(fore);
-      return g;
-    };
-    // Support (front) hand: palm + two-segment curled fingers only, no receding sleeve.
-    const frontHand = (sc = 1) => {
-      const g = new THREE.Group();
-      const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.048, 4, 8), skinMat);
-      palm.rotation.z = Math.PI / 2; palm.scale.set(1, 1, 0.5); palm.castShadow = false; g.add(palm);
-      const proxGeo = new THREE.CapsuleGeometry(0.0068, 0.028, 3, 6);
-      const distGeo = new THREE.CapsuleGeometry(0.006, 0.024, 3, 6);
-      for (let i = 0; i < 4; i++) {
-        const f = new THREE.Group();
-        const prox = new THREE.Mesh(proxGeo, skinMat);
-        prox.rotation.set(0.55, 0, Math.PI / 2); prox.position.set(0, 0.011, 0);
-        const dist = new THREE.Mesh(distGeo, skinMat);
-        dist.rotation.set(1.2, 0, Math.PI / 2); dist.position.set(-0.015, -0.006, 0);
-        f.add(prox, dist);
-        f.position.set(0.004, 0.022, -0.024 + i * 0.015);
-        g.add(f);
-      }
-      g.scale.setScalar(sc);
-      return g;
-    };
-    // AWP (right-handed)
-    const awp = new THREE.Group();
-    awp.add(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.09, 0.5), dark(0x2e4a2e)));
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.55, 6), dark(0x1a1a1a));
-    barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.01, -0.5); awp.add(barrel);
-    const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.17, 8), dark(0x111111));
-    scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.085, -0.05); awp.add(scope);
-    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.2), dark(0x3a2a1e)); stock.position.set(0, -0.05, 0.28); awp.add(stock);
-    const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.03), dark(0x888888)); bolt.position.set(0.05, 0.03, 0.05); awp.add(bolt);
-    const handR = fpArm(); handR.name = 'handR'; handR.position.set(0, -0.085, 0.02); awp.add(handR);
-    const handL = frontHand(0.95); handL.name = 'handL'; handL.position.set(0.005, -0.04, -0.3); awp.add(handL);
-    awp.position.set(0.26, -0.23, -0.5); awp.rotation.y = 0.03;
-    // rifles genéricos (ak / m4 / mp5 / shotgun / deagle)
-    const mkRifle = (bodyC, woodC, len, magH) => {
-      const g = new THREE.Group();
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.09, len), bodyC));
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.4, 6), dark(0x1a1a1a));
-      b.rotation.x = Math.PI / 2; b.position.set(0, 0.01, -len / 2 - 0.18); g.add(b);
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.18), woodC); stock.position.set(0, -0.04, len / 2 - 0.05); g.add(stock);
-      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.045, magH, 0.07), dark(0x2a2a2a));
-      mag.position.set(0, -0.06 - magH / 2, -0.05); g.add(mag);
-      const hR = fpArm(); hR.name = 'handR'; hR.position.set(0, -0.085, 0.1); g.add(hR);
-      const hL = frontHand(0.95); hL.name = 'handL'; hL.position.set(0.005, -0.04, -len / 3); g.add(hL);
-      g.position.set(0.26, -0.23, -0.5); g.rotation.y = 0.03;
-      return g;
-    };
-    const ak = mkRifle(dark(0x2a2a2a), dark(0x6b4f2c), 0.55, 0.16);
-    const m4 = mkRifle(dark(0x333333), dark(0x2a2a2a), 0.52, 0.13);
-    const mp5 = mkRifle(dark(0x2e2e2e), dark(0x2e2e2e), 0.4, 0.14);
-    const shotgun = mkRifle(dark(0x1a1a1a), dark(0x7a5230), 0.5, 0.08);
-    const deagle = new THREE.Group();
-    deagle.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.26), dark(0x8a8a8a)));
-    const dgrip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.12, 0.07), dark(0xc9a227));
-    dgrip.position.set(0, -0.1, 0.09); dgrip.rotation.x = 0.25; deagle.add(dgrip);
-    const handD = fpArm(0.075, 0.1, 0.08); handD.name = 'handR'; handD.position.set(0, -0.1, 0.09); deagle.add(handD);
-    deagle.position.set(0.24, -0.2, -0.42);
-    // pistol
-    const pistol = new THREE.Group();
-    pistol.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.22), dark(0x333333)));
-    const pgrip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.06), dark(0x3a2a1e));
-    pgrip.position.set(0, -0.09, 0.08); pgrip.rotation.x = 0.25; pistol.add(pgrip);
-    const handP = fpArm(0.075, 0.1, 0.08); handP.name = 'handR'; handP.position.set(0, -0.1, 0.08); pistol.add(handP);
-    pistol.position.set(0.24, -0.2, -0.42);
-    // knife
-    const knife = new THREE.Group();
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.05, 0.3), dark(0xb8c0c8)); blade.position.z = -0.2; knife.add(blade);
-    knife.add(new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.06, 0.12), dark(0x2a1e14)));
-    const handK = fpArm(0.07, 0.08, 0.08); handK.name = 'handR'; handK.position.set(0, -0.02, 0.03); knife.add(handK);
-    knife.position.set(0.28, -0.22, -0.4); knife.rotation.set(-0.2, 0.4, -0.45);   // roll/yaw: lâmina de aço legível apontando p/ o centro (r5t-knife-d)
-    root.add(awp, ak, m4, mp5, shotgun, deagle, pistol, knife);
-    const models = { awp, ak, m4, mp5, shotgun, deagle, pistol, knife };
-    // Swap the procedural box guns for the real weapon GLBs where available: add the
-    // real model (barrel rotated to point into the screen) and hide the box meshes,
-    // keeping the first-person hand. Falls back to the box gun if a model is missing.
-    // Align the hands to the REAL weapon: the GLB's grip point sits at the model-group
-    // origin (weapons.js), pulled GRIP_Z back toward the camera. The trigger hand wraps
-    // the grip; the support hand wraps the handguard ~55% of the way from grip to muzzle
-    // (two-handed weapons only). Derived from each weapon's CFG (len/gripZ), not guesses.
-    const alignHands = (g, id) => {
-      // O grip nasce na origem do grupo (mountRw não desloca), então GRIP_Z = 0.
-      const GRIP_Z = 0;
-      const gp = gripPoints(id);   // espaço do GLB (cano +Z); aqui o cano é -Z → z' = GRIP_Z - z
-      const hR = g.getObjectByName('handR'), hL = g.getObjectByName('handL');
-      if (hR) hR.position.set(gp.grip.x, -0.03, GRIP_Z - gp.grip.z);
-      if (hL) {
-        if (!gp.fore) hL.visible = false;
-        else hL.position.set(gp.fore.x, gp.fore.y, GRIP_Z - gp.fore.z);
-      }
-    };
-    /* MATERIAL DO VIEWMODEL — a rodada que FECHOU o defeito "arma branca na mão, escura no
-       chão". A rodada anterior deixou o diagnóstico aritmético certo escrito aqui e não
-       mexeu, por medo justificado de trocar branco por PRETO sem poder renderizar. O que
-       mudou: agora existe medição. Ver tools/eval/mat-check.mjs + tools/eval/mat_shade.py.
-
-       O DIAGNÓSTICO, CONFIRMADO TEXEL A TEXEL (mat_shade.py lê os 26 GLB):
-        1) os 26 GLB declaram metallicFactor/roughnessFactor AUSENTES, que pela spec glTF
-           §material valem 1,0 — e trazem mapa metallicRoughness. O fator MULTIPLICA a
-           textura. `metalness = min(metalness, 0.55)` nunca foi um teto: multiplicava a
-           metalicidade de TODO texel por 0,55.
-        2) e o mapa ORM da Mint é BEM AUTORADO: metalicidade bimodal (madeira/polímero perto
-           de 0, aço perto de 1) — mediana da fração metálica 0,47, p90 típico 0,95. Ou seja,
-           o fator 1,0 estava CERTO e o clamp é que estragava: 45% de cada texel de aço virava
-           albedo difuso, que num metal claro é o branco leitoso do print.
-        3) `roughness = max(roughness, 0.45)` era NO-OP (max(1,0 ; 0,45) = 1,0).
-        4) a vmScene somava 7,60 unidades de luz contra 2,60-3,60 dos 5 mapas (2,1× a 2,9×).
-
-       A MEDIDA (analítica, sem GPU: avalia o MeshStandardMaterial do three + AgX do bloom.js
-       sobre os texels reais dos GLB, com as luzes medidas em runtime pelo harness):
-         ANTES  (metal 0,55 · 7,60 lux): a MESMA arma sai +14,7 L* na mão vs no chão (praca_poderes),
-                +13,2 L* no ferro_velho. 26/26 armas acima de +8. É o "cromado".
-         DEPOIS (metal 1,0  · 1,15× o orçamento do mapa): +3,8 L* (praca_poderes) / +1,9 (ferrovelho).
-       E O MEDO DO PRETO, MEDIDO: com metalness de volta a 1,0 e o IBL presente, a fração de
-       amostra abaixo de L* 12 na 1ª pessoa fica em 2,5% (praca_poderes) — CONTRA 9% da MESMA arma
-       no chão, que é o caminho que o dono elogiou. Não escurece: converge para o chão.
-
-       O CLAMP NÃO FOI DELETADO, FOI CONDICIONADO. Ele existia para um modo de falha real: SEM
-       ambiente (?env=0, ou PMREM falhando) metalness 1,0 lê como silhueta preta mesmo. Então
-       ele agora dispara EXATAMENTE nesse caso e só nele — a condição é medida (`temEnv`), não
-       assumida. Com env, o material do VM é O MESMO OBJETO do drop e do 3ª pessoa (nem clone),
-       que é a tradução literal da invariante MAT1.
-       KILL-SWITCH: ?vmmat=legacy volta ao clamp 0,55 + 7,60 lux desta linha para baixo, para
-       o dono desfazer numa querystring se a GPU dele discordar da conta. */
-    const temEnv = !!this._vmEnv;   // _buildEnv() rodou lá em cima (mesmo frame)
-    const fixVmMaterials = (obj) => obj.traverse((o) => {
-      if (!o.isMesh || !o.material) return;
-      if (!VM_MAT_LEGACY && temEnv) return;   // MAT1: mesmo GLB, mesmo material, nos 3 caminhos
-      const onBeforeCompile = o.material.onBeforeCompile;
-      const customProgramCacheKey = o.material.customProgramCacheKey;
-      o.material = o.material.clone();
-      o.material.onBeforeCompile = onBeforeCompile;
-      o.material.customProgramCacheKey = customProgramCacheKey;
-      if ('metalness' in o.material) o.material.metalness = Math.min(o.material.metalness, 0.55);
-      if ('roughness' in o.material) o.material.roughness = Math.max(o.material.roughness, 0.45);
-      o.material.envMapIntensity = 1.2;
-    });
-    // Monta o GLB da Mint dentro do grupo do viewmodel da arma.
-    // Escala VM_FRAME.vmScale × cfg.vm e GRIP EXATAMENTE NA ORIGEM do
-    // grupo (position.z = 0). Ter o grip na origem é o que torna o enquadramento derivável
-    // (_vmFrame) e o que dá ao IK/animação um ponto de empunhadura único e confiável — o
-    // +0.12 legado era um chute que deslocava o grip e obrigava a compensar em 3 lugares.
-    const semMalha = new Set();
-    const mountRw = (g, id) => {
-      /* Sem malha propria nao monta a de outro: `weaponModel` cai na awp e o
-         `alignHands` poe a mao no grip da arma PEDIDA (BUG-76). */
-      if (!hasWeapon(id)) { semMalha.add(id); return null; }
-      const rw = weaponModel(id, this.playerWeaponSkins[id] || null);
-      if (!rw) return null;
-      rw.name = 'rw';                    // espaço local: grip na origem, cano +Z (IK mira nele)
-      // vmRotY (flip 180 só no FP) era um curativo pra um `rot` errado; com o rot medido
-      // (weapons.js, p90) ele não é mais necessário — e aqui ele MENTIRIA sobre pra onde
-      // o cano aponta, que é justamente o bug "miro no meio do mapa e a arma aponta pra
-      // baixo". Sumiu junto com o caminho Tripo, o único que ainda honrava o legado.
-      rw.rotation.y = Math.PI;   // cano +Z -> -Z (frente da câmera)
-      rw.scale.multiplyScalar(VM_FRAME.vmScale * (weaponCFG(id).vm ?? 1));
-      fixVmMaterials(rw);
-      g.add(rw);
-      return rw;
-    };
-    for (const id in models) {
-      const rw = mountRw(models[id], id);
-      if (!rw) continue;
-      models[id].children.forEach((ch) => { if (ch.isMesh) ch.visible = false; });
-      alignHands(models[id], id);
-    }
-    // Build first-person viewmodels for the extended arsenal (weapons without a box
-    // group): real GLB + a hand, positioned like the AWP viewmodel.
-    for (const id of WEAPON_IDS) {
-      if (models[id]) continue;
-      const g = hasWeapon(id) ? new THREE.Group()
-        : mkRifle(dark(0x333333), dark(0x3a2a1e), weaponCFG(id).len * 0.6, 0.1);
-      mountRw(g, id);
-      const hR = fpArm(); hR.name = 'handR'; hR.scale.setScalar(0.85); g.add(hR);   // fallback menor (proporção)
-      if (!ONE_HANDED.has(id)) { const hL = frontHand(0.95); hL.name = 'handL'; hL.scale.setScalar(0.85); g.add(hL); }
-      alignHands(g, id);
-      g.position.copy(awp.position); g.rotation.copy(awp.rotation);
-      root.add(g); models[id] = g;
-    }
-    /* O `rw` era montado uma vez so, no boot, com o que estivesse em cache — e a
-       partida pre-carrega so as armas que sorteou. Monta o que faltou quando chega. */
-    // Em node (arnês) a URL relativa do GLB não resolve e a rejeição vira erro não
-    // tratado: o boot da régua morre antes de medir. No navegador nada muda.
-
-    /* EM OCIOSO, nunca no construtor: aqui ainda não existe `window.__game` e o pedido
-       caía na janela bloqueante da eval:armas (ARM1/ARM3 — ver BUG-179 em KNOWN-BUGS). */
-    if (semMalha.size && !NODE_RUNTIME) {
-      const pendentes = [...semMalha];
-      /* Teto de 5 s: o rIC puro nunca dispara quando todo frame renderiza devagar. */
-      const ocioso = (typeof requestIdleCallback === 'function')
-        ? (f) => requestIdleCallback(f, { timeout: 5000 })
-        : ((f) => setTimeout(f, 1200));
-      ocioso(() => {
-        preloadWeapons(pendentes).then(() => {
-          for (const id of pendentes) {
-            const g = models[id];
-            if (!g || g.getObjectByName('rw') || !hasWeapon(id)) continue;
-            if (!mountRw(g, id)) continue;
-            g.children.forEach((ch) => { if (ch.isMesh) ch.visible = false; });
-            alignHands(g, id);
-          }
-          if (this._vmFrame) this._vmFrame(true);
-        }).catch(() => {});
-      });
-    }
-    for (const k in models) models[k].visible = k === 'awp';
-    /* ===== ENQUADRAMENTO DERIVADO (G3-R1) — nenhuma tabela por arma =====
-       Coloca cada uma das 26 armas na tela a partir do que weapons.js JÁ mede (len, gripZ,
-       vm) e de 4 números por classe (VM_FRAME, vmattach.js). Sai daqui, POR ARMA:
-         g.position  = (gx, gy, -Zg)  — grip do GLB no ponto certo do quadrante inferior direito
-         vm.grip[id] = ponto de empunhadura exposto (o agente de animação prende a mão nele)
-         vm.ads[id]  = delta que leva a ALÇA DE MIRA ao centro exato da tela
-         _vmMuzzleExt[id] = BOCA DO CANO medida no GLB (origem do flash e do tracer)
-       Propriedades provadas em tools/eval/vm-mint-audit.mjs (26/26 aprovadas):
-         • o ângulo do cano na tela é atan(|gy|/gx) e NÃO depende do aspecto -> 16:9 e 3:2
-           leem os mesmos 12,5° (o bug 3:2 morre por construção, não por tuning);
-         • a coronha nunca cruza a lente (nenhum frame de arma cortada/invertida);
-         • o grip cai sempre no mesmo pixel -> trocar de arma não reenquadra a tela;
-         • dist(ombro, grip) < alcance do braço em TODAS -> nenhuma mão solta no ar.
-       O eixo horizontal é o único aspecto-dependente do FOV do VM, e vmFovForAspect já o
-       mantém constante; o vertical é convertido AQUI a partir do aspecto atual — por isso
-       o recálculo em troca de resolução (chamado do _updatePlayer, custo zero quando igual). */
-    const gripPt = {}, adsPt = {}, vmRot = {};
-    this._vmFrame = (force) => {
-      const asp = (this.vmCamera && this.vmCamera.aspect) || this.camera.aspect || 16 / 9;
-      if (!force && this._vmFrameAspect === asp) return;
-      this._vmFrameAspect = asp;
-      for (const id of Object.keys(models)) {
-        const g = models[id], rw = g.getObjectByName('rw');
-        if (!rw) continue;
-        const met = (rw.userData && rw.userData.metrics) || null;
-        const cfg = weaponCFG(id);
-        const S = VM_FRAME.vmScale * (cfg.vm ?? 1);
-        const t = VM_FRAME.cls[VM_FRAME.classOf[id] || 'rifle'];
-        // caixa medida no GLB (metros reais, grip na origem, cano +Z); fallback analítico
-        // len·gripZ / len·(1-gripZ) se a medição não veio (GLB ausente).
-        const back = S * (met ? Math.max(0, -met.box.min.z) : cfg.len * (1 - cfg.gripZ));
-        const fwd = S * (met ? Math.max(0.001, met.box.max.z) : cfg.len * cfg.gripZ);
-        let Zg = Math.max(back + t.clear, t.minz, fwd / t.fwdTan) * (VM_FRAME.zMul[id] || 1);
-        /* TRAVA DE BORDA (P0.1) — a coronha pode projetar até NEAR_X da meia-largura.
-           Sintoma medido em /root/shots/p0/_probe.json (ak, 3:2): a caixa do viewmodel ia
-           de NDC x 0,227 a 2,114 e o centro caía em 1,17, ou seja, a maior parte da arma
-           estava fora do quadro à direita; o que sobrava na tela era o antebraço enorme e a
-           ponta do cano. A causa é geométrica, não de tuning: a arma é uma linha em
-           x = Zg·tanH que vai de z = −(Zg−back) até z = −(Zg+fwd). O ponto MAIS PERTO da
-           lente (a coronha, em z = −(Zg−back)) é o que projeta mais largo, porque a divisão
-           perspectiva usa esse z pequeno. Com back ≈ 0,24 m e Zg = 0,345 a coronha ficava a
-           10,4 cm do olho — a 62° de lente isso explode.
-           Em vez de chutar `clear` até parar de doer, resolve-se a desigualdade:
-             (Zg·tanH) / (Zg − back) ≤ NEAR_X · halfTanH
-           que dá o Zg mínimo que mantém a coronha dentro de NEAR_X da largura.
-           LOOK QUAKE 4/UT (rodada do enquadramento): NEAR_X > 1 deixa a coronha SAIR pela
-           borda direita de propósito — traseira cortada pelo canto é assinatura do look
-           (e é o que faz a traseira projetar ENORME: perspectiva com z pequeno). */
-        /* RECUO DE TAMANHO APARENTE (P0.2). A fórmula de enquadramento é INVARIANTE À
-           ESCALA: back, fwd e gx crescem todos com vmScale, então mexer em vmScale move a
-           arma junto e o tamanho na tela não muda — foi por isso que baixar vmScale nunca
-           resolveu o "as armas tomam a tela". O que muda o tamanho aparente é a razão
-           (comprimento da arma / distância do grip): empurrar Zg pra trás sem mexer no
-           comprimento encolhe a arma e mantém o grip no MESMO ponto em NDC (porque
-           gx = Zg·tanH também escala). O fator mora em VM_FRAME.recuoZ (?vmzmul= ao vivo):
-           <1 APROXIMA a arma do olho — é o que deixa a peça grande E escorçada ao mesmo
-           tempo (razão traseira/boca ≥ 1,8, a métrica que separa FPS de foto de catálogo). */
-        Zg *= (VM_KNOB.zmul ?? VM_FRAME.recuoZ);
-        const tanH = VM_KNOB.tanh ?? t.tanH;        // ?vmtanh= sobrescreve TODAS as classes
-        const tanB = VM_KNOB.tanb ?? VM_FRAME.tanBarrel;
-        {
-          const NEAR_X = VM_KNOB.nearx ?? VM_FRAME.nearX;   // fração da meia-largura da tela
-          const halfTanH = Math.tan(THREE.MathUtils.degToRad(((this.vmCamera && this.vmCamera.fov) || 62) / 2)) * asp;
-          const lim = NEAR_X * halfTanH;
-          if (lim > tanH + 1e-3 && back > 0) Zg = Math.max(Zg, (back * lim) / (lim - tanH));
-        }
-        const gx = Zg * tanH, gy = -gx * tanB;
-        g.position.set(gx, gy, -Zg);
-        // A faca sobe e afasta para manter punho, guarda e lâmina juntos no canto.
-        if (id === 'knife') g.position.add(new THREE.Vector3(.045, .035, 0));
-        /* INCLINAÇÃO PRÓPRIA DA ARMA (RODADA DO GRIP + PITCH). Antes daqui só existia o
-           `roll`; pitch e yaw eram literais zero, e era isso que amarrava rigidamente a boca
-           ao grip e tornava VM8 ∩ VM9 ∩ VM12 uma interseção VAZIA para qualquer parâmetro
-           (a conta está em vmattach.js, no bloco de VM_FRAME.cls, e roda em
-           `node tools/eval/vm-solve.mjs --prova-vazio`).
-           A BALA NÃO SEGUE A ARMA — e nunca seguiu: `_tryShoot` tira a direção de
-           `camera.quaternion` e o clarão de `camera.getWorldDirection()`. O viewmodel é
-           decorativo (é o que o CS 1.6 faz). O que segue a arma é só a ORIGEM do clarão e do
-           tracer, `_vmMuzzleExt[id]`, que sai de `rw.localToWorld` DENTRO deste grupo e
-           portanto já nasce girada: o fogo continua saindo da boca desenhada.
-           A faca não tem cano e mantém a pose CS própria (knifeRot). */
-        const pit = VM_KNOB.pitch != null ? VM_KNOB.pitch * Math.PI / 180 : (t.pitch || 0);
-        const yaw = VM_KNOB.yaw != null ? VM_KNOB.yaw * Math.PI / 180 : (t.yaw || 0);
-        const rol = VM_KNOB.roll != null ? VM_KNOB.roll * Math.PI / 180 : (t.roll || 0);
-        if (id === 'knife') g.rotation.set(VM_FRAME.knifeRot[0], VM_FRAME.knifeRot[1], VM_FRAME.knifeRot[2]);
-        else g.rotation.set(pit, yaw, rol);
-        // guardado por arma para o ADS conseguir zerar pitch/yaw por frame (vmAdsRot).
-        // `ads:false` na faca: a pose dela é identidade, não inclinação de cano.
-        vmRot[id] = { pitch: g.rotation.x, yaw: g.rotation.y, roll: g.rotation.z, ads: id !== 'knife' };
-        g.updateWorldMatrix(false, false);
-        gripPt[id] = g.position.clone();
-        if (met) {
-          rw.updateWorldMatrix(true, false);
-          // boca do cano em espaço do vm.root (== view space: o vm.root está em identidade
-          // aqui e a vmCamera fica na origem). Vira a origem do flash/tracer no _flash.
-          // /met.norm: as medidas vêm em metros reais (espaço do PAI do wrap) e o
-          // localToWorld do rw já aplica a escala dele — sem dividir, a escala entraria
-          // duas vezes e o clarão nasceria fora do cano.
-          (this._vmMuzzleExt || (this._vmMuzzleExt = {}))[id] = rw.localToWorld(met.muzzle.clone().divideScalar(met.norm));
-          // ADS: o delta leva a ALÇA (x,y) ao eixo da câmera. adsPullZ traz a arma um
-          // pouco pra perto sem encostar a coronha na lente (clear ≥ adsPullZ + folga).
-          const s = rw.localToWorld(met.sight.clone().divideScalar(met.norm));
-          adsPt[id] = new THREE.Vector3(-s.x, -s.y, VM_FRAME.adsPullZ);
-        } else adsPt[id] = new THREE.Vector3(0, 0, 0);
-      }
-      if (this._vmMuzzle) Object.assign(this._vmMuzzle, this._vmMuzzleExt || {});
-    };
-    // Braços FP vêm do personagem; se falharem, mostramos só a arma, nunca mãos genéricas.
-    let arms = null;
-    const _qsHands = new URLSearchParams(location.search).get('hands');
-    // SÓ-ARMA por padrão, estilo UNREAL TOURNAMENT. Skins usam as mãos do viewmodel
-    // autorado; o legado conserva as mãos procedurais apenas como fallback de carga.
-    const WEAPON_ONLY = _qsHands !== '1' || !maosFpSuportadas(this.playerCharId);
-    if (!FP_OFF && !WEAPON_ONLY) arms = buildFPArms({ id: this.playerCharId, team: this.playerFaction });
-    if (arms) {
-      root.add(arms.group);
-      // Quem posiciona as armas é o _vmFrame, que deriva o ponto POR ARMA de len/gripZ e
-      // garante alcance do braço arma a arma (medido em vm-mint-audit.mjs: folga mínima
-      // 0,117 m em 26). A tabela antiga de 3 mounts fixos por classe pendurava uma AWP e
-      // uma UZI no MESMO ponto — daí "mão solta no ar". Foi embora com o caminho Tripo.
-      for (const k in models) {
-        const g = models[k];
-        const hR = g.getObjectByName('handR'), hL = g.getObjectByName('handL');
-        if (hR) hR.visible = false;
-        if (hL) hL.visible = false;
-      }
-    }
-    // A skin que degradar ao modelo legado mantém mãos nos grips; sem skin, o modo
-    // só-arma preserva o visual arcade.
-    if (WEAPON_ONLY) for (const k in models) models[k].traverse((o) => {
-      if (o.name === 'handR' || o.name === 'handL') o.visible = Boolean(this.playerWeaponSkins[k]);
-    });
-    this._weaponOnly = WEAPON_ONLY;
-    // grip/ads expostos no objeto do VM (G3-R1): `grip[id]` é o PONTO DE EMPUNHADURA em
-    // espaço do vm.root — contrato combinado com o agente de animação, que prende a mão nele
-    // em todos os frames (saque/recarga/tiro) em vez de chutar um offset por classe.
-    // `ads[id]` é o delta que centraliza a alça de mira. Ambos repovoados pelo _vmFrame.
-    /* BUG-04 — o ViewModelRig (springs.js) estava escrito, TESTADO (vmrig-test.mjs, e a
-       invariante RIG rodando em cima dele) e NUNCA IMPORTADO: o game.js só trazia o
-       RecoilAxis. Ou seja, a régua validava código que não rodava, e o jogador ficava sem
-       a recarga em fases e sem o carregador caindo. Aqui ele entra no viewmodel.
-       O QUE O RIG PASSA A MANDAR: recarga (5 fases), saque, sway e respiração de idle.
-       O QUE FICA NO CAMINHO ANTIGO, e por quê:
-         • coice — os GANHOS (0.070/0.050/…) são lidos do TEXTO deste arquivo por
-           tools/eval/vm-kick-sim.mjs (VM7/VM8). Trocar a fonte do coice cegaria as duas.
-         • pose de ADS — `_adsPose`+`STATIC_CLASS` são lidos pelo auditor e pela AUD1.
-         • bob — travado em `p.stepPhase`, o MESMO contador que dispara o som de passo
-           (daí `bobGain: 0`: o rig calcula bobAmp, mas não soma deslocamento). */
-    const vmObj = { root, models, awp, pistol, knife, arms, grip: gripPt, ads: adsPt, rot: vmRot, kick: 0, kickSide: 0, bobPhase: 0, rig: new ViewModelRig({ bobGain: 0 }), recoil: new RecoilAxis(11, 0.5, 0.12, 0.15) };
-    // R1.b — ACÚMULO EM RAJADA. O 3º/4º argumento do RecoilAxis é o residual (tau, share):
-    // a fatia do coice que NÃO volta pela mola e decai por `approach` com constante de tempo
-    // tau. Com (0.28, 0.30) o resíduo de um tiro ainda valia ~70% quando o próximo saía
-    // (600 RPM = 0,1 s entre tiros): o k empilhava de 0,77 (1 tiro) para 1,36 sustentado e a
-    // arma ficava PRESA no alto durante a rajada inteira. Com (0.12, 0.15) o resíduo cai a
-    // ~43% em 0,1 s e o k sustentado fica <= 1,0 — a curva volta a ~zero entre tiros, que é
-    // o que dá a leitura de "cada tiro é um evento" em vez de "arma tremendo".
-    this._vmFrame(true);   // 1º enquadramento (aspecto atual da câmera principal)
-    // Monta o GLB de arma que chegou DEPOIS do preload (troca de arma / fim do preload
-    // ocioso) e re-enquadra. Idempotente. Causa e medição: BUG-111 (KNOWN-BUGS.md).
-    this._vmMontarTardio = (id) => {
-      const g = models[id];
-      if (!g || g.getObjectByName('rw')) return false;
-      const rw = mountRw(g, id);
-      if (!rw) return false;
-      g.children.forEach((ch) => { if (ch.isMesh) ch.visible = false; });   // a caixa ficava visível por cima do GLB (BUG-121)
-      alignHands(g, id);
-      if (this._weaponOnly) g.traverse((o) => { if (o.name === 'handR' || o.name === 'handL') o.visible = false; });
-      this._vmFrame(true);
-      return true;
-    };
-    return vmObj;
-  }
-
   // Textura de posse DESTE Game: registrada para o dispose devolver a VRAM no remount.
   _texLocal(t) { this._texLocais?.add(t); return t; }
 
@@ -2298,18 +1353,8 @@ export class Game extends comGranadas(comMovimento(comBots({
         // era bonita mas inalcançável; no chão o jogador anda por cima e pega andando).
       }
     }
-    for (const k in this.vm.models) this.vm.models[k].visible = k === this.player.weapon;
-    // viewmodel estático Tripo por classe (mesma regra do _switchWeapon, agora num método
-    // só — cobre também o lazy-load: classe não carregada cai no procedural e carrega).
-    this._applyVmVisibility();
-    // BUG-04: início de round/respawn zera o rig e SACA — sem isso o viewmodel podia
-    // reaparecer no meio de uma recarga interrompida pela morte.
-    this.vm.rig.reset();
-    this.vm.authored?.resetLocomotion?.();
+    this._armaNoSpawn();
     this.player.stepPhase = 0;   // Game é o único dono da fase: reposicionamento de round zera
-    if (this.vm.melee?.active) this.vm.melee.draw();
-    else if (this.vm.authored?.active(this.player.weapon)) this.vm.authored.draw(this.player.weapon, 0.38);
-    else this.vm.rig.startDraw();
     const slots = { E: 1, B: 0 };
     for (const b of this.bots) {
       if (b._objectiveNpc) continue;
@@ -2603,11 +1648,7 @@ export class Game extends comGranadas(comMovimento(comBots({
     const width = innerWidth, height = innerHeight;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    if (this.vmCamera) {
-      this.vmCamera.aspect = this.camera.aspect;
-      this.vmCamera.fov = this._vmFov(this.player?.weapon, this.camera.aspect);
-      this.vmCamera.updateProjectionMatrix();
-    }
+    this._enquadraArma();
     this.flashFx?.resize(height);
     this.puffFx?.resize(height);
   }
@@ -2631,12 +1672,7 @@ export class Game extends comGranadas(comMovimento(comBots({
     }
     this.playerTeam = newTeam; this.enemyTeam = oldTeam;
     this.playerFaction = newFaction; this.enemyFaction = oldFaction;
-    /* F1: setProfile substitui o perfil INTEIRO — sem isto a troca de lado perdia as
-       skins equipadas (docs/visual-consistency/SKINS-FLOW.md). */
-    const handProfile = { id: this.playerCharId, faction: this.playerFaction, gloveSkinId: this.playerGloveId,
-      weaponSkins: this.playerWeaponSkins, skin: this.playerDef?.pal?.skin, sleeve: this.playerDef?.pal?.shirt, accent: this.playerDef?.pal?.pants };
-    this.vm.authored?.setProfile(handProfile);
-    this.vm.melee?.setProfile(handProfile);
+    this._vestirMaos(this.playerDef);
     p.team = newTeam;
     // rebalanceia 4×4: um bot do time novo deserta pro time velho
     const candidates = this.bots.filter(b => b.team === newTeam && !b._objectiveNpc);
@@ -2689,202 +1725,6 @@ export class Game extends comGranadas(comMovimento(comBots({
   }
 
   /* ================= weapons ================= */
-  // Visibilidade do viewmodel (uma regra só, usada pelo _switchWeapon e pelo
-  // _resetPositions): caminho ÚNICO das 26 armas — GLB da Mint + braços FP. O bloco
-  // Tripo (?tripovm=1, staticVms, lazy-load de 18 MB por classe) foi removido em
-  // 07/08/2026 — o histórico está no git.
-  _applyVmVisibility() {
-    const w = this.player.weapon;
-    const melee = this.vm.melee?.setWeapon(w) || false;
-    const authored = melee ? false : (this.vm.authored?.setWeapon(w) || false);
-    if (melee) this.vm.authored?.setWeapon('');
-    // Primária e secundária ficam montadas ocultas: a troca não pisca o legado (playtest 06/11).
-    this.vm.authored?.prime?.([this._slotPrimaria(), this.player.secondary || 'pistol'].filter((id) => id && id !== w && id !== 'knife'));
-    // Sem controlador pronto, inclusive no toque, a arma alternativa precisa existir.
-    // Reutiliza a raiz para preservar os controladores e o rig de luz já instalados.
-    if (!authored && !melee && !this.vm.models[w]) {
-      Object.assign(this.vm, this._buildViewModels({ fallback: true, root: this.vm.root }));
-    }
-    this._vmMontarTardio?.(w);
-    const utilidade = this._utilidadeNaMao();
-    this._vmPresentation = { authored, melee, utility: utilidade };
-    this._syncVmPresentation();
-    if (this.vmCamera) {
-      this.vmCamera.fov = this._vmFov(w, this.vmCamera.aspect);
-      this.vmCamera.updateProjectionMatrix();
-    }
-    if (this.testMode) {
-      let badge = document.getElementById('vm-debug-badge');
-      if (!badge) {
-        badge = document.createElement('div'); badge.id = 'vm-debug-badge';
-        badge.style.cssText = 'position:fixed;left:8px;bottom:96px;z-index:60;font:11px ui-monospace,monospace;padding:2px 7px;border-radius:5px;background:#000a;pointer-events:none';
-        document.body.appendChild(badge);
-      }
-      badge.textContent = (melee ? `vm: faca autorada · ${w}` : authored
-        ? `vm: AUTORADO ${w} (${AUTHORED_VM_MODELS[w] || '?'}) · ${({ gold: 'gold', fab: 'fábrica' })[(this.vm.authored?.entry(w)?.key || vmFonteDe(w).chave).split('#')[0]] || 'K'}` : `vm: legado · ${w}`) + ` · ${VM_RUNTIME.mode}`;
-      badge.style.color = authored || melee ? '#8effa9' : '#ffd27d';
-      if (AUTHORED_VM_ENABLED && QS.get('vmqa') === 'precision') this._ensureVmPrecisionQa();
-    }
-    return authored || melee;
-  }
-  // Bancada local `?vmqa=precision`; o capturador real usa esta mesma API.
-  // Contrato e evidência: docs/reports/VIEWMODEL-PRECISION-CANDIDATES-ALPHA246-2026-09-10.md.
-  _ensureVmPrecisionQa() {
-    if (this._vmPrecisionQa) return this._vmPrecisionQa;
-    const settle = () => {
-      this.player.drawUntil = 0;
-      this.player.nextShotAt = 0;
-      this.player.reloadUntil = 0;
-      this._scope(false, true);
-      this._applyVmVisibility();
-    };
-    const equip = (weapon) => {
-      if (!WEAPONS[weapon]) return false;
-      if (!this.player.ammo[weapon] && weapon !== 'knife') {
-        this.player.ammo[weapon] = { mag: WEAPONS[weapon].mag, res: WEAPONS[weapon].reserve };
-      }
-      if (this.player.weapon !== weapon) this._switchWeapon(weapon);
-      settle();
-      return this.player.weapon === weapon;
-    };
-    const api = {
-      equip,
-      shoot: () => {
-        settle();
-        const ammo = this.player.ammo[this.player.weapon];
-        if (ammo) ammo.mag = Math.max(1, ammo.mag);
-        this._tryShoot();
-      },
-      reload: () => {
-        settle();
-        const weapon = this.player.weapon;
-        if (weapon === 'knife') return;
-        const ammo = this.player.ammo[weapon];
-        ammo.mag = 1; ammo.res = Math.max(WEAPONS[weapon].mag, ammo.res || 0);
-        this._startReload();
-      },
-      ads: () => { this.player.reloadUntil = 0; this._scope(!this.player.scoped); },
-      knife: (kind = 'quick') => { equip('knife'); this._tryKnifeAttack(kind); },
-      state: () => ({
-        weapon: this.player.weapon,
-        authored: Boolean(this.vm.authored?.active(this.player.weapon)),
-        melee: Boolean(this.vm.melee?.active),
-        authoredState: this.vm.authored?.state(this.player.weapon) || null,
-        fallback: Boolean(this._vmVisibility?.fallback),
-        visible: { ...(this._vmVisibility || {}) },
-      }),
-    };
-    this._vmPrecisionQa = api;
-    window.__vmPrecisionQa = api;
-
-    const panel = document.createElement('div');
-    panel.id = 'vm-precision-qa';
-    panel.style.cssText = 'position:fixed;left:8px;bottom:120px;z-index:61;width:260px;padding:9px;border:1px solid #65d88788;border-radius:7px;background:#07120eea;color:#eafff0;font:11px ui-monospace,monospace;line-height:1.35';
-    panel.innerHTML = '<strong>VM precisão · QA local</strong><div data-vmqa="weapons"></div><div data-vmqa="actions"></div><div data-vmqa="state" style="margin-top:5px;color:#aee8c0"></div>';
-    const button = (label, onClick) => {
-      const el = document.createElement('button');
-      el.type = 'button'; el.textContent = label;
-      el.style.cssText = 'margin:5px 4px 0 0;padding:3px 6px;border:1px solid #65d88766;border-radius:4px;background:#13281d;color:#eafff0;font:inherit;cursor:pointer';
-      el.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); onClick(); update(); });
-      return el;
-    };
-    const weaponRow = panel.querySelector('[data-vmqa="weapons"]');
-    for (const [label, weapon] of [['AK', 'ak'], ['Faca', 'knife'], ['M4', 'm4'], ['MD97', 'md97'], ['SCAR', 'scar'], ['FAMAS', 'famas'], ['M92', 'm92'], ['Carabina', 'carbine'], ['Tavor', 'tavor'], ['MGX5', 'lmg'], ['Mosin', 'mosin'], ['SVD', 'svd'], ['SKS', 'sks'], ['Fallback', 'pistol']]) {
-      weaponRow.appendChild(button(label, () => equip(weapon)));
-    }
-    const actionRow = panel.querySelector('[data-vmqa="actions"]');
-    for (const [label, action] of [['Tiro', api.shoot], ['Recarga', api.reload], ['ADS', api.ads],
-      ['Faca rápida', () => api.knife('quick')], ['Faca pesada', () => api.knife('heavy')]]) {
-      actionRow.appendChild(button(label, action));
-    }
-    const status = panel.querySelector('[data-vmqa="state"]');
-    const update = () => {
-      const current = api.state();
-      status.textContent = `${current.weapon} · ${current.melee ? 'faca authored' : current.authored ? 'authored' : 'fallback'} · ${current.authoredState || 'idle'}`;
-    };
-    panel.addEventListener('pointerdown', (event) => event.stopPropagation());
-    document.body.appendChild(panel);
-    this._vmPrecisionQaTimer = setInterval(update, 150);
-    update();
-    return api;
-  }
-  _syncVmPresentation(realScope = false, scopeMask = this._scopeMask || 0) {
-    const w = this.player.weapon;
-    const presentation = this._vmPresentation || { authored: false, melee: false, utility: false };
-    const state = viewmodelVisibility({
-      alive: this.player.alive,
-      firstPerson: this._olhoNaArma(),
-      realScope,
-      scopeMask,
-      meleeReady: presentation.melee,
-      authoredMode: AUTHORED_VM_ENABLED,
-      authoredReady: presentation.authored,
-      utilityReady: presentation.utility,
-    });
-    this.vm.root.visible = state.root;
-    this.vm.melee?.setSuspended(!state.melee);
-    if (this.vm.arms) this.vm.arms.group.visible = state.fallback;
-    for (const k in this.vm.models) this.vm.models[k].visible = state.fallback && k === w;
-    this._vmVisibility = state;
-    return state;
-  }
-  /* Granada visível na mão: só quando existe pacote pago para ela. Sem o pacote o jogo
-     mantém a arma na tela (degrada, não some) — e o arremesso continua saindo. */
-  _utilidadeNaMao() {
-    const kind = this.player?.nade || this.vm?.authored?.utilityHeld?.() || null;
-    const emArremesso = Boolean(this.vm?.authored?.utility);
-    if (!kind && !emArremesso) return false;
-    return Boolean(this.vm?.authored?.utilityReady?.(kind || 'smoke'));
-  }
-  // A lente é de quem está na mão: com a da arma guardada, a granada sai da tela.
-  _vmFov(arma, aspecto) {
-    const { melee, authored } = this.vm || {};
-    if (this._utilidadeNaMao()) return authored.utilityFov(aspecto);
-    if (melee?.active) return melee.fov(aspecto);
-    return authored?.active(arma) ? authored.fov(arma, aspecto) : vmFovForAspect(aspecto);
-  }
-  // ?vmlab=1 usa um viewmodel isolado e criado sob demanda.
-  _vmlabEnsure(id) {
-    if (!this._vmlab) {
-      this._vmlab = { group: new THREE.Group(), models: {} };
-      this.vmScene.add(this._vmlab.group);
-    }
-    if (this._vmlab.models[id]) return this._vmlab.models[id];
-    const wm = weaponModel(id);
-    const holder = new THREE.Group();
-    if (wm) { wm.rotation.y = Math.PI; holder.add(wm); holder.userData.gun = wm; }   // +Z(cano) -> -Z(frente)
-    holder.visible = false;
-    this._vmlab.group.add(holder);
-    this._vmlab.models[id] = holder;
-    return holder;
-  }
-  _vmlabFrame(p, a) {
-    const id = p.weapon;
-    const holder = this._vmlabEnsure(id);
-    if (this.vm && this.vm.root) this.vm.root.visible = false;          // esconde o calibrado (é forçado true no frame)
-    if (this.vm && this.vm.arms) this.vm.arms.group.visible = false;    // editor é só-a-arma, sem braços
-    for (const k in this._vmlab.models) this._vmlab.models[k].visible = (k === id);
-    const scoped = VMLAB_SCOPED.has(id) && p.scoped && WEAPONS[id] && WEAPONS[id].scope;
-    if (scoped) { holder.visible = false; return; }                    // sniper: some no ADS, a luneta cobre
-    const P = vmlabPose(id), H = P.hip, A = P.ads;
-    const R = Math.PI / 180, S = A.sz * 0.01, L = (x, y) => x + (y - x) * a;
-    // MIRADO: alça auto-centrada no eixo (met.sight), salvo NO_ALIGN (posição à mão).
-    const gun = holder.userData.gun, met = gun && gun.userData && gun.userData.metrics;
-    let ax, ay, az;
-    if (met && met.sight && !VMLAB_NO_ALIGN.has(id)) {
-      const pt = met.sight.clone().divideScalar(met.norm || 1)
-        .applyEuler(new THREE.Euler(0, Math.PI, 0)).multiplyScalar(S)
-        .applyEuler(new THREE.Euler(A.rx * R, A.ry * R, A.wt * R));
-      ax = -pt.x + A.wx * 0.01; ay = -pt.y + A.wy * 0.01; az = (A.wz * 0.01) - pt.z;
-    } else { ax = A.wx * 0.01; ay = A.wy * 0.01; az = A.wz * 0.01; }
-    holder.position.set(L(H.wx * 0.01, ax), L(H.wy * 0.01, ay), L(H.wz * 0.01, az));
-    holder.scale.setScalar(L(H.sz, A.sz) * 0.01);
-    holder.rotation.set(L(H.rx, A.rx) * R, L(H.ry, A.ry) * R, L(H.wt, A.wt) * R);
-    if (this.vmCamera) {
-      const fov = L(H.fov, A.fov);
-      if (Math.abs(this.vmCamera.fov - fov) > 0.01) { this.vmCamera.fov = fov; this.vmCamera.updateProjectionMatrix(); }
-    }
-  }
   // Bancadas locais ajustam as configurações reais por window.__game.
   _tuneGet(w) {
     const W = WEAPONS[w] || {};
@@ -2924,13 +1764,6 @@ export class Game extends comGranadas(comMovimento(comBots({
       RECOIL_PATTERN[cls] = buildRecoilPattern(P);
     }
   }
-  /* QA de viewmodel: anda pelo WEAPON_IDS. Só com `?debug=1` (`VM_QA_CICLO`). */
-  _qaCicloArma(passo) {
-    const atual = WEAPON_IDS.indexOf(this.player.weapon);
-    const alvo = WEAPON_IDS[(atual + passo + WEAPON_IDS.length) % WEAPON_IDS.length];
-    this._switchWeapon(alvo);
-    console.log(`[vmqa] arma: ${alvo}`);   // o HUD já mostra o nome; o log é da régua
-  }
 
   /* Scroll: mesmos slots das teclas 1/2/3, na mesma ordem. */
   _cycleWeapon(dir) {
@@ -2941,27 +1774,6 @@ export class Game extends comGranadas(comMovimento(comBots({
     this._switchWeapon(slots[((i < 0 ? (dir > 0 ? -1 : 0) : i) + dir + slots.length) % slots.length]);
   }
 
-  _inspectWeapon() {
-    const p = this.player;
-    if (!p.alive || this.state !== 'live' || p.weapon === 'knife' || this._reloading() || this.time < p.drawUntil) return false;
-    this._scope(false, true);
-    this.vm.inspectAt = this.time;
-    if (!this.playerWeaponSkins[p.weapon]) this.vm.authored?.inspect(p.weapon);
-    return true;
-  }
-  _cancelInspect() {
-    this.vm.inspectAt = null;
-    this.vm.inspectF = 0;
-  }
-  _inspectMix() {
-    if (this.vm.inspectAt == null) return 0;
-    const age = this.time - this.vm.inspectAt;
-    const duration = 3.2;
-    if (age < 0 || age >= duration) { this._cancelInspect(); return 0; }
-    const raw = age < 0.28 ? age / 0.28 : age > 2.68 ? (duration - age) / 0.52 : 1;
-    const clamped = Math.max(0, Math.min(1, raw));
-    return clamped * clamped * (3 - 2 * clamped);
-  }
 
   _switchWeapon(w, { pickup = false } = {}) {
     const p = this.player;
@@ -2988,12 +1800,7 @@ export class Game extends comGranadas(comMovimento(comBots({
     // a TROCA DA MALHA até o fundo do arco, e a malha visível é lida por `poseToWeapon`,
     // pelo flash de boca e pelo ADS a partir de `p.weapon` — adiar isso é outra tarefa.
     const drawDur = GUNFEEL ? perfilArma(w).saque : 0.28;
-    // Atualiza primeiro o controlador que possui a nova arma. Antes, ao trocar para a faca,
-    // `melee.active` ainda refletia a arma anterior e o saque dedicado não era disparado.
-    this._applyVmVisibility();
-    if (this.vm.melee?.active) this.vm.melee.draw();
-    else if (this.vm.authored?.active(w)) this.vm.authored.draw(w, drawDur);
-    else this.vm.rig.startDraw(drawDur);
+    this._armaTrocada(drawDur);
     this.bloom = 0;
     this._scope(false, true);
     this.el.reloadNote.classList.add('hidden');
@@ -3041,8 +1848,6 @@ export class Game extends comGranadas(comMovimento(comBots({
     const l = this._lente, fov = l?.otica ? this.camera.fov + (this._zoomFov(this.player.weapon) - this.camera.fov) * l.f : this.camera.fov;
     return Math.max(piso, fov / 70);
   }
-  // Em 3ª pessoa a câmera entra na cabeça para usar a luneta: dali o que se vê é a arma de 1ª pessoa.
-  _olhoNaArma() { return this.camView === 'first' || !!(this._lente?.f > 0 && this.playerTP?.selfOccluded); }
   _reloading() { return this.time < this.player.reloadUntil; }
   _startReload() {
     const p = this.player, w = p.weapon;
@@ -3061,8 +1866,7 @@ export class Game extends comGranadas(comMovimento(comBots({
     // (reloadUntil, que devolve a munição) e a animação terminam no mesmo quadro.
     // faltam = cartuchos que vão entrar; a shotgun repete o laço um por um.
     const faltam = Math.max(1, Math.min(WEAPONS[w].mag - a.mag, a.res));
-    if (this.vm.authored?.active(w)) this.vm.authored.reload(w, WEAPONS[w].reload, a.mag === 0, faltam);
-    else this.vm.rig.startReload(WEAPONS[w].reload);
+    this._recargaNaMao(w, a.mag === 0, faltam);
     p.sprayI = 0;   // recarregou = rajada nova (padrão de recuo do tiro 1)
     this.el.reloadNote.classList.remove('hidden');
     this.sfx.reloadStart();
@@ -3079,8 +1883,7 @@ export class Game extends comGranadas(comMovimento(comBots({
     p.reloadWeapon = '';
     this._rlTok = (this._rlTok || 0) + 1;   // invalida as camadas de som já agendadas
     this.el?.reloadNote?.classList.add('hidden');
-    this.vm.authored?.idleWeapon?.(p.weapon);
-    this.vm.rig?.cancelReload?.();
+    this._recargaNaMaoParou();
     this.playerTP?.ctrl?.cancelReload?.();   // 3P: o corpo para de mergulhar atrás do pente
     return true;
   }
@@ -3092,27 +1895,18 @@ export class Game extends comGranadas(comMovimento(comBots({
     p.nade = null;
     p.nadeBusyUntil = 0;
     p._nextNade = 0;
-    this.vm.authored?.abortUtility?.();
-    this.vm.rig?.reset?.();
-    this.vm.authored?.resetLocomotion?.();
-    this._applyVmVisibility();
+    this._largaArma();
     this._updateWeaponHud();
   }
   /* Renasce no idle e SACA, em vez de retomar o quadro congelado da morte. Vale pro
      respawn local e pro revive do servidor (netgame), que não passa pelo _respawnPlayer. */
   _voltarPraBase() {
     const p = this.player;
-    const w = p.weapon;
-    this.vm.authored?.resetLocomotion?.();
     p.stepPhase = 0;   // reposicionamento (respawn/revive) zera a fase do ciclo
     // Revive sem _kill (netgame) não herda granada/arremesso da vida anterior (R6 P2-1)
     p.nade = null; p.nadeBusyUntil = 0; p._nextNade = 0;
-    this.vm.authored?.abortUtility?.();
-    this.vm.rig?.reset?.();
-    this._applyVmVisibility();
-    if (this.vm.melee?.active) this.vm.melee.draw();
-    else if (this.vm.authored?.active(w)) this.vm.authored.draw(w, 0.38);
-    else this.vm.rig?.startDraw?.();
+    this._largaArma();
+    this._sacaArma();
   }
   /* A recarga serve a arma que ENTROU nela, com a da mão como retaguarda (netgame e QA
      marcam `reloadUntil` direto). Era um laço em todo o p.ammo: §4 do doc; GRM5. */
@@ -3217,7 +2011,7 @@ export class Game extends comGranadas(comMovimento(comBots({
       ? p.nextShotAt + w.rate : this.time + w.rate;
     p.revealedAt = this.time;
     if (BOT_SENTIDOS) this._botOuve(p.pos, BOT_OUVE_TIRO, 3);   // tiro faz barulho
-    this.vm.authored?.shoot(p.weapon);
+    this._tiroNaMao();
     if (this.camView !== 'first') this.playerTP?.ctrl?.shoot?.();
     if (p.weapon === 'awp') setTimeout(() => this.sfx.bolt(), 420);
     this.sfx.shotWeapon(p.weapon, 0);   // 1ª pessoa = distância 0 no mix do synth
@@ -3266,24 +2060,10 @@ export class Game extends comGranadas(comMovimento(comBots({
     // Classe pistola ×0.5 (R7.6): o kick cheio jogava a deagle pra borda superior da tela —
     // coice de pistola gira no punho, não levanta o cano até o teto.
     const kickMul = STATIC_CLASS[p.weapon] === 'pistol' ? 0.5 : 1;
-    // R1.c — AMPLITUDE DO KICK POR ARMA, curva SUBLINEAR. A forma antiga
-    // `min(1.7, 0.42 + REC_DEG*0.30)` SATURAVA no teto: awp (4,9°), mosin (4,7°) e rem700
-    // (4,8°) davam 1.89/1.83/1.86 e todas eram cortadas para exatamente 1.70 — as três armas
-    // de maior coice do jogo ficavam INDISTINGUÍVEIS entre si e a 1,9× do fuzil. Com a raiz,
-    // o teto some (nada satura) e a ordem por classe fica preservada e legível:
-    //   awp 1.04 > mosin 1.03 > shotgun 0.94 > deagle 0.85 > ak 0.77 > mp5 0.69 > p90 0.68.
-    const vmAmp = GUNFEEL ? (0.42 + Math.sqrt(REC_DEG[p.weapon] ?? 1.4) * 0.28) * (p.scoped ? 0.7 : 1)
-                          : Math.min(1.5, 0.55 + (w.recoil || 0.01) * 13);
-    this.vm.recoil.kick(vmAmp * (1 - 0.25 * p.crouchF) * kickMul);
-    this.vm.kickSide = Math.random() * 2 - 1;
+    this._coiceNaMao(kickMul);
     // concussão do PUNCH: pesada em tiro único, mais leve por bala em full-auto
     if (PUNCH) this._punchF = Math.min(1.4, (this._punchF || 0) + (w.auto ? 0.5 : 1) * (kickMul === 0.5 ? 0.7 : 1));
-    const _cls = STATIC_CLASS[p.weapon] || 'rifle';
-    // 3ª pessoa: clarão de MUNDO na boca da arma do corpo. O de 1ª pessoa é filho do vm.root,
-    // que nem é desenhado em 3P — sobravam só faísca e luz, nascendo no viewmodel invisível.
-    const _boca3p = this._olhoNaArma() ? null : this._bocaDaArmaDoCorpo(this.playerTP?.group);
-    if (_boca3p) this._flash(_boca3p, this.camera.getWorldDirection(new THREE.Vector3()));
-    else this._flash(this._muzzleWorld(_cls), this.camera.getWorldDirection(new THREE.Vector3()), _cls);
+    this._claraoDoTiro();
     this._claraoLocalEm = this.time;   // o eco online do mesmo tiro não acende outro (netgame.tiroDeRede)
     this._ejectCasing();
     // bolt-action snipers drop the scope after each shot (CS-style); autos stay aimed
@@ -3296,11 +2076,8 @@ export class Game extends comGranadas(comMovimento(comBots({
     if (this.time < p.nextShotAt || this._reloading() || this.time < p.drawUntil) return false;
     const heavy = kind === 'heavy';
     p.nextShotAt = this.time + w.rate * (heavy ? 1.25 : 1);
-    this.vm.recoil.kick(heavy ? 1.15 : 0.72);
     this.sfx.knife();
-    if (this.vm.melee?.active) this.vm.melee.attack(heavy ? 'heavy' : 'quick');
-    else if (this.vm.authored?.active('knife')) this.vm.authored.shoot('knife');
-    else this.vm.swingAt = this.time;
+    this._facadaNaMao(heavy);
     if (this.camView !== 'first') this.playerTP?.ctrl?.shoot?.();
     this._meleeHit();
     return true;
@@ -3669,64 +2446,6 @@ export class Game extends comGranadas(comMovimento(comBots({
     });
   }
 
-  // Boca do cano em WORLD SPACE no instante do tiro: offset local da classe transformada
-  // pelo matrixWorld ATUAL do vm.root (com o kick acumulado) e depois pela câmera — usado
-  // pelo tracer e pela luz/faísca do mundo no tiro do jogador (R7.6).
-  // Amplia só o enquadramento do viewmodel, ancorado no canto inferior-direito: a arma
-  // encolhe no canto em vez de ir pro centro. No ADS volta a 1 (mira no centro da tela).
-  _vmTetoTela(ads = 0) {
-    const cam = this.vmCamera;
-    const w = typeof innerWidth === 'number' ? innerWidth : 0;
-    const h = typeof innerHeight === 'number' ? innerHeight : 0;
-    if (!cam || !w || !h) return;
-    const k = 1 + (Math.max(1, w / VM_TETO_PX) - 1) * (1 - Math.min(1, Math.max(0, ads)));
-    this._vmTetoK = k;
-    if (k <= 1.0001) { if (cam.view?.enabled) cam.clearViewOffset(); return; }
-    cam.setViewOffset(w, h, w - w * k, h - h * k, w * k, h * k);
-  }
-  _muzzleWorld(cls) {
-    // 3ª pessoa: a arma visível é a do CORPO. Vinha antes do viewmodel autorado de propósito —
-    // ele continua carregado (só invisível) e devolvia a boca de uma arma que não está na tela.
-    if (!this._olhoNaArma()) {
-      const boca = this._bocaDaArmaDoCorpo(this.playerTP?.group);
-      if (boca) return boca;
-    }
-    // Caminho autorado: a boca vem da arma VISÍVEL (a legada fica oculta e o
-    // _vmMuzzle dela apontaria flash/tracer para um cano que não está na tela).
-    const vmPt = this.vm.authored?.muzzleVm?.(this.player?.weapon);
-    if (vmPt) {
-      // mesmo PIXEL da boca na tela: a vmCamera tem FOV próprio, localToWorld direto desalinhava
-      const cam = this.camera.getWorldPosition(new THREE.Vector3());
-      const ndc = vmPt.clone().project(this.vmCamera);
-      const ray = new THREE.Vector3(ndc.x, ndc.y, 0.5).unproject(this.camera).sub(cam).normalize();
-      // A profundidade virtual não é distância física: >2 m ativava o cano de fallback.
-      // Mantém o pixel autorado na mesma profundidade de apresentação do traçante.
-      return cam.addScaledVector(ray, 1.5);
-    }
-    const authored = this.vm.authored?.muzzleWorld?.(this.player?.weapon, this.camera);
-    if (authored) return authored;
-    if (this.camView !== 'first') {
-      // A câmera está atrás/acima, então a boca do cano NÃO pode sair dela: a fumaça nascia
-      // lá em cima. Sai do OLHO, na direção da mira, descida pra altura da arma na mão.
-      const dir = this.camera.getWorldDirection(new THREE.Vector3());
-      const m = this._eyeWorld.clone().addScaledVector(dir, 0.5);
-      m.y -= 0.28;
-      return m;
-    }
-    const off = this._vmMuzzle[this.player?.weapon] || this._vmMuzzle[cls] || this._vmMuzzle.rifle;
-    this.vm.root.updateWorldMatrix(true, false);
-    const v = off.clone();
-    this.vm.root.localToWorld(v);          // vmScene == espaço da câmera (vmCamera na origem)
-    if (this._bocaLigada()) {
-      // Mesmo PIXEL da boca, como no caminho autorado: a vmCamera tem FOV próprio (~48° contra
-      // 70°) e o localToWorld direto punha o traçante ~136 px ao lado do cano a 1280×720.
-      const cam = this.camera.getWorldPosition(new THREE.Vector3());
-      const ndc = v.clone().project(this.vmCamera);
-      const ray = new THREE.Vector3(ndc.x, ndc.y, 0.5).unproject(this.camera).sub(cam).normalize();
-      return cam.addScaledVector(ray, v.length());
-    }
-    return this.camera.localToWorld(v);
-  }
   _bocaLigada() { return BOCA_CORPO && this._bocaCorpo !== false; }
   // Boca (world) da arma na mão de um corpo 3P — jogador, bot ou remoto. null = sem corpo/arma
   // ou ?bocacano=0, e quem chama usa a receita antiga a partir do olho.
@@ -3738,30 +2457,6 @@ export class Game extends comGranadas(comMovimento(comBots({
     if (!gun.userData.bocaLocal) return null;
     gun.updateWorldMatrix(true, false);
     return out.copy(gun.userData.bocaLocal).applyMatrix4(gun.matrixWorld);
-  }
-  // Origem do traçante do PRÓPRIO jogador (offline e online): em 3P sai da arma do corpo; em
-  // 1P, do raio câmera→boca do viewmodel (BUG-187), que é onde o cano aparece na tela.
-  _origemTracerJogador(from, dir) {
-    if (!this._olhoNaArma() && this.playerTP?.group) {
-      const boca = this._bocaDaArmaDoCorpo(this.playerTP.group);
-      if (boca) return boca;
-      /* 3ª pessoa: o rastro nasce da ARMA DO CORPO (arma-glb/caixa do playerTP) e não da
-         câmera, que está atrás do personagem — sem corpo montado, cai na receita dos bots. */
-      const gun = this.playerTP.group.getObjectByName('arma-glb') || this.playerTP.group.getObjectByName('arma-caixa')
-        || this.playerTP.parts?.gun || null;
-      return (gun ? gun.getWorldPosition(new THREE.Vector3()) : from.clone())
-        .addScaledVector(dir, gun ? 0.55 : 0.7);
-    }
-    // BUG-187: nasce no raio câmera→boca (onde o cano aparece na tela). A boca autorada
-    // (bbox de malha skinned) caía 10,9 m atrás da câmera em produção: aí vale a da pose.
-    const cam = this.camera.getWorldPosition(new THREE.Vector3());
-    const rel = this._muzzleWorld(STATIC_CLASS[this.player.weapon] || 'rifle').clone().sub(cam);
-    // A boca autorada da AK fica a 2,25 m na vmScene: o teto de 2 m a descartava (40 px fora do cano).
-    const tetoRel = this._bocaLigada() ? 4 : 2;
-    if (rel.length() > tetoRel || rel.dot(this.camera.getWorldDirection(new THREE.Vector3())) < 0.2) {
-      rel.copy(this.camera.localToWorld(new THREE.Vector3(0.1, -0.06, -0.75))).sub(cam);
-    }
-    return cam.addScaledVector(rel.normalize(), 1.5);
   }
 
   // Origem do tiro/raycast: olho do jogador. Em 3ª pessoa a câmera está atrás — usar a
@@ -4126,6 +2821,7 @@ export class Game extends comGranadas(comMovimento(comBots({
   _teamMarkTex() { return null; }
   _ensureDolly() { return null; }
   _tickDolly() {}
+  _apresentarQuadro() {}
   _dollyDescartado() {}
   // Telas de morte, clarão e aviso: telas-da-partida.js, para quem vê a partida.
   _banner() {}
@@ -4152,13 +2848,37 @@ export class Game extends comGranadas(comMovimento(comBots({
   _bloodPoolAt() {}
   _landingFx() {}
   _ejectCasing() {}
+  // A arma em 1ª pessoa: arma-na-mao.js, para quem vê a partida.
+  _buildEnv() {}
+  _montaArma() {}
+  _applyVmVisibility() {}
+  _enquadraArma() {}
+  _vestirMaos() {}
+  _armaNoSpawn() {}
+  _armaTrocada() {}
+  _sacaArma() {}
+  _largaArma() {}
+  _recargaNaMao() {}
+  _recargaNaMaoParou() {}
+  _tiroNaMao() {}
+  _coiceNaMao() {}
+  _claraoDoTiro() {}
+  _facadaNaMao() {}
+  _inspectWeapon() {}
+  _cancelInspect() {}
+  _origemTracerJogador(from) { return from; }
+  _miraNaTela() {}
+  _armaNoQuadro() {}
+  _armaDescartada() {}
+  _granadaNaMao() {}
+  _guardaGranada() {}
+  _arremessoNaMao() { return false; }
   // Corpo e câmera em 3ª pessoa: corpo-3p.js, para quem vê a partida.
   setCamView() { return false; }
   _toggleCamView() {}
   _swapShoulder() {}
   _ensurePlayerTP() {}
   _updatePlayerTP() {}
-  _updateCrosshairParallax() {}
   _tpDeath() {}
   _tpRevive() {}
   _sincronizarArmaduraVisual() {}
@@ -4294,44 +3014,13 @@ export class Game extends comGranadas(comMovimento(comBots({
       if (Math.abs((this.camera.zoom || 1) - z) > 0.0004) { this.camera.zoom = z; this.camera.updateProjectionMatrix(); }
     } else if (this._punchF) { this._punchF = 0; this.camera.zoom = 1; this.camera.updateProjectionMatrix(); }
     this.camera3p?.aproxima(this, 1 + PUNCH_ZOOM * Math.min(1, this._punchF || 0));
-    // LUNETA (G3-R1 — conserto da "faixa preta"). A máscara é um overlay circular de borda
-    // escura cuja opacidade acompanha o progresso do zoom (smoothstep). O que quebrava antes
-    // não era a máscara e sim a ORDEM: arma e crosshair sumiam no frame do clique, enquanto a
-    // luneta ainda estava transparente -> alguns frames com a tela mascarada e NADA visível
-    // ("não se vê a arma nem a mira"). Agora a arma só some quando a luneta já cobre (>0.55) e
-    // a crosshair só some quando ela está praticamente opaca (>0.88): em nenhum frame da
-    // transição o jogador fica sem referência de mira.
     // progresso da mirada por FOV (0 = quadril, 1 = totalmente mirado) — única fonte pro
     // spread (_tryShoot) e pra sensibilidade do mouse: vale pra iron-sight E pra luneta.
     {
       const z1 = zMundo;
       this._aimF = z1 >= 70 ? 0 : Math.min(1, Math.max(0, (70 - this.camera.fov) / (70 - z1)));
     }
-    let mask = 0;
-    if (realScope) {
-      const zf = Math.min(1, Math.max(0, (70 - this.camera.fov) / (70 - this._zoomFov(p.weapon))));
-      mask = zf * zf * (3 - 2 * zf);
-      this.el.scope.style.opacity = mask.toFixed(3);
-    } else if (this.el.scope.style.opacity) { this.el.scope.style.opacity = ''; this.el.scope.classList.remove('on'); }
-    this._scopeMask = mask;
-    this.el.crosshair.style.display = mask > 0.88 ? 'none' : 'block';
-    // crosshair fina de precisão no ADS: a arma NÃO desliza pra fora, então o gatilho é o
-    // próprio progresso do ADS (a mira afina junto com a arma subindo).
-    const precAds = (this.vm.adsF || 0) > 0.6;
-    this.el.crosshair.classList.toggle('prec', precAds);
-    // BUG-181: a cruz de ADS mostra o cone real, inclusive movimento e rajada.
-    let gap = Math.max(3, Math.min(26, 5 + sp * 1.15 + this.vm.kick * 20 - p.crouchF * 2.5 - (p.scoped ? 4 : 0)));
-    if (precAds) {
-      const spread = aberturaCone({ crouchF: p.crouchF, sp, grounded: p.grounded,
-        adsF: this._aimF, bloom: this.bloom, scoped: p.scoped }, WEAPONS[p.weapon]);
-      // Piso menor no ADS: a AK agachada já tem cone estreito; com 3 px a
-      // primeira rajada ficava quase indistinguível do repouso (3 → 3,3 px).
-      gap = Math.max(2, Math.min(26, Math.tan(spread * 0.5) / Math.tan(this.camera.fov * Math.PI / 360) * (this.camera3p?.base ?? 1) * innerHeight / 2));
-    }
-    this.el.crosshair.style.setProperty('--ch', gap.toFixed(1) + 'px');
-    this._updateCrosshairParallax();
-    // 3ª pessoa esconde FP; melee idem; luneta cobre por último.
-    this._syncVmPresentation(realScope, mask);
+    this._miraNaTela(sp, realScope);
     // reload completion — RELÓGIO DE JOGO (devolve a munição). A ANIMAÇÃO é do rig e usa a
     // mesma duração da tabela, então as duas pontas chegam no mesmo quadro (BUG-04).
     if (!this._reloading() && p.reloadUntil > 0) {
@@ -4353,187 +3042,7 @@ export class Game extends comGranadas(comMovimento(comBots({
       this.el.reloadNote.classList.add('hidden');
       this.sfx.reloadEnd();
     }
-    // view model animation — recoil via RecoilAxis (spring snappy + residual, port CoD:
-    // sobe instantâneo, volta quase tudo, settle lento; era decaimento linear dt*11)
-    this.vm.kick = this.vm.recoil.step(dt);
-    const bobAmp = Math.min(1, sp / 6.6);
-    // bob figure-eight (Lissajous 1:2 travado na cadência dos passos, port CoD)
-    const bobY = moving ? Math.sin(p.stepPhase * 2) * 0.010 * bobAmp : 0;
-    const bobX = moving ? Math.sin(p.stepPhase) * 0.008 * bobAmp : 0;
-    // Enquadramento derivado: só recalcula quando o ASPECTO da tela muda (redimensionar a
-    // janela / entrar em fullscreen). Custo zero no frame comum — sai no 1º `if`.
-    if (this._vmFrame) this._vmFrame(false);
-    // ADS sem luneta: a arma entra na pose de foco junto com o FOV.
-    // G3-R1: mesma rampa de duração fixa do FOV (ADS_T=0.11 s) — arma e zoom chegam JUNTOS.
-    // O lerp dt*12 antigo levava ~250 ms e deixava a arma atrasada em relação ao zoom.
-    const adsWant = p.scoped && !realScope ? 1 : 0;
-    const naLente = this._lente?.passo(dt, { arma: p.weapon, mirando: !!adsWant, coice: this.vm.kick,
-      livre: p.alive && (!lente || (!this._reloading() && !this._utilidadeNaMao())),
-      giroX: p.yaw - (this._vmYaw ?? p.yaw), giroY: p.pitch - (this._vmPit ?? p.pitch) }) || null;
-    const subida = !!this._lente?.ligada;   // a arma sobe no tempo da mira-lente.js; ?lente=0 é a rampa de 0,11 s
-    if (subida) this.vm.adsF = this._lente.f;
-    else {
-      const cur = this.vm.adsF || 0;
-      const stp = dt / 0.11;
-      this.vm.adsF = adsWant > cur ? Math.min(adsWant, cur + stp) : Math.max(adsWant, cur - stp);
-    }
-    const a0 = this.vm.adsF;
-    const a = subida ? a0 : a0 * a0 * (3 - 2 * a0);   // smoothstep: entra sem estalo, sem overshoot
-    /* ===== RIG PROCEDURAL DO VIEWMODEL (BUG-04) =====
-       `rg.pos`/`rg.rot` são OFFSETS somados ao enquadramento — nunca posição absoluta —, e
-       valem ZERO em repouso. É isso que deixa o enquadramento medido (VM1/VM5/VM9/VM12/…)
-       intacto: o auditor projeta o quadro parado, e parado o rig não desloca nada.
-       SWAY vem do giro REAL do quadro (Δyaw/Δpitch em rad), não do `movementX` cru que os
-       dois acumuladores `_swayX/_swayY` guardavam: aquilo dependia de DPI do mouse e de
-       framerate (decaimento `1 - dt*7`) e ignorava a sensibilidade, então a arma balançava
-       diferente em cada máquina. O sinal foi conferido contra o comportamento antigo —
-       mouse pra direita continua levando a arma pra direita, mouse pra baixo pra cima.
-       `lookDY` é positivo pra CIMA da tela, daí o `-`. */
-    const dYaw = p.yaw - (this._vmYaw ?? p.yaw), dPit = p.pitch - (this._vmPit ?? p.pitch);
-    this._vmYaw = p.yaw; this._vmPit = p.pitch;
-    this.vm.rig.setAds(adsWant === 1);
-    const rg = this.vm.rig.update(dt, {
-      speed: sp, grounded: p.grounded !== false, crouch: p.crouchF > 0.5,
-      lookDX: dYaw, lookDY: -dPit, vy: p.vel.y, landImpact,
-    });
-    // POSE DE ADS (G3-R1). O autorado alinha o pacote e o offset de foco da config
-    // libera a cruz; o tiro segue o eixo da câmera, não a malha da arma.
-    // ADS CONSISTENTE (dono: "simplicidade > realismo, o jogo tem que casar"): a detecção de
-    // alça de mira por-arma (vm.ads[weapon]) era FRÁGIL — em várias GLBs a alça caía errada e a
-    // pose virava -s.y grande, DERRUBANDO a arma pra baixo/fora ("miro e a arma aponta pra baixo,
-    // não vejo mira"). Trocado por uma pose de mira por CLASSE, igual pra todas as armas: nudge
-    // sutil pro centro + leve zoom, sempre legível, nunca some.
-    const pose = this._adsPose[STATIC_CLASS[p.weapon]] || this._adsPose._hip;
-    // draw animation: agora é o estado 'draw' do rig (ver _switchWeapon). `p.drawUntil`
-    // continua sendo o que TRAVA o tiro — gameplay e animação seguem em variáveis separadas.
-    // Kick mais PUNCHY (dono: "animação de tiro ruim"): recuo pra trás + salto pra cima + subida
-    // do cano + um jolt lateral (roll/yaw) aleatório por tiro, escalado por arma (ver _tryShoot).
-    // R1.d — KILL-SWITCH ?vmkick=<mult>. Multiplica em bloco os ganhos do kick do viewmodel
-    // (posZ/posY/rotX/rotY/rotZ logo abaixo) para permitir A/B AO VIVO sem deploy:
-    //   ?vmkick=0    desliga o coice cosmético (prova de que ele não move a mira)
-    //   ?vmkick=1    padrão (ganhos calibrados de R1.a)
-    //   ?vmkick=3.14 reproduz aproximadamente o coice antigo (0.22/0.07 = 3.14 em rotX)
-    // Escala o `k` UMA vez em vez de repetir o fator em 5 termos: assim os ganhos continuam
-    // literais no código (é deles que tools/eval/vm-kick-sim.mjs lê por regex) e o A/B não
-    // pode dessincronizar um eixo do outro. Mesmo espírito do VM_KNOB (game.js:352), só que
-    // resolvido na 1ª chamada e cacheado — o parse não pode entrar no loop de frame.
-    // NÃO afeta a crosshair dinâmica nem o recuo de câmera: os dois leem outras fontes.
-    if (this._vmKickQ === undefined) {
-      const v = parseFloat(new URLSearchParams(location.search).get('vmkick'));
-      this._vmKickQ = (isFinite(v) && v >= 0) ? Math.min(4, v) : 1;
-    }
-    const k = this.vm.kick * this._vmKickQ, ks = this.vm.kickSide || 0;
-    // SWING da faca estilo CS (dono: "faca muito tímida"): varredura lateral + roll da lâmina + estocada.
-    let swPz = 0, swRx = 0, swRy = 0, swRz = 0, knifeSwing = 0;
-    if (this.vm.swingAt != null) {
-      const st = (this.time - this.vm.swingAt) / 0.26;
-      if (st < 1) { const e = Math.sin(st * Math.PI); knifeSwing = st; swRy = -e * 0.6; swRz = e * 0.5; swRx = e * 0.28; swPz = e * 0.12; }
-      else this.vm.swingAt = null;
-    }
-    // GANHOS DO KICK (R1.a — medidos com tools/eval/vm-kick-sim.mjs, não chutados).
-    // Antes: posZ 0.15 / posY 0.045 / rotX 0.22 / rotY 0.05 / rotZ 0.06. Com k de rajada
-    // chegando a ~1.4, rotX=0.22 dava 18,4° de pitch do viewmodel — 4× o que a própria
-    // REC_DEG da arma declara (a AWP declara 4,9°) e ~5× o que CS2/Valorant fazem (2-4°).
-    // E posZ=0.15 empurrava a coronha 0,20 m EM DIREÇÃO À LENTE, cruzando o near plane
-    // (0.01 m) em 16 das 26 armas — a arma literalmente se abria ao meio na rajada.
-    // Os ganhos abaixo mantêm a MESMA forma de curva (mesma mola, mesma assinatura por
-    // arma), só reduzem a amplitude cosmética. Esta camada NÃO mexe na mira: o recuo de
-    // câmera é _shotRecoil/_installRecoil e continua intocado.
-    const meleeActive = this.vm.melee?.active || false;
-    this.vm.melee?.update(dt);
-    const authoredActive = !meleeActive && (this.vm.authored?.active(p.weapon) || false);
-    this.vm.authored?.setAim(p.weapon, a);
-    // O rig procedural (rg) e o estado do frame viram contexto do mount autorado:
-    // sway/ADS/recoil compõem lá dentro (dono único do transform — M5/M6 do BUG-75).
-    // `_moveEntity` devolve o deslocamento XZ medido DENTRO da física (pós-colisão):
-    // parede/bounds bloqueados e teleporte do chamador não viram marcha.
-    const spEf = Number.isFinite(sp) ? Math.max(0, sp) : 0;
-    const movingEf = spEf > 0.6 && p.grounded;
-    this.vm.authored?.update(dt, {
-      ads: a, sway: rg, speed: spEf, grounded: p.grounded !== false, scoped: !!p.scoped,
-      stepPhase: p.stepPhase, moving: movingEf, lente: naLente, arco: subida && !lente ? this._lente.arco : null,
-    });
-    if (authoredActive || meleeActive) {
-      // O clipe já inclui perspectiva e movimento; somar IK ou offsets quebraria contatos.
-      this.vm.root.position.setScalar(0);
-      this.vm.root.rotation.set(0, 0, 0);
-      this.vm.root.scale.setScalar(1);
-      if (this.vmCamera) {
-        const baseFov = this._vmFov(p.weapon, this.vmCamera.aspect);
-        // Pistolas aproximam as duas mãos do olho; abrir a projeção delas
-        // preserva o alvo sem encolher a arma abaixo da referência aprovada.
-        const shortGun = p.weapon === 'revolver38' || p.weapon === 'deagle' || p.weapon === 'pistol';
-        const mira = authoredActive && !lente && !this._utilidadeNaMao() ? a : 0;
-        const opticalWidth = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * (1 + (shortGun ? 0.35 : 0.50) * mira);
-        const fov = THREE.MathUtils.radToDeg(2 * Math.atan(opticalWidth));
-        if (Math.abs(this.vmCamera.fov - fov) > 0.01) {
-          this.vmCamera.fov = fov;
-          this.vmCamera.updateProjectionMatrix();
-        }
-      }
-    } else {
-      this.vm.root.position.set(VM_OFF[0] + pose.x * a + bobX + rg.pos.x, vmOffY((this.vmCamera && this.vmCamera.aspect) || this.camera.aspect) + bobY - p.crouchF * 0.02 + pose.y * a + k * 0.015 + rg.pos.y, VM_OFF[2] + k * 0.050 + pose.z * a - swPz + rg.pos.z);
-      // Coice, ADS, faca, rig e escala compõem apenas o caminho legado.
-      this.vm.root.rotation.x = k * 0.070 + pose.rx * a + swRx + rg.rot.x;
-      this.vm.root.rotation.y = ks * k * 0.018 + pose.ry * a + swRy + rg.rot.y;
-      this.vm.root.rotation.z = ks * k * 0.022 + swRz + rg.rot.z;
-      this.vm.root.scale.setScalar(1 - (1 - pose.s) * a);
-    }
-    this._vmTetoTela(a);
-    const inspect = this._inspectMix();
-    this.vm.inspectF = inspect;
-    if (inspect > 0) {
-      const shortGun = PISTOLS.has(p.weapon);
-      const breathe = Math.sin((this.time - this.vm.inspectAt) * Math.PI * 1.2) * 0.012 * inspect;
-      /* Inspeção vira a arma de lado: os packs não trazem clipe `inspect`, então é
-         procedural. Kill-switch ?inspectlado=0. Régua: inspect-lado-check.mjs. */
-      const lado = QS.get('inspectlado') !== '0' && authoredActive;
-      // 1,05 rad enquadrava a boca OCA da manga golden; 0,70 não (grade em captura).
-      // A/B sem build: ?inspecttune=dx,dy,dz,yaw,roll,encolhe.
-      const tune = (QS.get('inspecttune') || '').split(',').map(Number);
-      const T = (i, padrao) => (tune.length === 6 && Number.isFinite(tune[i]) ? tune[i] : padrao);
-      const dx = lado ? T(0, 0.03) : (authoredActive ? -0.55 : -0.18);
-      const dy = lado ? T(1, 0.06) : (shortGun ? 0.06 : 0.12);
-      const dz = lado ? T(2, 0.10) : (shortGun ? 0.18 : 0.52);
-      const yaw = lado ? T(3, shortGun ? 0.55 : 0.70) : (authoredActive ? 0.18 : -(shortGun ? 0.48 : 0.68));
-      const roll = lado ? T(4, 0.12) : (shortGun ? 0.03 : 0.07);
-      const encolhe = lado ? T(5, 0.12) : (shortGun ? 0.04 : 0.26);
-      this.vm.root.position.x += dx * inspect;
-      this.vm.root.position.y += dy * inspect + breathe;
-      this.vm.root.position.z -= dz * inspect;
-      this.vm.root.rotation.x -= (shortGun ? 0.02 : 0.06) * inspect;
-      this.vm.root.rotation.z += roll * inspect;
-      this.vm.root.rotation.y += yaw * inspect;
-      this.vm.root.scale.multiplyScalar(1 - encolhe * inspect);
-    }
-    /* ADS ZERA O PITCH/YAW PRÓPRIOS DA ARMA (RODADA DO GRIP + PITCH).
-       O `_adsPose` acima gira o vm.root INTEIRO (rx/ry por classe) e não enxerga a
-       inclinação que o `_vmFrame` deu ao GRUPO da arma. Com pitch de ~12° e o ADS entrando,
-       a arma ficaria apontando pra cima na hora exata em que o jogador precisa da alça no
-       eixo — o "miro e a arma aponta pra outro lugar" que o dono já reclamou uma vez. A
-       rampa é `vmAdsRot` (declarada no topo do arquivo e coberta pela VM17), aplicada AQUI e
-       não no _vmFrame porque o _vmFrame só roda quando o ASPECTO muda, e o ADS é por frame.
-       O ROLL NÃO É ZERADO de propósito: girar em torno do eixo da câmera não desalinha a
-       alça, e era assim antes desta rodada. */
-    if (!authoredActive && !meleeActive) {
-      const wg = this.vm.models && this.vm.models[p.weapon];
-      const vr = this.vm.rot && this.vm.rot[p.weapon];
-      if (wg && vr && vr.ads) {
-        wg.rotation.set(vmAdsRot(vr.pitch, a), vmAdsRot(vr.yaw, a), vr.roll);
-        if (inspect > 0) {
-          wg.rotation.x *= 1 - inspect;
-          wg.rotation.y += (-Math.PI / 2 - wg.rotation.y) * inspect;
-          wg.rotation.z *= 1 - inspect;
-        }
-      }
-    }
-    // Braços reais: IK trava as mãos na arma visível DEPOIS de todos os transforms do
-    // vm.root (kick/dip/ADS/sway/bob/draw) — as mãos acompanham a arma em qualquer estado.
-    if (!authoredActive && !meleeActive && this.vm.arms && this.vm.root.visible) {
-      const wg = this.vm.models[p.weapon];
-      if (wg) poseToWeapon(this.vm.arms, wg, p.weapon, this.vm.rig.reloadK, knifeSwing);
-    }
-    if (VMLAB) this._vmlabFrame(p, a);   // ?vmlab=1: troca pelo viewmodel do editor (isolado)
+    this._armaNoQuadro(dt, { sp, moving, realScope, lente, landImpact });
   }
 
   /* O mapa ainda não expõe material sob o pé. Até essa API existir, cada arena
@@ -4546,9 +3055,9 @@ export class Game extends comGranadas(comMovimento(comBots({
     if (this.world.slowAt && this.world.slowAt(pos.x, pos.z)) return 'water';
     return {
       ferro_velho: 'gravel', quebrada: 'dirt', corrego: 'dirt', posto_treta: 'gravel',
-      obras_prefeitura: 'dirt', parque_treta: 'grass', velho_oeste: 'wood',
+      obras_prefeitura: 'dirt', velho_oeste: 'wood',
       penitenciaria: 'metal',
-    }[this._mapId] || 'concrete';
+    }[this._mapId] || FICHAS[this._mapId]?.passo || 'concrete';
   }
   // piscina_treta ground weapons: anyone who runs over one grabs it (CS-1.6 style).
   // The gun vanishes and respawns after PICKUP_RESPAWN. No-op on maps without
@@ -4905,9 +3414,7 @@ export class Game extends comGranadas(comMovimento(comBots({
     if (c === this.player) {
       this.playerDef = def; this.playerCharId = def.id; c.def = def;
       if (reload) this._tpDefId = null;
-      const perfil = { id: def.id, faction: this.playerFaction, gloveSkinId: this.playerGloveId, weaponSkins: this.playerWeaponSkins, skin: def.pal?.skin, sleeve: def.pal?.shirt, accent: def.pal?.pants };
-      this.vm?.authored?.setProfile(perfil);
-      this.vm?.melee?.setProfile(perfil);
+      this._vestirMaos(def);
       return true;
     }
     if (c.name === c.def?.name) c.name = def.name;
@@ -5033,7 +3540,7 @@ export class Game extends comGranadas(comMovimento(comBots({
 
   _updateRadar() {
     this.hud.radar.desenha({
-      tempo: this.time, nomeDoMapa: MAPS[this._mapId].name, colisores: this.world?.colliders,
+      tempo: this.time, nomeDoMapa: this._nomeDoMapa, colisores: this.world?.colliders,
       jogador: this.player, fov: this.camera.fov, corpos: this.combatants,
       bandeiras: this.ctf ? this.ctfPts : null, corDoTime: (time) => this._teamColor(time),
     });
@@ -5108,102 +3615,13 @@ export class Game extends comGranadas(comMovimento(comBots({
 
   /* ================= main update ================= */
   update(dt, render = true, dtObjetivo = dt) {
-    /* Descartado continua em `game` durante o preload do próximo ("jogar de novo"), e o rAF
-       segue chamando: sem esta saída o puffFx já nulo derrubava o loop (#1407/#1408). */
+    // O rAF ainda chama a partida descartada durante o preload da revanche (#1407/#1408).
     if (this.paused || this._disposed) return;
-    /* O `dt` chega e vai embora inteiro: o hit-stop do headshot saiu com a replay cam,
-       porque escalar o relógio vazava para física, tiro e rede (BUG-142). */
-    this.time += dt;
-    // Snapshot ANTES de mover: aplicar depois renderizaria o frame com o mundo de ontem.
-    if (this.online) this._mp?.applySnapshot();
-    /* Máquina de rodada local só roda OFFLINE: duas girando são dois árbitros, e o cliente
-       mostraria um placar que ninguém mais vê. */
-    if (this.online) { /* servidor manda */ }
-    else if (this.state === 'countdown' && this.time >= this.stateUntil) {
-      this.state = 'live';
-      this._banner(frase('valendo'), 'A treta está liberada');
-    } else if (this.state === 'live') {
-      /* game.js:5843 — DOIS RITMOS, UM ESTADO 'live'.
-         ABATE  : o round é uma janela de tempo (99 s) que o alvo de abates pode encurtar.
-         CAPTURA: o round NÃO tem janela de tempo. Ele fecha por ALVO DE BANDEIRAS
-                  (_checkPace levanta `_roundOverPedido`) ou por dominação (_ctfWin). O
-                  que corre aqui é o relógio da PARTIDA — e ele não zera entre rodadas.
-         Antes desta rodada eram os dois com o MESMO `timeLeft` de 99 s, e foi isso que o
-         dono viu e reclamou ("captura estava com cronometragem — isso não acontece em
-         CTF"). Antes DISSO, o CAPTURA não fechava partida nenhuma. As duas coisas estão
-         cobradas agora pela UI4, cada uma com a sua mutação. */
-      if (this.objective) {
-        this.objective.update(dt, dtObjetivo);
-        if (this.world.mode === 'escort' && this.state === 'live') {
-          this.timeLeft -= dt;
-          if (this.timeLeft <= 0) this._endRound(this.objective.state?.winner || 'E');
-        }
-      } else if (this.ctf) {
-        this._updateCTF(dt);
-        this.ctfMatchLeft -= dt;
-        /* `_updateCTF` pode fechar o round neste quadro; a guarda evita crédito duplo. */
-        if (this.state === 'live' && (this._roundOverPedido || this.ctfMatchLeft <= 0)) {
-          this._roundOverPedido = false;
-          this._endRound();
-        }
-      } else {
-        this.timeLeft -= dt;
-        if (this.timeLeft <= 0) this._endRound();
-      }
-    } else if (this.state === 'roundEnd' && this.time >= this.stateUntil) {
-      if (this._fimDaPartida()) this._endMatch();
-      else this._startRound();
-    }
-    if (!this.dedicated) this._updatePlayer(dt);   // servidor dedicado: não há jogador local
-    // espectador: sem _updatePlayer o viewmodel ficaria parado na pose de construção (BUG-110)
-    else if (this.vm && this.vm.root) this.vm.root.visible = false;
-    if (this._recorder && this._recordEnabled) {
-      this._recorder.tick(dt);
-      // envio PERIÓDICO (~300 frames ≈ 30s de jogo vivo): coleta contínua sem depender de
-      // terminar a partida — jogar já grava dado. O fim da partida (_endMatch) manda o resto.
-      if (this._recorder.count >= 300) this._flushTraining();
-    }
-    for (const b of this.bots) this._updateBot(b, dt);
-    this.objective?.updatePresentation(dt);
-    if (this.espectando()) this._mp.cameraEspectador();   // segue o corpo interpolado a cada quadro, não a cada snapshot (BUG-117)
-    this._updatePickups();
-    this._updateFx(dt);
-    this._updateDoors(dt);
-    this._updateGrenades(dt);
-    /* #295: o main.js fatia frames longos em vários update() — só o ÚLTIMO
-       passo desenha; render no meio multiplicaria custo de GPU em FPS baixo. */
+    avancarPartida(this, dt, dtObjetivo);
+
+    // Só o último passo do quadro desenha (#295).
     if (!render) return;
-    // vegetação longe some (mapprops `cortes`): é desenho, então mora depois do portão
-    atualizaCortes(this.world.root, this.camera.position.x, this.camera.position.z);
-    // HUD e radar são DESENHO, não estado: ficam DEPOIS do portão. Antes rodavam em todo passo —
-    // 57 operações de Canvas2D por quadro exibido a 5 FPS (régua tools/eval/passo-sim-check.mjs).
-    this._updateHud();
-    this._updateRadar();
-    this._sincronizarArmaduraVisual();
-    // hint de pointer lock: visível só quando o jogo está ativo mas sem lock
-    if (this.el.lockHint)
-      this.el.lockHint.classList.toggle('hidden',
-        this.testMode || this.mobile || this.paused || this._ponteiroPreso() || this.espectando() ||
-        (this.state !== 'live' && this.state !== 'countdown'));
-    this._rafFrames = (this._rafFrames || 0) + 1;   // fps REAL de render (lido pelo overlay de rede)
-    this._lente?.desenha(this.renderer, this.scene, this.camera, this.vmCamera, this._zoomFov(this.player.weapon));
-    if (this._lente?.aberta > 0.88) this.el.crosshair.style.display = 'none';
-    this.renderer.render(this.scene, this.camera);
-    // VM overlay SEM pós (quality low / ?bloom=0): o composer não existe, então desenha
-    // a vmScene por cima do mundo aqui (com pós, o RenderPass do bloom.js já faz isso).
-    if (!this.renderer.__postPatched && this.vmScene) {
-      const r = this.renderer;
-      r.autoClear = false; r.clearDepth();
-      r.render(this.vmScene, this.vmCamera);
-      r.autoClear = true;
-    }
-    if (this._flashCapturar) { this._tickCegueiraJogador(); this._capturarRetida(); }
-    this._tickDolly(dt);
-    this.world.ambience?.update(dt, this.player.pos);
-    const mapSound = this.sfx.pack?.mapSoundscapes?.[this._mapId] || this.world.sound;
-    if (!this.soundscape && mapSound) this.soundscape = createSoundscape(this.sfx, mapSound);
-    this.soundscape?.update(dt, this.player.pos);
-    this.world.update?.(dt, this.time);
+    this._apresentarQuadro(dt);
   }
 
   /* ================= teardown ================= */
@@ -5212,10 +3630,6 @@ export class Game extends comGranadas(comMovimento(comBots({
     this._disposed = true;
     this._telasDescartadas(); this._lente?.dispose();
     this._releaseInput();
-    clearInterval(this._vmPrecisionQaTimer); this._vmPrecisionQaTimer = null;
-    document.getElementById('vm-precision-qa')?.remove();
-    if (window.__vmPrecisionQa === this._vmPrecisionQa) delete window.__vmPrecisionQa;
-    this._vmPrecisionQa = null;
     for (const timer of this._announcerLabTimers || []) clearTimeout(timer);
     this._announcerLabTimers = [];
     try { this._mp?.dispose(); } catch { /* já foi */ }
@@ -5223,7 +3637,6 @@ export class Game extends comGranadas(comMovimento(comBots({
     try { this.objective?.dispose(); } catch {}
     this.objective = null;
     try { this.sfx.stopRound(); } catch {}   // vinheta não sobrevive ao fim da partida   // lazy-load de VM em voo (_ensureStaticVm) aborta no then
-    if (this._envRT) { this._envRT.dispose(); this._envRT = null; this._vmEnv = null; this.scene.environment = null; if (this.vmScene) this.vmScene.environment = null; }   // libera o env map (IBL)
     this._soltaPagina();
     this.hud.toque.desmonta();   // overlay de toque some com a partida
     this._compra?.descartar();
@@ -5250,8 +3663,7 @@ export class Game extends comGranadas(comMovimento(comBots({
     this._dollyDescartado();
     this.world.ambience?.dispose();
     this.soundscape?.dispose(); this.soundscape = null;
-    this.vm?.authored?.dispose();
-    this.vm?.melee?.dispose();
+    this._armaDescartada();
     this._chaoDescartado();
     this.renderer.liberaPosDaCena?.(this.scene);
     /* VRAM: descarta só texturas locais desta partida; texturas compartilhadas do

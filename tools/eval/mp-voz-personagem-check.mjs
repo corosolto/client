@@ -17,6 +17,13 @@ import { resolve } from 'node:path';
 import { importAudioProbe } from './audio-probe-module.mjs';
 import { aplicarVozesMiticas } from '../audio/miticos-character-voice-apply.mjs';
 import { encodeSnapshot, decodeSnapshot } from '../../public/js/netcodec.js';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'pool-da-faccao': /^VOZ2 FALHA/,
+  'rede-muda': /^VOZ7 FALHA/,
+  'lobo-no-pool': /^VOZ10 FALHA/,
+});
 
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 /* Saída 1 = cláusula reprovou (o que o mutante deve causar); 2 = arnês quebrado (âncora

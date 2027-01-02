@@ -38,8 +38,8 @@ const END = '<!-- END:GERADO -->';
    Ao mover/renomear um método, atualize aqui — o script avisa se um símbolo sumir. */
 const FRENTES = {
   'ARMAS / VIEWMODEL': {
-    arquivos: ['public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js', 'public/js/fparms.js', 'public/js/handik.js', 'public/js/recoil.js', 'public/js/vmlab.js', 'public/js/efeitos.js'],
-    simbolos: ['_buildViewModels', '_vmFrame', '_applyVmVisibility',
+    arquivos: ['public/js/arma-na-mao.js', 'public/js/montagem-da-arma.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js', 'public/js/fparms.js', 'public/js/handik.js', 'public/js/recoil.js', 'public/js/vmlab.js', 'public/js/efeitos.js'],
+    simbolos: ['_montaArma', '_buildEnv', '_buildViewModels', '_vmFrame', '_applyVmVisibility',
       '_switchWeapon', '_startReload', '_scope', '_zoomFov', '_tryShoot', '_fireHitscan', '_meleeHit',
       '_muzzleWorld', '_flash', '_tracer', '_ejectCasing', '_shotRecoil', '_installRecoil'],
     consts: ['STATIC_CLASS', 'VM_FOV_DEFAULT', 'VM_OFF', 'VM_KNOB', 'GUNFEEL'],   // WEAPONS extraído p/ data/weapons.js (#305); REC_DEG movido p/ recoil.js (indexado por arquivo)
@@ -52,11 +52,11 @@ const FRENTES = {
   'MAPAS / MUNDO': {
     arquivos: ['public/js/maps.js', 'public/js/mapprops.js', 'public/js/map_brasilia.js',
       'public/js/map_havan.js', 'public/js/map_piscina.js', 'public/js/map_piscinao_ramos.js', 'public/js/map_ferrovelho.js'],
-    simbolos: ['_buildEnv', '_resetPositions', '_initCTF', '_updateCTF', '_updatePickups'],
+    simbolos: ['_resetPositions', '_initCTF', '_updateCTF', '_updatePickups'],
     consts: [],
   },
   'GRÁFICOS / FX': {
-    arquivos: ['public/js/bloom.js', 'public/js/textures.js', 'public/js/vao.js', 'public/js/stylize.js', 'public/js/gpuparticles.js', 'public/js/efeitos.js', 'public/js/telas-da-partida.js'],
+    arquivos: ['public/js/bloom.js', 'public/js/textures.js', 'public/js/vao.js', 'public/js/stylize.js', 'public/js/gpuparticles.js', 'public/js/efeitos.js', 'public/js/telas-da-partida.js', 'public/js/quadro-da-partida.js'],
     simbolos: ['_updateFx', '_puff', '_makePuffTexture', '_makeFlashTex', '_makeFlashCoreTex', '_applyQuality'],
     consts: [],
   },
@@ -68,7 +68,7 @@ const FRENTES = {
   },
   'ÁUDIO': { arquivos: ['public/js/audio.js'], simbolos: [], consts: [] },
   'PERSONAGENS': {
-    arquivos: ['public/js/characters.js', 'public/js/glbchars.js', 'public/js/corpo-3p.js', 'public/js/itens-no-chao.js'],
+    arquivos: ['public/js/characters.js', 'public/js/data/elenco.js', 'public/js/glbchars.js', 'public/js/corpo-3p.js', 'public/js/itens-no-chao.js'],
     simbolos: [], consts: ['CHARACTERS', 'CHAR_WEAPON', 'GLB_CHARS'],
   },
   'SITE / BACKEND': { arquivos: ['src/', 'supabase/'], simbolos: [], consts: [] },
@@ -114,7 +114,7 @@ function indexar(rel) {
 
 const DO_GAME = MODULOS.map((modulo) => `public/js/${modulo}`);
 const ALVOS = [...DO_GAME, 'public/js/main.js', 'public/js/glbchars.js',
-  'public/js/characters.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js'];
+  'public/js/characters.js', 'public/js/data/elenco.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js'];
 const idx = ALVOS.map(indexar).filter(Boolean);
 const game = idx.find((x) => x.rel === 'public/js/game.js');
 if (!game) { console.error('ERRO: public/js/game.js não encontrado a partir de', ROOT); process.exit(2); }

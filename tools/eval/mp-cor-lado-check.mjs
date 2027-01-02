@@ -30,7 +30,7 @@
           forçado o inimigo vira ESPELHO
      SP1  no SP as cores de todos os pontos são as de antes (facção = lado)
 
-   MUTANTES (cópia irmã temporária do game.js; o arquivo não é tocado)
+   MUTANTES (em memória; o disco não é tocado)
      --mutante=cor-categoria   `_teamColor`/`_teamInk` voltam a `_factionOf(side)` -> MC1, MC2, MC3 vermelhas
      --mutante=sem-contraste   os dois lados pintam com a cor da ESQUERDA           -> MC1, MC3, SP1 vermelhas
    SP1 só cai no sem-contraste, que muda o SP de propósito.
@@ -41,6 +41,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as H from './harness.mjs';
+import { moduloMutado } from './lib/codigo-do-jogo.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -56,7 +57,7 @@ const { ehMapaJavaporcos } = await imp('maps.js');
 const outro = (s) => (s === 'E' ? 'B' : 'E');
 const AMBAR = '#ffb44d';   // inimigo revelado no radar (game.js _updateRadar)
 
-/* ── game.js com o mutante, numa cópia irmã ───────────────────────────────────── */
+/* ── game.js com o mutante, em memória ───────────────────────────────────── */
 const gameOrig = fs.readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8');
 let gameSrc = gameOrig;
 const troca = (de, para) => {
@@ -73,9 +74,7 @@ if (MUT === 'sem-contraste') {
 }
 let Game = H.Game;
 if (gameSrc !== gameOrig) {
-  const c = path.join(RAIZ, 'public/js', `.mut-cor-${process.pid}.js`);
-  fs.writeFileSync(c, gameSrc);
-  try { ({ Game } = await import(pathToFileURL(c).href)); } finally { fs.rmSync(c, { force: true }); }
+  Game = H.comMapa((await moduloMutado('game.js', gameSrc)).Game);
 }
 
 /* ── o pedaço real do _startGame que decide lado e facção ─────────────────────── */

@@ -76,6 +76,7 @@ function fixture({weapon = 'pistol', view = 'third', online = true, built, absen
     _flash: noop, _ejectCasing: noop, _scope: noop,
     vm: {authored: {shoot() { calls.vm++; }}, recoil: {kick: noop}},
     sfx: {shotWeapon: noop, dryFire: noop, jump: noop, land: noop, bolt: noop},
+    _tiroNaMao: Game.prototype._tiroNaMao, _coiceNaMao: Game.prototype._coiceNaMao, _claraoDoTiro: Game.prototype._claraoDoTiro,
     _ensurePlayerTP: noop, _updatePlayerTPCamera: Game.prototype._updatePlayerTPCamera, _tpEul: new THREE.Euler(), _tpFwd: new THREE.Vector3(),
     _tpRight: new THREE.Vector3(), _tpOrbitPitch: 0, _tpOrbitYaw: 0, _eyeWorld: new THREE.Vector3(),
     world: {groundHeightAt: () => 0}, _collide: noop, _acceptInput: () => true};

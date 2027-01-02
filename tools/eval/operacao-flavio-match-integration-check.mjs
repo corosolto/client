@@ -1,7 +1,7 @@
 // Integração de rodadas/relógio da escolta com os demais modos no Game real.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { Game as BaseGame, PCHAR, initTextures, montaHud, renderer, sfx, seedRandom } from './harness.mjs';
+import { copiaDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const mutation = process.argv.find(arg => arg.startsWith('--mutante='))?.slice(10) || null;
 let Game = BaseGame;
@@ -20,8 +20,8 @@ if (mutation) {
       'const timesTerritorio = this.objective.regras.times;',
     ],
     'timeout-fora-escolta': [
-      "if (this.world.mode === 'escort' && this.state === 'live') {",
-      "if (this.state === 'live') {",
+      "if (game.world.mode === 'escort' && game.state === 'live') {",
+      "if (game.state === 'live') {",
     ],
     'spawn-sem-autoria': [
       "if (!bot && this.world.mode === 'escort' && Number.isFinite(spawn?.yaw)) return spawn.yaw;",
@@ -29,13 +29,8 @@ if (mutation) {
     ],
   };
   assert.ok(Object.hasOwn(edits, mutation), 'mutante conhecido');
-  const [before, after] = edits[mutation];
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  let source = readFileSync(url, 'utf8');
-  assert.equal(source.split(before).length - 1, 1, 'mutação tem alvo real único');
-  source = source.replace(before, after).replace(/from\s+(['"])([^'"]+)\1/g, (_, quote, spec) =>
-    'from ' + JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec)));
-  ({ Game } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64')));
+  const importar = copiaDoJogo([edits[mutation]], ['loop-partida.js']);
+  ({ Game } = await importar('partida-na-tela.js'));
   console.log('Mutação aplicada: ' + mutation);
 }
 

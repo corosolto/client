@@ -19,6 +19,7 @@ const MAOS = {
 const PUNHO_FECHADO = { pose: [[80, 90, 50, 0], [82, 92, 52, 0], [84, 92, 52, 0], [84, 88, 50, 0]], poseDedao: [80, 0, 30, 30, 20] };
 const CONJUNTOS = {
   fuzil: {},
+  dollynho: { luvas: true },
   pistol: { mao_Right: { pose: [[8, 6, 4, -8], [8, 70, 41, 18], [0, 66, 38, 18], [0, 51, 26, 8]], poseDedao: [95, 53, -40, 69, -60] }, gatilho: { gatilho: [-14, 69, 19, 0] },
     mao_Left: { pose: [[17, 70, 37, 2], [35, 46, 65, 4], [39, 37, 50, 18], [22, 58, 17, 17]], poseDedao: [-60, -28, -20, -12, -30] }, pente_Left: { pose: [[5, 88, 45, 0], [8, 88, 45, 0], [12, 86, 45, 0], [16, 80, 45, 0]], poseDedao: [60, 10, -22, 14, -14] } },
   knife: { mao_Right: { pose: [[2, 95, 55, 0], [6, 100, 60, 0], [10, 100, 60, 0], [8, 85, 45, 0]], poseDedao: [7, 36, -3, 24, -28] }, gatilho: null,
@@ -58,9 +59,24 @@ function fechaVertice(m, p, n, soGatilho) {
   return true;
 }
 
+// A luva tem três dedos inteiros e um polegar lateral. O arco parte da base dos dedos em cm no espaço da mão.
+function fechaLuva(p, n, direita) {
+  const base = direita ? 15 : 18;
+  if (p.y <= base || (direita ? p.x : -p.x) > 9) return false;
+  const raio = direita ? 4.8 : 6;
+  const ang = (p.y - base) / raio;
+  const r = raio - p.z;
+  p.y = base + r * Math.sin(ang);
+  p.z = raio - r * Math.cos(ang);
+  n.applyAxisAngle(_eixo.set(1, 0, 0), ang);
+  return true;
+}
+
 /* Alvos de forma, sem mexer na malha nem no esqueleto: `mao_*` fecha a mão, `gatilho` leva o
    indicador direito de esticado ao gatilho e `pente_Left` substitui `mao_Left` enquanto a mão segura o pente. */
-const ALVOS = [['mao_Right', 'Right', false], ['mao_Left', 'Left', false], ['gatilho', 'Right', true], ['pente_Left', 'Left', false, 'pente']];
+// Sem indicador articulado ou troca de pente no porte do mascote, o gatilho seria nulo e o pente duplicaria a esquerda.
+const ALVOS_LUVA = [['mao_Right', 'Right', false], ['mao_Left', 'Left', false]];
+const ALVOS = [...ALVOS_LUVA, ['gatilho', 'Right', true], ['pente_Left', 'Left', false, 'pente']];
 const _comAlvos = new WeakMap(), _crua = new WeakMap();   // os corpos do mesmo personagem dividem a malha: os alvos vão numa cópia que usa os mesmos vértices
 export function morfaMaos(malha, conjunto = 'fuzil') {
   const geo = _crua.get(malha.geometry) || malha.geometry, C = CONJUNTOS[conjunto];
@@ -69,7 +85,7 @@ export function morfaMaos(malha, conjunto = 'fuzil') {
   if (!prontas.has(conjunto)) {
     const P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, W = geo.attributes.skinWeight, GET = ['getX', 'getY', 'getZ', 'getW'];
     const pos = [], nor = [], p = new THREE.Vector3(), n = new THREE.Vector3(), o = new THREE.Vector3(), on = new THREE.Vector3();
-    for (const [nome, lado, soGatilho, pose] of ALVOS) {
+    for (const [nome, lado, soGatilho, pose] of C.luvas ? ALVOS_LUVA : ALVOS) {
       const j = malha.skeleton.bones.findIndex((b) => b.name === `${lado}Hand`), m = { ...MAOS[lado], ...MAOS[lado][pose], ...C[nome] };
       const ida = malha.skeleton.boneInverses[j].clone().multiply(malha.bindMatrix), cm = escalaCm(malha, j); ida.premultiply(new THREE.Matrix4().makeScale(cm, cm, cm));
       const volta = ida.clone().invert(), nIda = new THREE.Matrix3().getNormalMatrix(ida), nVolta = new THREE.Matrix3().getNormalMatrix(volta);
@@ -78,7 +94,7 @@ export function morfaMaos(malha, conjunto = 'fuzil') {
         let w = 0; for (let k = 0; k < 4; k++) if (J[GET[k]](i) === j) w += W[GET[k]](i);
         if (w < 0.5 || C[nome] === null) continue;
         p.fromBufferAttribute(P, i); o.copy(p); p.applyMatrix4(ida); n.fromBufferAttribute(N, i); on.copy(n); n.applyMatrix3(nIda).normalize();
-        if (!fechaVertice(m, p, n, soGatilho)) continue;
+        if (!(C.luvas ? fechaLuva(p, n, lado === 'Right') : fechaVertice(m, p, n, soGatilho))) continue;
         tocados++; p.applyMatrix4(volta).sub(o).toArray(dp, i * 3); n.applyMatrix3(nVolta).normalize().sub(on).toArray(dn, i * 3);
         // os alvos somam: o do gatilho vale a diferença para o indicador já esticado de `mao_Right`
         if (soGatilho) for (let k = i * 3; k < i * 3 + 3; k++) { dp[k] -= pos[0].array[k]; dn[k] -= nor[0].array[k]; }

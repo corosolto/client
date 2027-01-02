@@ -52,9 +52,9 @@ concurrency:
   group: portao-browser-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+# Conexão muda ou abaixo de 1 MB/s: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
@@ -65,7 +65,7 @@ jobs:
   # aparece como SKIPPED, que o check_automerge aceita. Falha FECHADO: push, dispatch,
   # erro de diff ou do gatilho = roda. Só `rodar=false` exato pula.
   # RASCUNHO: a saída `pronto` é `false` só em `pull_request` com draft exatamente
-  # `true`; todo job abaixo exige `pronto != 'false'` (saída ausente = roda).
+  # `true` no evento e agora; todo job abaixo exige `pronto != 'false'` (saída ausente = roda).
   decide:
     # Nome próprio: o cf-preview e o smoke-web também têm um job `decide`. Este é o
     # check que nasce na hora do `ready_for_review` e segura o PR até o portão novo.
@@ -86,20 +86,33 @@ jobs:
         env:
           EVENTO: ${{ github.event_name }}
           RASCUNHO: ${{ github.event.pull_request.draft }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ]; then
+          # O evento guarda o estado da hora do push: um `gh pr ready` segundos antes ainda chega como draft.
+          if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ] \
+            && [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)" = "true" ]; then
             echo "pronto=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=PR em rascunho::portão pulado; roda no gh pr ready (ready_for_review)"
           else
             echo "pronto=true" >> "$GITHUB_OUTPUT"
           fi
-      # Leve: só árvore e commits; os blobs vêm sob demanda (o package.json, se mudou).
+      # Leve: história sem blob e, no disco, tudo menos imagem, modelo e vídeo (CL1 e CL4).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 10
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout: |
+            /*
+            !*.png
+            !*.glb
+            !*.webp
+            !*.webm
+            !*.jpg
+            !*.mp4
+          sparse-checkout-cone-mode: false
       # PR para a main e etiqueta `ci-completo` rodam tudo, diga o filtro de caminho o que disser. Etiqueta ilegível também.
       - name: Este PR tem que rodar tudo?
         id: completo
