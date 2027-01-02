@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { StaticBatch, PROP_BATCH } from './mapprops.js';
-import { indexLajesRaycast } from './lajes_raycast_index.js';
+import { indexStaticRaycast } from './static_raycast_index.js';
 
 // Dimensões e materiais: docs/maps/LAJES-V4-ESCALA.md; cada porta mantém sua escala.
 export function lajesArchitecture(root, colliders, occluders, T) {
@@ -218,7 +218,7 @@ export function lajesArchitecture(root, colliders, occluders, T) {
   }
   function flush() {
     if (batch) for (const mesh of batch.build(root)) {
-      occluders.push(mesh); disposeRaycasts.push(indexLajesRaycast(mesh));
+      occluders.push(mesh); disposeRaycasts.push(indexStaticRaycast(mesh));
     }
     for (const background of backgroundBatches.values()) occluders.push(...background.build(root));
     for (const geometry of backgroundGeometry.values()) geometry.dispose();

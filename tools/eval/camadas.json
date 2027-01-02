@@ -89,7 +89,8 @@
         "objective-result.js",
         "player_height.js",
         "recoil.js",
-        "shot_surfaces.js"
+        "shot_surfaces.js",
+        "static_raycast_index.js"
       ]
     },
     "view": {
@@ -513,7 +514,6 @@
     "game.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
       "maps: graffiti_pass.js",
-      "maps: lajes_raycast_index.js",
       "maps: maps.js",
       "página: Image",
       "página: document",

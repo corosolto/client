@@ -54,7 +54,7 @@ import { comGranadas } from './granadas.js';
 import { avancarPartida } from './loop-partida.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
-import { indexLajesRaycast } from './lajes_raycast_index.js';
+import { indexStaticRaycast } from './static_raycast_index.js';
 export { cenarioDaUrl } from './cenarios.js';
 import {
   ROUNDS_MAX, sanitizeRounds, roundsDoCenario, BOT_WEAPON_POOL, sorteioDoElenco,
@@ -65,7 +65,7 @@ export {
 } from './escolhas-da-partida.js';
 const { pickMatchRoster, elencoDaEscolta, _doLado, _sorteavel } = sorteioDoElenco({ CHARACTERS, byId, podeNoLado });
 export { pickMatchRoster, elencoDaEscolta };
-usarIndiceEstatico(indexLajesRaycast);
+usarIndiceEstatico(indexStaticRaycast);
 export { saidaPenetracao, resolverRaio };
 // Reexporta pra não quebrar quem já consumia a tabela daqui: server/room.js (servidor
 // autoritativo) e tools/eval/botdiag.mjs. Consumidor novo importa de data/weapons.js.
