@@ -28,7 +28,7 @@ Método, tabela completa e recibos em [asset-evidence/corisco-stock-fit](../../t
 - Costas 8,06 → 15,14 mm: o guarda-mão fica fora do alcance do braço em 63/80 quadros; precisa de olho no jogo.
 - Tiro 7,41 → 8,34 mm. Custo: p95 da chamada de IK 0,05 → 0,18 ms por corpo Corisco/M4 em LOD0.
 - Tiradentes/carbina já rodava sem convergir na base (caminhada 37,9 mm): pré-existente, não tocado.
-- A/B jogável no M4 com `fy_quebrada` (caminhada, corrida, troca, tiro, recarga, costas) segue com o titular.
+- A/B jogável no M4 no mapa `quebrada` (caminhada, corrida, troca, tiro, recarga, costas) segue com o titular.
 
 ## Verificação
 
