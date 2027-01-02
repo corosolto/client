@@ -592,7 +592,6 @@ export class MontagemDaArma {
        chão". A rodada anterior deixou o diagnóstico aritmético certo escrito aqui e não
        mexeu, por medo justificado de trocar branco por PRETO sem poder renderizar. O que
        mudou: agora existe medição. Ver tools/eval/mat-check.mjs + tools/eval/mat_shade.py.
-
        O DIAGNÓSTICO, CONFIRMADO TEXEL A TEXEL (mat_shade.py lê os 26 GLB):
         1) os 26 GLB declaram metallicFactor/roughnessFactor AUSENTES, que pela spec glTF
            §material valem 1,0 — e trazem mapa metallicRoughness. O fator MULTIPLICA a
@@ -604,7 +603,6 @@ export class MontagemDaArma {
            albedo difuso, que num metal claro é o branco leitoso do print.
         3) `roughness = max(roughness, 0.45)` era NO-OP (max(1,0 ; 0,45) = 1,0).
         4) a vmScene somava 7,60 unidades de luz contra 2,60-3,60 dos 5 mapas (2,1× a 2,9×).
-
        A MEDIDA (analítica, sem GPU: avalia o MeshStandardMaterial do three + AgX do bloom.js
        sobre os texels reais dos GLB, com as luzes medidas em runtime pelo harness):
          ANTES  (metal 0,55 · 7,60 lux): a MESMA arma sai +14,7 L* na mão vs no chão (praca_poderes),
@@ -613,7 +611,6 @@ export class MontagemDaArma {
        E O MEDO DO PRETO, MEDIDO: com metalness de volta a 1,0 e o IBL presente, a fração de
        amostra abaixo de L* 12 na 1ª pessoa fica em 2,5% (praca_poderes) — CONTRA 9% da MESMA arma
        no chão, que é o caminho que o dono elogiou. Não escurece: converge para o chão.
-
        O CLAMP NÃO FOI DELETADO, FOI CONDICIONADO. Ele existia para um modo de falha real: SEM
        ambiente (?env=0, ou PMREM falhando) metalness 1,0 lê como silhueta preta mesmo. Então
        ele agora dispara EXATAMENTE nesse caso e só nele — a condição é medida (`temEnv`), não
