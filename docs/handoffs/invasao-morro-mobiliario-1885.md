@@ -1,6 +1,7 @@
 # Invasão do Morro — PR #1885
 
 - PR: https://github.com/corosolto/client/pull/1885 (base `staging`).
+- Base `staging` incorporada por merge: `06cf9b884086a3b1f4cc041b57b4eeb7baeed422`.
 - Capturas: `staging` em `c617883bcd530c8bb9a87d23323f37174c38fa85` e móveis sobre essa base; pares na branch `proofs/invasao-moveis-1885`.
 - Chrome headless, mapview, 3:2, FOV 55°, sem HUD; são câmeras novas, não as oito históricas de arte.
 - Ordem: laje/mesa, laje/sofá, bar/mesa, bar/sinuca, bar/tijolos, pátio/tijolos, pátio/areia, avenida/areia.
@@ -14,4 +15,4 @@
 - No ponto dos sacos o tiro atravessava a pilha; depois da mudança encontra a geometria. No ponto dos tijolos o desnível medido passou de 0,20 m a 0,01 m.
 - A régua cobre pontos da área antes desenhada, não toda a extensão do colisor; discrepâncias preexistentes nas pontas continuam fora do escopo.
 - A crítica visual também apontou padrão preto denso nos tijolos; as referências artísticas não foram encontradas e não houve aprovação visual independente.
-- Antes do merge: conferir CI e revisões no head final; não declarar aprovação artística sem resolver a crítica visual.
+- Antes do merge: conferir CI e revisões no head final; a arquitetura fará a integração. A aprovação artística ainda está pendente.
