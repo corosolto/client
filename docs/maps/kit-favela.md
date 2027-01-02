@@ -42,6 +42,8 @@ Na costura, cada vértice traz dois atributos. `pincel.quad` escreve e `kit_fave
 
 O desenho da parede segue `kfFio.x`, para continuar na parede vizinha. Borda e vão seguem `kfFace`.
 
+A cadeia do shader escolhe o trecho pelo id de `MATERIA`, e `pincel.quad` recusa a face cuja matéria não está declarada: sem isso, um id vazio viraria outro material em silêncio.
+
 `molde` serve para casa pronta em GLB: a foto dela diz onde é bloco e onde é tinta,
 e o material passa a ser o do kit. `foto` serve quando a foto já é boa: ela fica e só
 ganha chuva, barro e trinca. `tijolo` é o bloco sem pilar, para casa que já traz o seu.
