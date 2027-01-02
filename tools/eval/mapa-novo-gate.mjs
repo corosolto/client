@@ -465,8 +465,8 @@ function jogabilidade() {
       'sem ele ninguém sabe se o corpo do jogador está dentro de sólido.' };
   }
   const mt = fs.statSync(jsonPath).mtimeMs;
-  const fontes = fs.readdirSync(path.join(ROOT, 'public/js'))
-    .filter((f) => /^maps?(_|\.js$)/.test(f) || /^map_.*\.js$/.test(f))
+  const fontes = fs.readdirSync(path.join(ROOT, 'public/js'), { recursive: true })
+    .filter((f) => /^maps?(_|\.js$)/.test(f) || /^mapas[/\\].+\.js$/.test(f))
     .map((f) => path.join(ROOT, 'public/js', f));
   let maisNovo = 0, culpado = null;
   for (const f of fontes) {

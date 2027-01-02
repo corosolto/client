@@ -40,7 +40,7 @@ const ISENTOS = new Map([
   ['map_piscinao_ramos.js', 'fora do registro de mapas (maps.js:59); serve de fixture da movimento-golden'],
 ]);
 
-const arquivos = fs.readdirSync(JS).filter((f) => f.endsWith('.js'));
+const arquivos = fs.readdirSync(JS, { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => /^(?:[^/]+|mapas\/[^/]+\/.+)\.js$/.test(f));
 const fonte = new Map(arquivos.map((f) => [f, fs.readFileSync(path.join(JS, f), 'utf8')]));
 
 if (MUTAR === 'literal') {
