@@ -291,13 +291,11 @@ Dois avisos que custam tempo se você não souber:
 
 Para adicionar um mapa no formato de hoje:
 
-1. **Crie `public/js/map_<nome>.js`** exportando uma função `build<Nome>()`. Use
-   `map_piscina.js` como referência — é o menor dos registrados (a tabela acima traz o
-   tamanho de cada um).
-2. **Registre em `public/js/maps.js:8-36`** — nome exibido, `build`, e `ctfMode: true` se
-   a geometria foi desenhada em volta de bandeiras. `ctfMode` **abre** o mapa em captura;
-   não prende. **Não** existe mais `ctfOnly`: `MOD1` reprova qualquer mapa que force o
-   modo. O jogador escolhe.
+1. **Crie a pasta `public/js/mapas/<id>/`** com `ficha.js` (só dado) e `cena.js`, que exporta
+   `monta(scene, T)`. O passo a passo está em [Criar mapa usando IA](./criar-mapa-com-ia.md).
+2. **Rode `npm run conteudo`**, que confere a ficha e registra o mapa. `bandeira: true` **abre**
+   o mapa em captura; não prende: `MOD1` reprova qualquer mapa que force o modo. O jogador
+   escolhe.
 3. **Rode `node tools/eval/map-check.mjs <mapId>`.** O que ele mede, tudo por raycast
    contra o mundo real:
    - `MAP1` — nenhum spawn e nenhum chão andável com o corpo dentro de geometria sólida.

@@ -283,13 +283,11 @@ Two warnings that cost time if you do not know them:
 
 To add a map in today's format:
 
-1. **Create `public/js/map_<name>.js`** exporting a `build<Name>()` function. Use
-   `map_piscina.js` as a reference — it is the smallest of the registered ones (the table above has
-   each one's size).
-2. **Register it in `public/js/maps.js:8-36`** — display name, `build`, and `ctfMode: true` if
-   the geometry was drawn around flags. `ctfMode` **opens** the map in capture;
-   it does not lock it. `ctfOnly` no longer **exists**: `MOD1` fails any map that forces the
-   mode. The player chooses.
+1. **Create the folder `public/js/mapas/<id>/`** with `ficha.js` (data only) and `cena.js`, which
+   exports `monta(scene, T)`. The step by step is in [Create a map using AI](./criar-mapa-com-ia.md).
+2. **Run `npm run conteudo`**, which checks the data file and registers the map. `bandeira: true`
+   **opens** the map in capture; it does not lock it: `MOD1` fails any map that forces the mode.
+   The player chooses.
 3. **Run `node tools/eval/map-check.mjs <mapId>`.** What it measures, all by raycast
    against the real world:
    - `MAP1` — no spawn and no walkable floor with the body inside solid geometry.

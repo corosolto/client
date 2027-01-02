@@ -59,7 +59,7 @@ a compatible license and registered provenance.
 Before implementing, write a map-specific ruler that fails without the map and declare the
 mutation that proves it bites. Then implement without duplicating existing systems.
 
-Integrate the map into public/js/maps.js, public/js/main.js, src/data/jogo.ts and generate
+Put the map in public/js/mapas/[id]/ (ficha.js and cena.js), run npm run conteudo and generate
 public/img/map-previews/[id].jpg with no HUD, characters or weapons visible.
 
 Validate contract, collisions, spawns, waypoints, pickups, bots, preview, console,
@@ -98,8 +98,8 @@ stays green with the mutant does not protect the map.
 
 ### 3. Implement the map contract
 
-Create `public/js/map_<id>.js` exporting a `build*` function. Use a registered map of
-similar size as reference; do not copy a whole file and rename it afterwards.
+Create `public/js/mapas/<id>/cena.js` exporting `monta(scene, T)`. Use `mapas/parque_treta/`
+as the reference shape; do not copy a whole file and rename it afterwards.
 
 The object returned by the builder must respect the contract consumed by the game:
 
@@ -109,29 +109,43 @@ waypoints { nodes, adj } · nearestWaypoint · findPath
 ```
 
 Fields like `groundHeightAt`, `slowAt`, `pickups`, `ctfPoints`, `sun` and `hemi` come in as
-the map needs. Before registering it, check the contract:
+the map needs. After the data file (step 4), check the contract:
 
 ```bash
-node tools/eval/map-contrato-check.mjs --extra=public/js/map_<id>.js
+node tools/eval/map-contrato-check.mjs
 ```
 
 Use simple colliders separated from the visual mesh. In this project they are AABBs; a
 rotated wall may look correct and still let the player slide through the corner. Test
 traversal by real movement, not just counting objects in the `colliders` array.
 
-### 4. Integrate all public surfaces
+### 4. Write the data file
 
-A file in `public/js/` does not appear in the game by itself. Update in the same PR:
+The whole map fits in one folder. No other game file is edited by hand:
 
-| File | Responsibility |
-|---|---|
-| `public/js/maps.js` | import, display name, builder and `ctfMode` when applicable |
-| `public/js/main.js` | description (`MAP_DESC`) and category (`MAP_CAT`) of the selector |
-| `src/data/jogo.ts` | `MAPAS` entry used by public pages and metadata |
-| `public/img/map-previews/<id>.jpg` | square poster, named exactly like the id |
+```text
+public/js/mapas/<id>/
+  ficha.js     data only: name, description, mode, category, author, date, footstep sound,
+               props, animals, sky and light
+  cena.js      monta(scene, T)
+```
 
-Do not edit generated counts in README or documentation. Run `npm run docs` after
-registration so `tools/gen-docs.mjs` refreshes the blocks derived from code.
+The folder name is the map id. Copy the data file from `mapas/parque_treta/` and change the
+values. `bandeira: true` opens the map in capture the flag; `false`, in rounds. Then run:
+
+```bash
+npm run conteudo
+```
+
+The command checks the data file, says what is missing and writes the index
+(`mapas/indice.js` and `mapas/cenas.js`). Commit both with the folder: CI rejects a stale index.
+
+A new map starts in the workshop, outside the public list (`parado: true`). Play it at
+`/?oficina=1&map=<id>`. Joining the list is a decision of the game maintainers, and that is when
+the map gets its entry in `src/data/jogo.ts` and its poster `public/img/map-previews/<id>.jpg`.
+
+Older maps are still in `public/js/maps.js` and are moving to folders one by one.
+`npm run eval:conteudo-em-pasta` keeps a new map from entering there.
 
 ### 5. Generate and inspect the preview
 

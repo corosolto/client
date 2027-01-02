@@ -56,7 +56,7 @@ com licença compatível e procedência registrada.
 Antes de implementar, escreva uma régua específica que reprove sem o mapa e declare a
 mutação que prova que ela morde. Depois implemente sem duplicar sistemas existentes.
 
-Integre o mapa em public/js/maps.js, public/js/main.js, src/data/jogo.ts e gere
+Ponha o mapa em public/js/mapas/[id]/ (ficha.js e cena.js), rode npm run conteudo e gere
 public/img/map-previews/[id].jpg sem HUD, personagens ou armas visíveis.
 
 Valide contrato, colisões, spawns, waypoints, pickups, bots, preview, console, check:fast e
@@ -95,8 +95,8 @@ continua verde com o mutante não protege o mapa.
 
 ### 3. Implemente o contrato do mapa
 
-Crie `public/js/map_<id>.js` exportando uma função `build*`. Use um mapa registrado de
-tamanho parecido como referência; não copie um arquivo inteiro para depois renomear.
+Crie `public/js/mapas/<id>/cena.js` exportando `monta(scene, T)`. Use `mapas/parque_treta/`
+como referência de forma; não copie um arquivo inteiro para depois renomear.
 
 O objeto devolvido pelo builder precisa respeitar o contrato consumido pelo jogo:
 
@@ -106,29 +106,43 @@ waypoints { nodes, adj } · nearestWaypoint · findPath
 ```
 
 Campos como `groundHeightAt`, `slowAt`, `pickups`, `ctfPoints`, `sun` e `hemi` entram
-conforme o mapa precisa. Antes de registrá-lo, confira o contrato:
+conforme o mapa precisa. Depois da ficha (passo 4), confira o contrato:
 
 ```bash
-node tools/eval/map-contrato-check.mjs --extra=public/js/map_<id>.js
+node tools/eval/map-contrato-check.mjs
 ```
 
 Use colisores simples separados da malha visual. Neste projeto eles são AABBs; uma parede
 rotacionada pode parecer correta e ainda permitir que o jogador deslize pelo canto. Teste a
 travessia pelo movimento real, não apenas contando objetos no array `colliders`.
 
-### 4. Integre todas as superfícies públicas
+### 4. Escreva a ficha
 
-Um arquivo em `public/js/` não aparece sozinho no jogo. Atualize no mesmo PR:
+O mapa inteiro cabe em uma pasta. Nenhum outro arquivo do jogo é editado à mão:
 
-| Arquivo | Responsabilidade |
-|---|---|
-| `public/js/maps.js` | import, nome exibido, builder e `ctfMode` quando aplicável |
-| `public/js/main.js` | descrição (`MAP_DESC`) e categoria (`MAP_CAT`) do seletor |
-| `src/data/jogo.ts` | entrada de `MAPAS` usada pelas páginas públicas e metadados |
-| `public/img/map-previews/<id>.jpg` | cartaz quadrado, nomeado exatamente como o id |
+```text
+public/js/mapas/<id>/
+  ficha.js     só dado: nome, descrição, modo, categoria, autor, data, som do passo,
+               objetos, bichos, céu e luz
+  cena.js      monta(scene, T)
+```
 
-Não edite contagens geradas em README ou documentação. Rode `npm run docs` depois do
-registro para que `tools/gen-docs.mjs` atualize os blocos derivados do código.
+O nome da pasta é o id do mapa. Copie a ficha de `mapas/parque_treta/` e troque os valores.
+`bandeira: true` abre o mapa em capture a bandeira; `false`, em rounds. Depois rode:
+
+```bash
+npm run conteudo
+```
+
+O comando confere a ficha, diz o que falta e grava o índice (`mapas/indice.js` e
+`mapas/cenas.js`). Comite os dois junto com a pasta: o CI reprova índice velho.
+
+Mapa novo nasce na oficina, fora da lista pública (`parado: true`). Jogue em
+`/?oficina=1&map=<id>`. Entrar na lista é decisão de quem cuida do jogo, e é nessa hora que o
+mapa ganha a entrada em `src/data/jogo.ts` e o cartaz `public/img/map-previews/<id>.jpg`.
+
+Os mapas antigos ainda estão em `public/js/maps.js` e vão mudando para pastas aos poucos.
+`npm run eval:conteudo-em-pasta` impede que um mapa novo entre por lá.
 
 ### 5. Gere e confira o preview
 

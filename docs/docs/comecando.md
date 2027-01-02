@@ -179,6 +179,7 @@ public/                 O JOGO — vanilla ES modules, ZERO build
     main.js               menu, wiring de DOM, persistência
     vmattach.js springs.js weapons.js fparms.js handik.js   viewmodel/armas
     maps.js               o REGISTRO de mapas (quem não está aqui não é jogável)
+    mapas/<id>/           mapa em pasta: ficha.js e cena.js (`npm run conteudo` registra)
     map_brasilia.js map_piscina.js map_havan.js
     map_ferrovelho.js map_quebrada.js                       os mapas registrados
     map_piscinao_ramos.js     "Piscinão" — existe no disco, FORA do registro
