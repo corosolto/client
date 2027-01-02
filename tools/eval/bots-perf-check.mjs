@@ -30,7 +30,7 @@ if (process.argv.includes('--mutantes')) {
   assert.ok(hash, 'controle sem HASH');
   console.log(`controle verde · HASH ${hash}`);
   for (const nome of MUTANTES) {
-    const r = rodar([`--mutante=${nome}`], nome === 'occluder-linear' ? { SIM_QS: 'occindex=0' } : {});
+    const r = rodar([`--mutante=${nome}`]);
     const saida = `${r.stdout}${r.stderr}`;
     assert.equal(r.status, 1, `${nome}: mutante tinha de reprovar\n${saida}`);
     assert.ok(!r.signal && !/TypeError|ReferenceError|SyntaxError/.test(saida), `${nome}: falha de infraestrutura, não de régua\n${saida}`);
@@ -39,12 +39,6 @@ if (process.argv.includes('--mutantes')) {
     console.log(`✓ mutante ${nome} reprovou com a MESMA partida (HASH igual)`);
   }
   process.exit(0);
-}
-
-if (mutante === 'occluder-linear' && !/occindex=0/.test(process.env.SIM_QS || '')) {
-  // shot_surfaces lê ?occindex na importação: o mutante precisa nascer com a query.
-  const r = spawnSync(process.execPath, [SELF, ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, SIM_QS: 'occindex=0' } });
-  process.exit(r.status ?? 1);
 }
 
 const { bootGame, initTextures, THREE } = await import('./harness.mjs');
@@ -81,7 +75,8 @@ const hash = createHash('sha256').update(JSON.stringify(estado)).digest('hex').s
 const malha = new THREE.Mesh(new THREE.SphereGeometry(2, 96, 64), new THREE.MeshBasicMaterial());
 malha.position.set(3, 1, -2); malha.updateMatrixWorld(true);
 const linear = malha.clone(); linear.updateMatrixWorld(true);
-withVisibleShotOccluders(() => ({ occluders: [malha] }))();
+// O mutante entra pela decisão que maps.js passa ao embrulho (?occindex=0 na página), não pela URL do arnês.
+withVisibleShotOccluders(() => ({ occluders: [malha] }), { indiceEstatico: mutante !== 'occluder-linear' })();
 const triMalha = malha.geometry.index.count / 3;
 let triTestes = 0;
 const intersectTriangle = THREE.Ray.prototype.intersectTriangle;

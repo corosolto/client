@@ -36,7 +36,7 @@ import { VERSION } from './version.js';
 import { stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
 import { mapPreviewPoster as escadaoMapPreviewPoster, stopMapPreview } from './escadao_preview.js';
 const mapPreviewPoster = (id, version) => escadaoMapPreviewPoster(id, `${version}${previewRevision(id)}`);
-import { LANG, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
+import { LANG, montarIdioma, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
 import { enableLightBloom } from './bloom.js';
 import { defineHora } from './look.js';
 import { enableStylize } from './stylize.js';
@@ -78,6 +78,8 @@ import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, dprDoDegrau, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol } from './mapquality.js';
+// O i18n não lê a página (ADR 0009): sem o site-links.js (jogo sozinho) quem injeta a plataforma é este boot.
+montarIdioma({ consulta: () => location.search, armazenamento: () => localStorage, idiomaDoNavegador: () => navigator.language, geo: () => window.__GEO_LANG__ });
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
 const renderer = criaRenderer({}, { compatibility: SAFE_MODE });
@@ -1093,7 +1095,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     ? {...settings, bots: tamanhoTime, allyBots: Math.max(0, tamanhoTime - 1), enemyBots: cooperativo ? 0 : tamanhoTime,
       javaporcos: {...settings.javaporcos, coop: cooperativo}}
     : cenarioLancamento ? new Proxy({ quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }, { get: (forced, key) => Object.prototype.hasOwnProperty.call(forced, key) ? forced[key] : settings[key], set: (forced, key, value) => { if (Object.prototype.hasOwnProperty.call(forced, key)) forced[key] = value; else settings[key] = value; return true; } })
-    : ehMapaJavaporcos(mapaLancamento) ? equipeJavaporcos(settings) : settings;
+    : ehMapaJavaporcos(mapaLancamento) ? equipeJavaporcos(settings, location.search) : settings;
   /* ELENCO: no multiplayer ele vem PRONTO do servidor (welcome.roster). Sortear o próprio faria
      cada jogador da mesma sala ver bonecos diferentes, e o nome do killfeed não bateria com o
      rosto que apareceu na tela. Fora do multiplayer, sorteio normal — com a ESCALAÇÃO do

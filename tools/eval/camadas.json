@@ -506,9 +506,6 @@
       "página: document",
       "view: characters.js"
     ],
-    "data/pack-origin.js": [
-      "página: location"
-    ],
     "game.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
       "página: Image",
@@ -529,16 +526,6 @@
     "glove-skin-stage.js": [
       "view: vmhands.js"
     ],
-    "i18n.js": [
-      "página: document",
-      "página: localStorage",
-      "página: location",
-      "página: navigator",
-      "página: window"
-    ],
-    "javaporcos_direcao.js": [
-      "página: location"
-    ],
     "mode_javaporcos.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
       "página: document",
@@ -554,9 +541,6 @@
       "view: characters.js",
       "view: eyewear.js",
       "view: glbchars.js"
-    ],
-    "shot_surfaces.js": [
-      "página: location"
     ],
     "site-bg.js": [
       "maps: map_brasilia.js",
