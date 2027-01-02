@@ -15,6 +15,8 @@
 - No ponto dos sacos o tiro atravessava a pilha; depois da mudança encontra a geometria. No ponto dos tijolos o desnível medido passou de 0,20 m a 0,01 m.
 - A régua cobre pontos da área antes desenhada, não toda a extensão do colisor; discrepâncias preexistentes nas pontas continuam fora do escopo.
 - Revisão do bot: `invasao-moveis-sorte-check.mjs` mede sementes por posição e faces emitidas, com mutantes; a régua de colisão recusa controles de importação e substituição quebradas.
+- O despacho separa as assinaturas de móveis e peças legadas; `invasao-moveis-despacho-check.mjs` cobra argumentos, tipos e precedência com mutantes.
+- No shader, `roda` é selecionada antes de `pilha`; `TEMPO` é desgaste climático, não atributo temporal. Os apontamentos correspondentes do bot foram tratados no PR.
 - Tijolos: a crítica independente aprovou a mitigação da trama preta na câmera do pátio, com ressalva de furos pouco definidos; movimento e outras distâncias não foram avaliados.
 - `npm run eval:invasao_moveis_visual` compara a captura com o recorte de staging da prova e reintroduz a trama anterior como mutante; a referência é o jogo anterior, não a arte aprovada.
 - Antes do merge: conferir CI e revisões no head final; a arquitetura fará a integração.

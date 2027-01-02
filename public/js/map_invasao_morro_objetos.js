@@ -11,7 +11,6 @@ import { COR as TINTAS, caixaDagua } from './map_invasao_morro_volumes.js';
 /* Lataria e plástico não são reboco: a cor é a mesma, a matéria é lisa. */
 const COR = Object.fromEntries(Object.entries(TINTAS).map(([k, c]) => [k, c.m === MATERIA.reboco ? Object.assign([...c], { m: MATERIA.liso }) : c]));
 
-const DESENHO = { ...PECAS_GRANDES, ...MOVEIS };
 const pares = (us, vs, f) => us.flatMap((u) => vs.map((v) => f(u, v)));
 const rodas = (us, vs, r) => pares(us, vs, (u, v) => ['c', u, v, 0, r * 1.7, 0.24, r * 1.8, 'preto']);
 const PECAS = {
@@ -40,7 +39,8 @@ export function espalhaObjetos(t, { alturaNaPlanta }) {
     /* Na ladeira o objeto deita junto com a rua. */
     const inclina = (dx, dy) => Math.max(-0.3, Math.min(0.3, (alturaNaPlanta(x + dx, y + dy) - alturaNaPlanta(x - dx, y - dy)) / 1.6)), [ix, iy] = lugar === 'rua-do-blindado' ? [inclina(0.8, 0), inclina(0, 0.8)] : [0, 0];
     const su = ix * Math.cos(g) + iy * Math.sin(g), sv = iy * Math.cos(g) - ix * Math.sin(g), P = (u, v, h) => [cx + u * c - v * s, piso + h + u * su + v * sv, cz - u * s - v * c];
-    if (DESENHO[tipo]) { DESENHO[tipo](bancada(t, P, piso, sorte), sorte); continue; }
+    if (MOVEIS[tipo]) { MOVEIS[tipo](bancada(t, P, piso, sorte), sorte); continue; }
+    if (PECAS_GRANDES[tipo]) { PECAS_GRANDES[tipo](bancada(t, P, piso, sorte)); continue; }
     for (const [forma, u, v, h, ...m] of PECAS[tipo](MEDIDAS[tipo])) {
       if (forma === 'c') {
         const [w, d, a, cor] = m, q = COR[cor], k = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [u + i * w / 2, v + j * d / 2]);
