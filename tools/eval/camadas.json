@@ -258,7 +258,6 @@
         "map_corrego.js",
         "map_corrego_hd.js",
         "map_lajes_hd.js",
-
         "map_decals.js",
         "map_escadao.js",
         "map_escadao_contour.js",
@@ -506,9 +505,6 @@
       "página: document",
       "view: characters.js"
     ],
-    "data/pack-origin.js": [
-      "página: location"
-    ],
     "game.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
       "maps: graffiti_pass.js",
@@ -545,9 +541,6 @@
       "página: navigator",
       "página: window"
     ],
-    "javaporcos_direcao.js": [
-      "página: location"
-    ],
     "javaporcos_intro.js": [
       "online: media-rotation.js"
     ],
@@ -577,9 +570,6 @@
     ],
     "nos.js": [
       "online: compartilhar.js"
-    ],
-    "shot_surfaces.js": [
-      "página: location"
     ],
     "site-bg.js": [
       "maps: map_brasilia.js",

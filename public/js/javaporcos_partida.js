@@ -11,6 +11,8 @@ export function regrasDaInvasao(raw = {}, multiplayer = false) {
     segundos: multiplayer ? (natural(raw.minutos, 30) || 30) * 60 : fim === 'tempo' ? (natural(raw.minutos, 30) || 30) * 60 : 0,
     wipe: raw.wipe === 'partida' ? 'partida' : 'time',
     criterio: raw.criterio === 'abates' ? 'abates' : 'territorio',
+    /* ?boarsteer=0 (A/B do dono) chega aqui pela montagem da página: a regra recebe a decisão, não a URL. */
+    direcaoFluida: raw.direcaoFluida !== false,
   };
 }
 export const RESUMO_ONDAS = `${ONDAS_SOLO} ONDAS · ~${Math.round(ONDAS_SOLO * (PREP_SECONDS + COMBAT_SECONDS) / 60)} MIN · SOBREVIVA À ÚLTIMA`;

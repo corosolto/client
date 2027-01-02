@@ -6,7 +6,7 @@ import {Sfx} from '../../public/js/audio.js';
 import {equipeJavaporcos} from '../../public/js/javaporcos_equipe.js';
 import {regrasDaInvasao} from '../../public/js/javaporcos_partida.js';
 const mutant=process.argv.find(x=>x.startsWith('--mutante='))?.slice(10)||'';
-assert.ok(['','mapas-expostos','falas-liberadas','placar-ausente'].includes(mutant));
+assert.ok(['','mapas-expostos','falas-liberadas','placar-ausente','boarsteer-mudo'].includes(mutant));
 let failed=[];
 const test=(name,fn)=>{try{fn();console.log('✓ CIDADE-UI '+name);}catch(e){failed.push(name);console.log('✗ CIDADE-UI '+name+': '+e.message.slice(0,180));}};
 test('solo limita elenco a quatro a oito sem alterar outros modos',()=>{
@@ -19,6 +19,10 @@ test('solo limita elenco a quatro a oito sem alterar outros modos',()=>{
  }
  assert.equal(regrasDaInvasao({coop:true},true).times,2);
  assert.equal(regrasDaInvasao({},true).times,3,'multiplayer legado continua triplo');
+ // ?boarsteer=0 não é mais lido pela regra (ADR 0009): entra pela montagem da página e vira regra.
+ const busca=mutant==='boarsteer-mudo'?'':'?boarsteer=0';
+ assert.equal(regrasDaInvasao(equipeJavaporcos({allyBots:0,enemyBots:7,javaporcos:{}},busca).javaporcos).direcaoFluida,false,'?boarsteer=0 não desligou a direção fluida');
+ assert.equal(regrasDaInvasao(equipeJavaporcos({allyBots:0,enemyBots:7,javaporcos:{}}).javaporcos).direcaoFluida,true,'sem a query a direção fluida fica ligada');
  for (const total of [4,8]) {
   const settings=equipeJavaporcos({quality:'low',javaporcos:{defensores:total,times:2}});
   const player=CHARACTERS.find(c=>c.id===PCHAR);
@@ -58,5 +62,5 @@ test('horda mostra avatar e abates reais no coop',()=>{
  o.renderScoreboard();assert.match(g.el.sbCols.innerHTML,/Javaporcos/);assert.match(g.el.sbCols.innerHTML,/javaporco-card.webp/);
  g.dispose();
 });
-const expected={'mapas-expostos':'seleção concentra o modo na cidade','falas-liberadas':'vozes e vinhetas ficam mudas sem cortar efeitos','placar-ausente':'horda mostra avatar e abates reais no coop'}[mutant];
+const expected={'mapas-expostos':'seleção concentra o modo na cidade','falas-liberadas':'vozes e vinhetas ficam mudas sem cortar efeitos','placar-ausente':'horda mostra avatar e abates reais no coop','boarsteer-mudo':'solo limita elenco a quatro a oito sem alterar outros modos'}[mutant];
 process.exitCode=mutant?(failed.length===1&&failed[0]===expected?0:1):(failed.length?1:0);

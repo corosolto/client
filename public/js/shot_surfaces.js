@@ -2,8 +2,6 @@
 // Indexador injetado pelo game.js: este módulo fica sem `three` no grafo (réguas o importam antes do harness).
 let indexStaticRaycast = null;
 export const usarIndiceEstatico = (fn) => { indexStaticRaycast = fn; };
-// ?occindex=0 devolve o raycast linear (A/B e mutante da régua bots-perf).
-const INDICE_OCCLUDER = new URLSearchParams(globalThis.location?.search || '').get('occindex') !== '0';
 // O proxy do índice nasce com UUID do three (Math.random): não pode gastar o sorteio semeado
 // das réguas e do servidor — senão spawn e arma mudam só por indexar.
 let _passo = 0;
@@ -19,7 +17,9 @@ export function isVisibleShotObject(object) {
   const materials = Array.isArray(object.material) ? object.material : [object.material];
   return visibleNode(object) && materials.some(renders);
 }
-export function withVisibleShotOccluders(build) {
+/* `indiceEstatico: false` devolve o raycast linear (?occindex=0: A/B e mutante da régua bots-perf).
+   Quem embrulha o mapa é quem lê a URL; a regra só recebe a decisão. Vale para o primeiro embrulho. */
+export function withVisibleShotOccluders(build, { indiceEstatico = true } = {}) {
   const registrado = construtores.get(build);
   if (registrado) return registrado;
   const wrapped = (...args) => {
@@ -36,7 +36,7 @@ export function withVisibleShotOccluders(build) {
     for (const object of world.occluders) {
       if (guarded.has(object)) continue;
       // Malha sem raycast próprio ganha o índice estático: mesmos acertos, menos triângulos testados.
-      if (INDICE_OCCLUDER && indexStaticRaycast && object.isMesh && !Object.prototype.hasOwnProperty.call(object, 'raycast')) {
+      if (indiceEstatico && indexStaticRaycast && object.isMesh && !Object.prototype.hasOwnProperty.call(object, 'raycast')) {
         const sorteio = Math.random;
         Math.random = semSorteio;
         try { indexStaticRaycast(object); } finally { Math.random = sorteio; }

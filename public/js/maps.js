@@ -186,6 +186,9 @@ const EXPORTS = {
 /* Roupa HD por mapa, atrás de `?hd=1` até o dono aprovar; sem a opção nada disto é baixado. */
 export const VESTIDOS = { escadao: () => import('./map_escadao_hd.js'), quebrada: () => import('./map_quebrada_hd.js') };
 const pediuHD = () => new URLSearchParams(globalThis.location?.search || '').get('hd') === '1';
+/* ?occindex=0 devolve o raycast linear dos oclusores (A/B e mutante da régua bots-perf); a regra
+   em shot_surfaces.js recebe a decisão, não a URL. */
+const indiceOccluder = () => new URLSearchParams(globalThis.location?.search || '').get('occindex') !== '0';
 
 const _igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const _carregados = new Map();
@@ -203,7 +206,7 @@ export function carregaMapa(id) {
         throw new Error(`[mapas] ${alvo}.${campo} no registro diverge do módulo (${nomes[campo]}): atualize o registro em maps.js`);
       }
     }
-    entrada.build = withVisibleShotOccluders(m[nomes.build]);
+    entrada.build = withVisibleShotOccluders(m[nomes.build], { indiceEstatico: indiceOccluder() });
     if (hd) entrada.build = hd.comKit(entrada.build);
     if (nomes.preload) entrada.preload = m[nomes.preload];
     if (nomes.propsGetter) Object.defineProperty(entrada, 'props', { get: () => m[nomes.propsGetter](), configurable: true });
