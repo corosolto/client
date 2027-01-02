@@ -179,6 +179,7 @@ const POR_MAPA = {
   invasao_morro: { piso: 0.4, fundo: 1.4, rebote: 0.7, mancha: 0, verso: 0.5 },
   invasao_javaporcos: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, distrito_rural: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, vila_da_mata: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, velho_oeste: { sol: 4.8, neblina: 0.8, exposicao: 0.95, piso: 0.2, contraste: 1.2 },
 };
+export const luzDoMapa = (id) => POR_MAPA[id] ?? FICHAS[id]?.luz;
 const deUrl = () => Object.fromEntries((new URLSearchParams(location.search).get('lg') || '').split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k, +v]; }));
 const _v = new THREE.Vector3(), _q = new THREE.Vector3();
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -266,7 +267,7 @@ export class LuzGlobal {
   }
 
   _direcoes() {
-    const { sun, hemi } = this.mundo, P = this.par = { sol: 4.2, ceu: 1.9, indireto: 1, rebote: 0.9, piso: 0.17, exposicao: 0.62, limiar: 2.2, penumbra: 0.012, ar: 0.02, brilho: 1, neblina: 0.5, fundo: 1, nevoa: 1, claro: 0.52, molhado: 0, mancha: 0.5, luzes: 2.2, cinza: 0.2, verso: 0, contraste: 1.28, cor: 1.22, tinta: 0.45, ...(LOOK[this.mapa]?.assado ? PROPRIA : null), ...(POR_MAPA[this.mapa] ?? FICHAS[this.mapa]?.luz), ...this.mundo.ajusteLuz, ...this.ajuste, ...deUrl() }; P.arma ??= 1.43 / P.exposicao; parRelevo.molhado(P.molhado); parRelevo.mancha(P.mancha);
+    const { sun, hemi } = this.mundo, P = this.par = { sol: 4.2, ceu: 1.9, indireto: 1, rebote: 0.9, piso: 0.17, exposicao: 0.62, limiar: 2.2, penumbra: 0.012, ar: 0.02, brilho: 1, neblina: 0.5, fundo: 1, nevoa: 1, claro: 0.52, molhado: 0, mancha: 0.5, luzes: 2.2, cinza: 0.2, verso: 0, contraste: 1.28, cor: 1.22, tinta: 0.45, ...(LOOK[this.mapa]?.assado ? PROPRIA : null), ...luzDoMapa(this.mapa), ...this.mundo.ajusteLuz, ...this.ajuste, ...deUrl() }; P.arma ??= 1.43 / P.exposicao; parRelevo.molhado(P.molhado); parRelevo.mancha(P.mancha);
     this.sol = _v.copy(sun.position).sub(sun.target.position).normalize().clone();
     const cor = hemi ? hemi.color.toArray() : [0.8, 0.9, 1], chao = hemi ? hemi.groundColor.toArray() : [0.4, 0.36, 0.3], i = hemi ? hemi.intensity : 1;
     const le = leCeu(this.scene); this.temCeu = !!le;
