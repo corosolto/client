@@ -29,8 +29,9 @@
                                 (na base: 837 → 311 quadros em 11 estados; parado 72 → 0)
      CS6 APOIO (jogo)           palma de apoio ≤ TETO_APOIO_M em todos os estados, com e sem o ajuste; o
                                 delta por estado vai na tabela impressa, para o olho do dono decidir
-     CS7 ORÇAMENTO (jogo)       com o porte carregado, 8 e 32 passadas dão a MESMA pose: o ganho do orçamento é
-                                da postura de reserva. Se isso deixar de ser verdade, é decisão do dono, não ruído
+     CS7 ORÇAMENTO (jogo)       com o porte pronto o orçamento NÃO é lido (8 passadas): a medição mostrou que 8 e 32 dão a
+                                mesma pose nesse caminho, então o custo extra ficaria sem ganho; se isso deixar de ser
+                                verdade, é decisão do dono, não ruído
    O salto vai pelo caminho do jogador (`setAr(true)` → `setAr(false)` no quadro 40, como
    `corpo-3p.js`), não por `jump()` direto. A recarga e o saque ficam fora: a recarga do pack desliga o IK.
 
@@ -244,5 +245,5 @@ test('Corisco/M4 nos dois caminhos: reserva (coronha fora, apoio de volta, orça
   }
   assert.ok(totalDe(jogo) < totalDe(jogoSem), `jogo: o ajuste não reduziu interseções (${totalDe(jogoSem)} → ${totalDe(jogo)})`);
   const jogoPoucas = await medir('poucas-passadas', true);
-  assert.deepEqual(jogoPoucas.corisco, jogo.corisco, 'no caminho do jogo o orçamento de passadas não deveria mudar a pose (CS7) — se passou a mudar, é decisão do dono');
+  assert.deepEqual(jogoPoucas.corisco, jogo.corisco, 'no caminho do jogo o orçamento não deve ser lido (CS7): 8 e 32 passadas dão a mesma pose medida');
 });

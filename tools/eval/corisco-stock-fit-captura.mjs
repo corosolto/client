@@ -26,9 +26,11 @@ const VISTAS = (process.env.VISTAS || 'side,tq').split(',');
 // recorte (x, y, w, h) em torno de arma, mãos e coronha, por vista, no quadro de 1100×1100
 const RECORTE = { side: { x: 220, y: 360, w: 420, h: 200 }, tq: { x: 300, y: 340, w: 360, h: 230 } };
 // close do ombro/coronha/mandíbula na vista 3/4
+// close do ombro/coronha/mandíbula na vista 3/4; no salto o corpo sobe no quadro e a arma vai para outro lugar: recorte da arma, mãos e mandíbula
 const OMBRO = { x: 430, y: 300, w: 300, h: 300 };
+const SALTO = { x: 170, y: 60, w: 320, h: 230 };
 // estados do caminho do jogo: [nome, play do arnês, andar, pitch]
-const JOGO = [['idle', 'idle', 0, 0], ['walk', 'walk', 1, 0], ['aim', 'idle', 0, 0.65]];
+const JOGO = [['idle', 'idle', 0, 0, null, null], ['walk', 'walk', 1, 0, null, null], ['aim', 'idle', 0, 0.65, null, null], ['jump', 'idle', 0, 0, 'salto', 9]];
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 mkdirSync(saida, { recursive: true });
 mkdirSync(QUADROS_DIR, { recursive: true });
@@ -45,7 +47,7 @@ const quadros = {};
 // dentro do prop por paridade de 6 raios; palma de apoio → triângulos do guarda-mão.
 const AMOSTRADOR = `
 import * as THREE from 'three';
-window.__csf = (c, passos, mover) => {
+window.__csf = (c, passos, mover, aoQuadro) => {
   const prop = c.ikL.gun, raiz = c.group, v = () => new THREE.Vector3(), vec = (x, y, z) => new THREE.Vector3(x, y, z);
   const dirs = [vec(1, .217, .339), vec(.163, 1, .271), vec(.383, .193, 1)].map((d) => d.normalize()).flatMap((d) => [d, d.clone().negate()]);
   const ray = new THREE.Ray(), hit = v(), point = v(), local = v(), inverse = new THREE.Matrix4(), triangle = new THREE.Triangle(), closest = v(), palma = v();
@@ -85,6 +87,7 @@ window.__csf = (c, passos, mover) => {
         amostras.push({ o, i, lado, osso, fim }); } } });
   const contato = new Set(), tronco = new Set(), braco = new Set(), apoio = [];
   for (let f = 0; f < passos; f++) {
+    if (aoQuadro) aoQuadro(f, c);
     c.update(1 / 60, mover, false, mover ? 1 : 0, false, 0); raiz.updateMatrixWorld(true); inverse.copy(prop.matrixWorld).invert();
     if (!c._upperName && c._drawT <= 0 && c.reloadK <= .05) {
       const { end, endOffset, fore } = c.ikL; palma.copy(end.localToWorld(endOffset.clone())).applyMatrix4(inverse);
@@ -155,16 +158,22 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 1100, height: 1100 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const hashes = await abrirPagina(page, modulo, 'com-porte');
-    for (const [estadoNome, play, mover, pitch] of JOGO) {
+    for (const [estadoNome, play, mover, pitch, salto, fotoEm] of JOGO) {
       await preparar(page, 'tq', play, 'com-porte');
-      const medido = await page.evaluate(({ mover, pitch, n }) => {
+      const medido = await page.evaluate(({ mover, pitch, n, salto }) => {
         const c = window.MOUNT_CTRL;
         if (pitch) c.aimPitch = pitch;
         for (let i = 0; i < 60; i++) window.STEP(1 / 60);
-        const m = window.__csf(c, n, mover);
+        const aoQuadro = salto ? (f, ctrl) => { if (f === 0) ctrl.setAr(true); if (f === 40) ctrl.setAr(false); } : null;
+        const m = window.__csf(c, n, mover, aoQuadro);
         window.RENDER();
         return m;
-      }, { mover, pitch, n: mover ? 80 : 72 });
+      }, { mover, pitch, n: mover ? 80 : 72, salto });
+      if (fotoEm != null) {
+        // a foto do salto vai no quadro de maior afastamento da mão de apoio, não no pouso
+        await preparar(page, 'tq', play, 'com-porte');
+        await page.evaluate(({ fotoEm }) => { const c = window.MOUNT_CTRL; c.setAr(true); for (let i = 0; i <= fotoEm; i++) window.STEP(1 / 60); window.RENDER(); }, { fotoEm });
+      }
       const estado = await lerEstado(page);
       const chave = `jogo-${estadoNome}-${nome}`, arquivo = `${QUADROS_DIR}/${chave}.png`;
       await page.screenshot({ path: arquivo });
@@ -200,16 +209,19 @@ for (const vista of VISTAS) {
 for (const [estadoNome] of JOGO) {
   const c = jogo[`${estadoNome}-controle`], d = jogo[`${estadoNome}-depois`];
   const resumo = (r) => `${r.comContato}/${r.quadros} quadros com a M4 em braço/tronco (tronco ${r.tronco}, braço ${r.braco}) · apoio p95/máx ${r.apoioMm?.join(' / ') ?? '-'} mm`;
-  const inteiro = 540, closeW = OMBRO.w * 2, closeH = OMBRO.h * 2;
+  const salto = estadoNome === 'jump';
+  const recorte = salto ? SALTO : OMBRO, escala = salto ? 1.6 : 2;
+  const inteiro = 540, closeW = Math.round(recorte.w * escala), closeH = Math.round(recorte.h * escala);
   const celulas = [];
   for (const [k, r] of [c, d].entries()) {
     const esquerda = k * (inteiro + 8);
     const cheio = await sharp(quadros[`jogo-${estadoNome}-${k ? 'depois' : 'controle'}`]).resize(inteiro, inteiro).png().toBuffer();
     celulas.push({ input: cheio, top: 28, left: esquerda });
-    celulas.push({ input: rotulo(`${k ? 'depois' : 'controle'} · ${estadoNome}${estadoNome === 'aim' ? ' (aimPitch 0,65)' : ''} · ${resumo(r)}`, inteiro, 28, 13), top: 0, left: esquerda });
-    const close = await sharp(quadros[`jogo-${estadoNome}-${k ? 'depois' : 'controle'}`]).extract({ left: OMBRO.x, top: OMBRO.y, width: OMBRO.w, height: OMBRO.h }).resize(closeW, closeH, { kernel: 'nearest' }).png().toBuffer();
+    celulas.push({ input: rotulo(`${k ? 'depois' : 'controle'} · ${estadoNome}${estadoNome === 'aim' ? ' (aimPitch 0,65)' : salto ? ' (salto pelo caminho do jogador; foto no quadro 9, o pior)' : ''} · ${resumo(r)}`, inteiro, 28, 13), top: 0, left: esquerda });
+    const close = await sharp(quadros[`jogo-${estadoNome}-${k ? 'depois' : 'controle'}`]).extract({ left: recorte.x, top: recorte.y, width: recorte.w, height: recorte.h })
+      .resize(closeW, closeH, salto ? { kernel: 'lanczos3' } : { kernel: 'nearest' }).png().toBuffer();
     celulas.push({ input: close, top: 28 + inteiro + 12 + 28, left: esquerda + Math.round((inteiro - closeW) / 2) });
-    celulas.push({ input: rotulo('close: coronha, ombro e mandíbula (2×)', closeW), top: 28 + inteiro + 12, left: esquerda + Math.round((inteiro - closeW) / 2) });
+    celulas.push({ input: rotulo(salto ? `close: arma, mãos, coronha e mandíbula (${escala}×)` : `close: coronha, ombro e mandíbula (${escala}×)`, closeW), top: 28 + inteiro + 12, left: esquerda + Math.round((inteiro - closeW) / 2) });
   }
   const LARG = 2 * inteiro + 8, ALT = 2 * 28 + inteiro + 12 + 28 + closeH + 12;
   await sharp({ create: { width: LARG, height: ALT, channels: 3, background: '#111' } }).composite(celulas).jpeg({ quality: 92 }).toFile(`${saida}/jogo-${estadoNome}.jpg`);
