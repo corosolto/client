@@ -17,7 +17,7 @@ Branch `t3/vlad-g3sg1-landing-intersections`, 02/01/2027.
 | queda de 1 m | 62/62, 311,1 mm | 0/62, 1,0 mm |
 | bot, sintético 40+40 | 40/40, 173,4 mm | 0/40, 1,0 mm |
 
-O "antes" é o mutante `sem-o-par`, igual ao código da base. Capturas antes/depois no jogo real: `tools/eval/asset-evidence/vlad-g3sg1-pouso/`.
+O "antes" é o mutante `sem-o-par`, igual ao código da base. Capturas antes/depois no jogo real: branch de prova `proofs/vlad-g3sg1-landing`, ligadas no corpo do PR (fora do repositório: a LX1 não aceita evidência de PR versionada).
 
 ## Não mudou
 - A sonda legada do handoff (53 quadros, 78,93 mm) dá exatamente o mesmo antes e depois: não espera `porte.pronto` e roda o clipe `idle`, pose que o jogo não usa.
@@ -28,3 +28,6 @@ O "antes" é o mutante `sem-o-par`, igual ao código da base. Capturas antes/dep
 - Parado, o Vlad passa a segurar a G3SG1 cruzada diante do peito, com as duas mãos na arma.
 - Em queda curta não há tempo de antecipar: a arma entra cruzada no primeiro quadro do impacto.
 - `setAr` recebe `vel.y` (`corpo-3p.js`); a antecipação no ar usa a velocidade de queda.
+
+## Dívida
+- O porte cruzado já é dado por par (tabela `CRUZ`), mas a aplicação são três blocos `if (cruz …)` novos no `update` de `glbchars.js`; a próxima leva deve mover isso para a camada de porte como estado de dados, sem ramo novo no controlador.
