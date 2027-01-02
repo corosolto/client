@@ -295,7 +295,7 @@ export const OBJETOS = [
   ['muro', 'lajes-ligadas', 11.4, -16.6, 90, 11.8], ['tanque', 'lajes-ligadas', 16.2, -13.6, 0, 11.8], ['tijolos', 'lajes-ligadas', 20.4, -15.6, 0, 11.8], ['muro', 'lajes-ligadas', 20, -7.4, 0, 11.8],
   ['tambor', 'lajes-ligadas', 16.4, -5.4, 90, 11.8], ['tanque', 'lajes-ligadas', 22.8, 10.6, 0, 11.8], ['muro', 'lajes-ligadas', 18.6, 13.2, 0, 11.8], ['caixote', 'lajes-ligadas', 16.2, 10.4, 0, 11.8],
   ['churrasco', 'laje-da-vista', -18.6, 28.4, 0], ['piscina', 'laje-da-vista', -13.4, 31.8, 0], ['tanque', 'laje-da-vista', -18.6, 33.8, 0], ['mesa', 'laje-da-vista', -14.8, 20.4, 0],
-  ['muro', 'laje-da-vista', -17.6, 24.6, 90], ['muro', 'laje-da-vista', -4.4, 21.4, 0], ['sofa', 'laje-da-vista', -11.6, 22.8, 90], ['caixote', 'laje-da-vista', -21.6, 20, 0], ['som', 'laje-da-vista', -9.4, 34, 180],
+  ['muro', 'laje-da-vista', -17.6, 24.6, 90], ['muro', 'laje-da-vista', -4.4, 21.4, 0], ['sofa', 'laje-da-vista', -11.6, 22.8, 270], ['caixote', 'laje-da-vista', -21.6, 20, 0], ['som', 'laje-da-vista', -9.4, 34, 180],
   ['muro', 'laje-da-vista', 7.4, 22, 90], ['jersey', 'laje-da-vista', 1.4, 22.6, 10], ['tanque', 'laje-da-vista', -4.4, 33.4, 0], ['tijolos', 'laje-da-vista', -4.8, 27.6, 90],
   ['caixote', 'laje-da-vista', 7.4, 33.4, 12],
   ['tanque', 'patio-da-caixa', 24.8, 26, 0], ['tanque', 'patio-da-caixa', 24.8, 28, 0], ['tijolos', 'patio-da-caixa', 16.4, 26.2, 0], ['muro', 'patio-da-caixa', 18.6, 23.2, 0],
@@ -305,20 +305,14 @@ export const OBJETOS = [
   ['areia', 'alto', -23, 45.6, 90], ['caixote', 'alto', -5, 44.4, 15], ['mesa', 'alto', 16.6, 57, 0],
 ];
 export const POSTES = [
-  [-31.5, -43], [-6.4, -42.9], [7.6, -42.8], [23.4, -43.2], [24.8, -27.5], [24.6, -13], [-13.9, 11], [14.2, 11.2],
-  [-14, -11.4], [-24.7, 16], [-24.8, 29.5], [-10, -19.4], [6.8, -24], [-6.8, 24], [8.8, 27], [-8, 43],
+  [-31.5, -43], [-6.4, -42.9], [7.6, -42.8], [23.4, -43.2], [25, -24.4], [25.3, -13], [-13.9, 11], [14.2, 11.2],
+  [-14, -11.4], [-24.7, 16], [-25, 25.4], [-10, -19.4], [6.8, -24], [-6.8, 24], [8.8, 27], [-8, 43],
   [8.6, 43.4], [-31, 46], [24, 43.6],
 ];
-export const FIOS = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 7], [7, 6], [6, 8], [6, 9], [9, 10], [10, 17], [11, 12], [1, 11], [2, 12], [13, 14], [13, 6], [14, 7], [15, 13], [16, 14], [15, 16], [15, 17], [16, 18], [8, 11]];
-/* Varais: [lugar, x0, y0, x1, y1, z, peças]. */
+export const FIOS = [[0, 1], [1, 2], [2, 3], [2, 12], [11, 12], [8, 11], [6, 8], [8, 9], [6, 9], [6, 7], [6, 13], [13, 14], [13, 15], [14, 16], [15, 16], [15, 17], [16, 18], [4, 5], [4, 12], [9, 10], [10, 13], [14, 18]];
+/* Varais de parede a parede: [lugar, x0, y0, x1, y1, z da corda]. A barra da roupa passa a mais de 2,3 m do piso. */
 export const VARAIS = [
-  ['lajes-ligadas', -9.8, -15, -7.2, -17.8, 13.8, 5],
-  ['lajes-ligadas', 9, -14, 14.5, -14, 13.8, 8],
-  ['lajes-ligadas', 16.5, 16, 20, 16, 13.7, 5],
-  ['beco-de-baixo', -24.9, -9, -18.6, -9, 12.4, 8],
-  ['bar', -25.8, -22, -14.2, -22, 7.7, 11],
-  ['patio-da-caixa', 14.2, 27, 25.8, 27, 16.5, 10],
-  ['laje-da-vista', -11.2, 20.4, -19.2, 23, 16.7, 7],
-  ['rua-do-blindado', 24.2, -36, 30.8, -36, 6.6, 7],
-  ['rua-do-blindado', -24.2, 24, -30.8, 24, 17.4, 7],
+  ['bar', -25.77, -29.2, -14, -29.2, 9.2],
+  ['rua-do-blindado', 24.25, -36, 30.75, -36, 5.35],
+  ['rua-do-blindado', -24.25, 37.5, -30.69, 37.5, 20.4],
 ];
