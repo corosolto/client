@@ -26,7 +26,7 @@ e cede a rotação ao clipe de recarga. As outras armas mantêm a malha original
 
 ## Verificação
 
-Rode `npm run eval:tppistola-giro`. Para reintroduzir os defeitos, execute
+A régua roda ao fim de `npm run eval:tppistola-giro`. Para testar falhas, execute
 `node tools/eval/dollynho-grip.test.mjs` com `--open`, `--offset` ou `--support`.
 Cada mutação deve falhar. A prova de partida usa poses congeladas. Caminhada
 e recarga são verificadas em Node com o controlador e os clipes reais.
