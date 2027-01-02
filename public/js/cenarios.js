@@ -1,4 +1,4 @@
-import { CHAVES_DE_TELA } from './rotas.js';
+import { CHAVES_DE_TELA, paginaDoJogo } from './rotas.js';
 
 // cenários de link (GE-007): mapa, posição e arma fixos, lidos do `?cenario=`
 const CENARIOS = Object.freeze({
@@ -24,10 +24,10 @@ export function buscaLimpaDoCenario(search) {
   return `?${limpa}`;
 }
 
-// sair do cenário é pedir o menu: volta à raiz e tira o que o boot seguinte abriria sozinho
+// Sair do cenário mantém a página estática; no site volta à raiz, sem os gatilhos do boot.
 export function urlDeSaidaDoCenario(href) {
   const url = new URL(href);
-  url.pathname = '/';
+  if (!paginaDoJogo(url.pathname)) url.pathname = '/';
   for (const chave of ['cenario', 'auto', 'tela', ...CHAVES_DE_TELA]) url.searchParams.delete(chave);
   return url.href;
 }

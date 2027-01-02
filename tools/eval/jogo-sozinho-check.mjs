@@ -9,6 +9,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { parseHTML } from 'linkedom';
+import { host } from '../../public/js/host.js';
+import { CHAVES_DE_TELA } from '../../public/js/rotas.js';
 
 const RAIZ = new URL('../../', import.meta.url);
 const le = (rel) => readFileSync(new URL(rel, RAIZ), 'utf8');
@@ -55,8 +57,8 @@ async function abre(pagina, abreJs, { tela = '', rede = false, main = true } = {
     return { ok: true, status: 200, text: async () => le(`public/${caminho}`) };
   };
   const importa = async () => { importou++; if (!main) throw new Error('main.js não veio'); };
-  const corpo = abreJs.replace("import('../js/main.js')", 'importa()').replace(/^Promise\.all/m, 'return Promise.all');
-  await Function('document', 'fetch', 'importa', corpo)(document, fetchFalso, importa).catch(() => {});
+  const corpo = abreJs.replace(/^import .*;\n/gm, '').replace("import('../js/main.js')", 'importa()').replace(/^Promise\.all/m, 'return Promise.all');
+  await Function('document', 'fetch', 'importa', 'host', 'CHAVES_DE_TELA', 'location', 'history', corpo)(document, fetchFalso, importa, host, CHAVES_DE_TELA, { href: 'https://jogo.test/jogo/' }, { replaceState() {} }).catch(() => {});
   const aviso = document.getElementById('nao-abriu');
   return { importou, sobrou: document.querySelectorAll('template[data-tela]').length, avisou: Boolean(aviso && !aviso.hasAttribute('hidden') && aviso.querySelector('a[href="jogo/index.html"]')) };
 }

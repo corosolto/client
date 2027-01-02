@@ -261,6 +261,8 @@ Um PR por decisão, cada um com régua e mutante:
   são estado do app, não conteúdo.
 - O build emite uma cópia do HTML do hub por rota fixa. Rota nova do
   hub entra na tabela de `rotas.js` e ganha cópia sozinha.
+- A página estática `/jogo/` conserva seu caminho, inclusive o prefixo de uma subpasta,
+  e guarda as telas na query. O resultado sai de cenários para essa mesma página.
 - Telas sem URL de propósito: partida em andamento, pausa, placar e a
   comunidade aberta da pausa. Recarregar no meio da partida já volta ao
   hub hoje, e uma URL ali prometeria algo que o jogo não restaura.
