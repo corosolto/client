@@ -311,7 +311,7 @@ invariant is blind.
 :::
 
 `tools/eval/mat-check.mjs:18-27` solves this in the most direct way possible: the body of
-`fixVmMaterials` is **cut out of `game.js` and executed** against a probe material. If the
+`fixVmMaterials` is **cut out of `montagem-da-arma.js` and executed** against a probe material. If the
 code changes, the ruler changes with it. *"a ruler that carries a COPY of the rule lies on the day
 the rule changes."*
 

@@ -4,7 +4,7 @@
 # ----------------------------------------------------------------------------
 # POR QUE EXISTE
 # O dono relatou: "a mesma arma tem metal escuro e madeira certa NO CHÃO e fica
-# branca/cromada NA MÃO". O bloco de comentário do `fixVmMaterials` (game.js)
+# branca/cromada NA MÃO". O bloco de comentário do `fixVmMaterials` (montagem-da-arma.js)
 # já tinha o diagnóstico ARITMÉTICO certo — `metalness = min(metalness, 0.55)`
 # MULTIPLICA o fator glTF, não limita — mas parou ali com uma frase honesta:
 #   "trocar 0,55 por 1,0 SEM RENDERIZAR troca arma branca por arma PRETA,
@@ -22,7 +22,7 @@
 #                        do mapa metallicRoughness que a Mint entregou.
 #   luzes              : MEDIDAS EM RUNTIME pelo mat-check.mjs (harness.mjs sobe o Game
 #                        real e varre scene/vmScene). Chegam aqui pelo mat_scenes.json.
-#   env (IBL)          : a MESMA fórmula do `_buildEnv` (game.js) reimplementada aqui,
+#   env (IBL)          : a MESMA fórmula do `_buildEnv` (montagem-da-arma.js) reimplementada aqui,
 #                        alimentada pela direção/cor/intensidade do sol de cada mapa.
 #   BRDF               : o do three r160 (WebGLPrograms/BSDF): Lambert + GGX com a
 #                        aproximação analítica de EnvironmentBRDF (Karis//Lazarov) e
@@ -174,7 +174,7 @@ def weapon_material(glb_path, max_texels=2500):
 
 # ------------------------------------------------------------------ env (IBL)
 def build_env(sun_dir, sun_col, sun_int, mult=1.0, W=128, H=64):
-    """PORT LINHA A LINHA do `_buildEnv` (public/js/game.js). Mesmo gradiente
+    """PORT LINHA A LINHA do `_buildEnv` (public/js/montagem-da-arma.js). Mesmo gradiente
     zênite→horizonte, mesmo glow de Mie, mesmo disco solar (~55 em linear) e
     mesmo chão com bounce. Se aquele bloco mudar, este tem que mudar junto —
     é a mesma dívida de sincronia que o AUD1 vigia no viewmodel."""

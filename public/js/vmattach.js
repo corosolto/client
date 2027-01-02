@@ -3,7 +3,7 @@
 // então tudo é posicionado em gun-space (t = param stock→muzzle, h = altura ⊥ eixo,
 // s = lateral). Medidas em tools/g2-gunspace.mjs. O crítico R2: "identidade é FORMA,
 // não cor" — os kits abaixo mudam a SILHUETA de cada arma sobre o mesh M4 base.
-// Importado pelo game.js e pelo vm-inspect.html (debug visual com ?att=kind,cls).
+// Importado por montagem-da-arma.js e pelo vm-inspect.html (debug visual com ?att=kind,cls).
 import * as THREE from 'three';
 export { VM_FRAME } from './data/vmconfig.js';
 

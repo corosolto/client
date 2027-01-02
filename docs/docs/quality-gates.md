@@ -308,7 +308,7 @@ invariante está cega.
 :::
 
 `tools/eval/mat-check.mjs:18-27` resolve isso da forma mais direta possível: o corpo do
-`fixVmMaterials` é **recortado do `game.js` e executado** sobre um material-sonda. Se o
+`fixVmMaterials` é **recortado do `montagem-da-arma.js` e executado** sobre um material-sonda. Se o
 código mudar, a régua muda junto. *"uma régua que carrega uma CÓPIA da regra mente no dia
 em que a regra muda."*
 

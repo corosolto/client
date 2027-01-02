@@ -166,7 +166,7 @@ const ids = await page.evaluate(async (cfg) => {
              fechava, mas ao preço de levar a SVD de 164 para ~180 e começar a queimar a
              madeira clara; subir o piso do chão mexe só no que está virado para baixo,
              que é onde o defeito estava. Medido: uzi 26,7 -> 17,9 % e a SVD anda 3 de
-             luma. É o mesmo raciocínio do `gnd` de `_buildEnv` (game.js:1246), que
+             luma. É o mesmo raciocínio do `gnd` de `_buildEnv` (montagem-da-arma.js), que
              também existe para o lado escuro não fechar em preto. */
           const t = Math.pow(1 + sy, 6);
           r = 0.22 * (1 + 2.2 * t); g = 0.225 * (1 + 2.2 * t); b = 0.235 * (1 + 2.0 * t);
