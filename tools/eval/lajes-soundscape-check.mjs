@@ -58,9 +58,10 @@ try {
   }));
   writeFileSync(join(temp, 'public/js/data/javaporcos_audio.js'), `export const JAVAPORCO_GRAVACOES = ${JSON.stringify(samples)};\n`);
   // `fetch-audio.sh` termina em `ensure-map-soundscapes.mjs` (issue #696), que lê os ids
-  // do registro de mapas: a árvore de teste precisa dele e do `maps.js` para não cair em ERR_MODULE_NOT_FOUND.
+  // do catálogo do jogo: a árvore de teste precisa dos dois arquivos.
   copyFileSync(join(root, 'tools/audio/map-ids.mjs'), join(temp, 'tools/audio/map-ids.mjs'));
-  copyFileSync(join(root, 'public/js/maps.js'), join(temp, 'public/js/maps.js'));
+  mkdirSync(join(temp, 'public/jogo'));
+  copyFileSync(join(root, 'public/jogo/catalogo.json'), join(temp, 'public/jogo/catalogo.json'));
   copyFileSync(join(root, 'tools/audio/ensure-map-soundscapes.mjs'), join(temp, 'tools/audio/ensure-map-soundscapes.mjs'));
   copyFileSync(join(root, 'tools/audio/migrar-manifesto.mjs'), join(temp, 'tools/audio/migrar-manifesto.mjs'));
   copyFileSync(join(root, 'public/js/audio_manifest.js'), join(temp, 'public/js/audio_manifest.js'));
