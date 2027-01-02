@@ -17,7 +17,7 @@ if(mutant){
  assert.equal(source.split(before).length-1,1,'mutation has unique real target');source=source.replace(before,after);
  console.log('Mutação aplicada: '+mutant);
 }
-const boundary="this.portas.carregarBoarding?.()";
+const boundary="this.portas.carregarBoarding()";
 assert.equal(source.split(boundary).length-1,1,'one actual dynamic stage boundary');
 let now=100000,serial=0;
 const descriptor=Object.getOwnPropertyDescriptor(globalThis,'performance');

@@ -10,3 +10,6 @@
 - Local proof setup: install verified Studio packs under `.proof/packs`; expose the installed Playwright through `.proof/prefix/lib/node_modules`; start `tools/eval/serve.mjs` and set `BASE` to its loopback URL. Do not target production.
 - `eval:javaporcospassada` and `eval:javaporcosidentidade` need a browser run against `BASE`; preserve the browser lock and record platform-only skips.
 - This adapter is temporary until the match assembly slice provides a shared construction point. Preserve lazy loading and the pure-game boundary when integrating it.
+- Architecture review: wait for #1959 to reach staging before bringing staging into this branch once; the next push is held. Apply the revised PR body after synchronization, using `Owner: rubenmarcus` without a mention.
+- Against base `607caa0d6`, the map-quality, audio-manifest, graffiti-layout, decal-ink, map-surface and Córrego checks reproduce locally; emote and posture baseline browser results remain unverified.
+- The current CI run was cancelled. Confirm completed Javaporcos and Flávio browser jobs for HUD, Space-key skip and boarding on the final head. The existing browser scripts do not dispatch Space; add and validate that coverage before claiming it.

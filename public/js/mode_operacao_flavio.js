@@ -757,10 +757,8 @@ export class OperacaoFlavio {
       && this.cinematic === sessao && this.cinematicActive && this.game.state === 'roundEnd'
       && this._elapsedCinematic() < 9;
     if (!this.portas.carregarBoarding) return;
-    this.portas.carregarBoarding?.()
-      .then((modulo) => {
-        if (!modulo) return;
-        const { FlavioBoarding } = modulo;
+    this.portas.carregarBoarding()
+      .then(({ FlavioBoarding }) => {
         if (!atual()) return;
         const boarding = (this._boarding ??= new FlavioBoarding(this.game));
         return boarding.start(this.vip, def, atual).then((ok) => {
