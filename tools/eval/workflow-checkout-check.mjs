@@ -21,9 +21,17 @@
          checkout no default branch mistura artefato e ferramenta de revisões diferentes.
 
    Mutantes: checkout-pesado, registro-orfao, merge-sem-blob, steam-source-default.
-   Uso: node tools/eval/workflow-checkout-check.mjs [--mutante=<nome>]
+   Uso: node tools/eval/workflow-checkout-check.mjs [--mutante=<nome> | --mutantes]
    ============================================================================ */
 import { readFileSync, existsSync } from 'node:fs';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'checkout-pesado': /✗.* CL1 ci\.yml: o checkout do job `dco`/,
+  'registro-orfao': /✗.* CL0 ci\.yml: o job `job-que-sumiu`/,
+  'merge-sem-blob': /✗.* CL2 autofix\.yml: o job `autofix`/,
+  'steam-source-default': /✗.* CL3 steam-preflight\.yml: o checkout de `prepare`/,
+});
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const MUTANTES = { 'checkout-pesado': 'CL1', 'registro-orfao': 'CL0', 'merge-sem-blob': 'CL2', 'steam-source-default': 'CL3' };
@@ -36,6 +44,7 @@ const REGISTRO = {
   'csbrasil-bot-pr-classify.yml': ['classify'],
   'autofix.yml': ['varredura'],
   'ui-regression.yml': ['classify'],
+  'cf-preview.yml': ['decide'],
 };
 if (MUT === 'registro-orfao') REGISTRO['ci.yml'] = [...REGISTRO['ci.yml'], 'job-que-sumiu'];
 const MESCLAM = { 'autofix.yml': ['autofix'] };
@@ -85,7 +94,7 @@ for (const [arquivo, jobs] of Object.entries(REGISTRO)) {
   let fonte = readFileSync(caminho, 'utf8');
   if (MUT === 'checkout-pesado' && arquivo === 'ci.yml') {
     const i = fonte.indexOf('\n  dco:');
-    fonte = fonte.slice(0, i) + fonte.slice(i).replace(/\n\s+filter: blob:none/, '');
+    fonte = fonte.slice(0, i) + fonte.slice(i).replace(/\n\s+filter: blob:none/, '').replace(/\n\s+sparse-checkout: .*/, '');
   }
   const porJob = corpos(fonte);
   for (const job of jobs) {

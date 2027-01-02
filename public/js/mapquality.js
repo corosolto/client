@@ -22,11 +22,28 @@ let _sombraDegrau = null;
 export function definirSombraDegrau(d) { _sombraDegrau = d === 'baixa' ? 'low' : null; }
 
 // Fator do corte de vegetação: 1 = a distância que o mapa pediu, 0,3 = um terço dela. Quem
-// escreve é a escada adaptativa; quem lê é o `atualizaCortes` do mapprops.
+// escreve é a escada adaptativa; quem lê é o `atualizaCortes`.
 let _mato = 1;
 export function definirCorteVegetacao(f) { _mato = Math.max(0.2, Math.min(1, Number(f) || 1)); }
 export const corteVegetacao = () => _mato;
 export const sombraDegrau = () => _sombraDegrau;
+
+/* Corte por distância dos lotes que pediram (PropBatch `opts.cortes`). Roda uma vez por
+   quadro DESENHADO; é um laço sobre algumas dezenas de malhas, sem alocar nada. */
+export function atualizaCortes(root, camX, camZ) {
+  const lista = root && root.userData.__cortes;
+  if (!lista) return 0;
+  const f = corteVegetacao();
+  let ocultos = 0;
+  for (const im of lista) {
+    const dx = im.userData.corteX - camX, dz = im.userData.corteZ - camZ;
+    const lim = im.userData.corte * f;
+    const dentro = (dx * dx + dz * dz) <= lim * lim;
+    if (im.visible !== dentro) im.visible = dentro;
+    if (!dentro) ocultos++;
+  }
+  return ocultos;
+}
 
 // o mapa continua tunando o que é DELE (extensão da câmera, bias); o tamanho é deste orçamento
 export function aplicaSombraSol(sun, quality = qualidadeAtual()) {

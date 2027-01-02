@@ -19,9 +19,9 @@ concurrency:
   group: smoke-web-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+# Conexão muda ou abaixo de 1 MB/s: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
@@ -61,12 +61,21 @@ jobs:
           else
             echo "pronto=true" >> "$GITHUB_OUTPUT"
           fi
-      # Leve: só árvore e commits; os blobs vêm sob demanda (o package.json, se mudou).
+      # Leve: história sem blob e, no disco, tudo menos imagem, modelo e vídeo (CL1 e CL4).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 10
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout: |
+            /*
+            !*.png
+            !*.glb
+            !*.webp
+            !*.webm
+            !*.jpg
+            !*.mp4
+          sparse-checkout-cone-mode: false
       # PR para a main e etiqueta `ci-completo` rodam tudo, diga o filtro de caminho o que disser. Etiqueta ilegível também.
       - name: Este PR tem que rodar tudo?
         id: completo

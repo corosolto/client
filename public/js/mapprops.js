@@ -4,7 +4,7 @@
 // renders fine before (or without) the Mint-generated assets exist.
 import * as THREE from 'three';
 import { assetUrl } from './data/asseturl.js';
-import { corteVegetacao } from './mapquality.js';
+export { atualizaCortes } from './mapquality.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -410,21 +410,4 @@ export function memoTex(fn) {
     if (t === undefined) { t = fn(...a); cache.set(k, t); }
     return t;
   };
-}
-
-/* Corte por distância dos lotes que pediram (PropBatch `opts.cortes`). Roda uma vez por
-   quadro DESENHADO; é um laço sobre algumas dezenas de malhas, sem alocar nada. */
-export function atualizaCortes(root, camX, camZ) {
-  const lista = root && root.userData.__cortes;
-  if (!lista) return 0;
-  const f = corteVegetacao();
-  let ocultos = 0;
-  for (const im of lista) {
-    const dx = im.userData.corteX - camX, dz = im.userData.corteZ - camZ;
-    const lim = im.userData.corte * f;
-    const dentro = (dx * dx + dz * dz) <= lim * lim;
-    if (im.visible !== dentro) im.visible = dentro;
-    if (!dentro) ocultos++;
-  }
-  return ocultos;
 }

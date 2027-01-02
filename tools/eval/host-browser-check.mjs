@@ -22,7 +22,7 @@ const mut = arg('mutante');
 if (mut && !['fetch-direto', 'jogo-parado', 'sem-host', 'sem-consentimento', 'saida-muda', 'rota-cortada'].includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'jogo-parado': ['HB2'], 'sem-host': ['HB1'], 'sem-consentimento': ['HB4'], 'saida-muda': ['HB6'], 'rota-cortada': ['HB1'] })[mut] || null;
 const GRAVA = arg('grava'), SEMENTE = Number(arg('semente') || 7), QUADRO = Number(arg('quadro') || 0);
-/* Cada quadro simula no máximo PASSO_TETO passos de 0,05 s (main.js): em máquina lenta o jogo anda menos que a parede. */
+/* Cada quadro simula no máximo PASSO_TETO passos de 0,05 s (loop-partida.js). */
 const CORRE_S = 0.5, TETO_CORRE_MS = 20_000;
 
 const ANONIMAS = new Set(['telemetry', 'match', 'funnel', 'perf', 'pick', 'acquisition', 'presence', 'train-frames']);
@@ -138,7 +138,7 @@ const casos = {
   async HB2() {
     const m = await mundo({ comHost: false, bloqueia: true,
       mexeMain: (s) => (mut === 'fetch-direto' ? troca(s, "host.medicao.contou('game_loaded');", "host.medicao.contou('game_loaded'); fetch('/api/telemetry', { method: 'POST', body: '{}' }).catch(() => {});")
-        : mut === 'jogo-parado' ? troca(s, 'game.update(passo, ultimo,', "if (game.state !== 'live') game.update(passo, ultimo,") : s) });
+        : mut === 'jogo-parado' ? troca(s, 'game.update(dt, render, dtObjetivo);', "if (game.state !== 'live') game.update(dt, render, dtObjetivo);") : s) });
     await m.pagina.goto(`${base}/?auto=E,`, { waitUntil: 'domcontentloaded' });
     const fim = await jogaAteOFim(m);
     if (arg('foto')) await m.pagina.screenshot({ path: arg('foto') });

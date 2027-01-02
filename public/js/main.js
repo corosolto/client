@@ -30,6 +30,7 @@ import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
 import { sorteioDoElenco, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads } from './escolhas-da-partida.js';
 import { economiaLigada } from './economia-partida.js';
+import { avancarQuadro } from './loop-partida.js';
 import { urlDeSaidaDoCenario } from './cenarios.js';
 import { VERSION } from './version.js';
 import { stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
@@ -2343,12 +2344,9 @@ const clock = new THREE.Clock();
 // Descarte o intervalo da aba oculta ao retomar o quadro.
 document.addEventListener('visibilitychange', () => clock.getDelta());
 let menuAngle = 0;
-/* #295: o clamp de 50 ms é teto POR PASSO, não por frame. Como teto por frame ele
-   descartava metade do tempo real abaixo de 20 FPS e o jogo virava câmera lenta.
-   Fatia o frame em passos de ≤ 50 ms (mesma semântica por passo) com teto de
-   fatias — máquina que não acompanha descarta o excesso em vez de acumular
-   dívida (espiral da morte). */
-const PASSO_TETO = 4;
+function atualizarPartida(dt, render, dtObjetivo) {
+  game.update(dt, render, dtObjetivo);
+}
 
 /* ESCADA ADAPTATIVA. A detecção de máquina fraca roda uma vez no boot; mapa caro, partida
    cheia e fumaça acontecem depois. Ver docs/QUALIDADE-ADAPTATIVA.md. */
@@ -2451,14 +2449,7 @@ function loop(agoraMs = performance.now()) {
   hdPartida.iniciaQuadro();
   if (game && !game.preparando && !csOpen && hdPartida.segura) game.update(0, true);
   else if (game && !game.preparando && !csOpen) {
-    let resto = dtReal;
-    for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
-      const passo = Math.min(0.05, resto);
-      resto -= passo;
-      const ultimo = resto <= 1e-6 || n === PASSO_TETO - 1;
-      // O último passo desenha e entrega ao cronômetro os segundos que a física descartou.
-      game.update(passo, ultimo, passo + (ultimo ? resto : 0));
-    }
+    avancarQuadro(dtReal, atualizarPartida);
   } else if (!game) {
     aqueceMenu();
     if (!splashAtiva && menuPronta === menuScene) {

@@ -7,7 +7,6 @@ import { ajustarAnisotropia } from './textures.js';
 import { MAPS, resolveMapId } from './maps.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
 import { criarOperacaoFlavio } from './mode_operacao_flavio.js';
-import { atualizaCortes } from './mapprops.js';
 import { buildCharacter, poseCharacter, byId, CHARACTERS, charWeapon, podeNoLado } from './characters.js';
 import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver } from './glbchars.js';
 import { weaponModel, weaponCFG, hasWeapon, preloadWeapons, ONE_HANDED, WEAPON_IDS, PISTOLS, gripPoints } from './weapons.js';
@@ -32,7 +31,6 @@ import { factionColor, factionInk } from './factions.js';
 import { ESPELHO } from './paleta.js';
 import { PlayerRecorder } from './botbrain/recorder.js';   // BOTBRAIN: grava (estado→ação) do jogador (só quando recordTraining)
 import { BotBrain } from './botbrain/brain.js';            // BOTBRAIN: inferência (rede treinada rodando no bot)
-import { createSoundscape } from './soundscape.js';        // vida 1: áudio ambiente por mapa (world.sound)
 import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não roda a passada de grafite (ver o cabeçalho de grafitar)
 import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe, limparTexturas } from './authoredvm.js';
 import { VM_RUNTIME } from './vmlaunch.js';
@@ -53,6 +51,7 @@ import {
 } from './bot-regras.js';
 import { comBots } from './bots.js';
 import { comGranadas } from './granadas.js';
+import { avancarPartida } from './loop-partida.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexLajesRaycast } from './lajes_raycast_index.js';
@@ -4126,6 +4125,7 @@ export class Game extends comGranadas(comMovimento(comBots({
   _teamMarkTex() { return null; }
   _ensureDolly() { return null; }
   _tickDolly() {}
+  _apresentarQuadro() {}
   _dollyDescartado() {}
   // Telas de morte, clarão e aviso: telas-da-partida.js, para quem vê a partida.
   _banner() {}
@@ -5108,102 +5108,13 @@ export class Game extends comGranadas(comMovimento(comBots({
 
   /* ================= main update ================= */
   update(dt, render = true, dtObjetivo = dt) {
-    /* Descartado continua em `game` durante o preload do próximo ("jogar de novo"), e o rAF
-       segue chamando: sem esta saída o puffFx já nulo derrubava o loop (#1407/#1408). */
+    // O rAF ainda chama a partida descartada durante o preload da revanche (#1407/#1408).
     if (this.paused || this._disposed) return;
-    /* O `dt` chega e vai embora inteiro: o hit-stop do headshot saiu com a replay cam,
-       porque escalar o relógio vazava para física, tiro e rede (BUG-142). */
-    this.time += dt;
-    // Snapshot ANTES de mover: aplicar depois renderizaria o frame com o mundo de ontem.
-    if (this.online) this._mp?.applySnapshot();
-    /* Máquina de rodada local só roda OFFLINE: duas girando são dois árbitros, e o cliente
-       mostraria um placar que ninguém mais vê. */
-    if (this.online) { /* servidor manda */ }
-    else if (this.state === 'countdown' && this.time >= this.stateUntil) {
-      this.state = 'live';
-      this._banner(frase('valendo'), 'A treta está liberada');
-    } else if (this.state === 'live') {
-      /* game.js:5843 — DOIS RITMOS, UM ESTADO 'live'.
-         ABATE  : o round é uma janela de tempo (99 s) que o alvo de abates pode encurtar.
-         CAPTURA: o round NÃO tem janela de tempo. Ele fecha por ALVO DE BANDEIRAS
-                  (_checkPace levanta `_roundOverPedido`) ou por dominação (_ctfWin). O
-                  que corre aqui é o relógio da PARTIDA — e ele não zera entre rodadas.
-         Antes desta rodada eram os dois com o MESMO `timeLeft` de 99 s, e foi isso que o
-         dono viu e reclamou ("captura estava com cronometragem — isso não acontece em
-         CTF"). Antes DISSO, o CAPTURA não fechava partida nenhuma. As duas coisas estão
-         cobradas agora pela UI4, cada uma com a sua mutação. */
-      if (this.objective) {
-        this.objective.update(dt, dtObjetivo);
-        if (this.world.mode === 'escort' && this.state === 'live') {
-          this.timeLeft -= dt;
-          if (this.timeLeft <= 0) this._endRound(this.objective.state?.winner || 'E');
-        }
-      } else if (this.ctf) {
-        this._updateCTF(dt);
-        this.ctfMatchLeft -= dt;
-        /* `_updateCTF` pode fechar o round neste quadro; a guarda evita crédito duplo. */
-        if (this.state === 'live' && (this._roundOverPedido || this.ctfMatchLeft <= 0)) {
-          this._roundOverPedido = false;
-          this._endRound();
-        }
-      } else {
-        this.timeLeft -= dt;
-        if (this.timeLeft <= 0) this._endRound();
-      }
-    } else if (this.state === 'roundEnd' && this.time >= this.stateUntil) {
-      if (this._fimDaPartida()) this._endMatch();
-      else this._startRound();
-    }
-    if (!this.dedicated) this._updatePlayer(dt);   // servidor dedicado: não há jogador local
-    // espectador: sem _updatePlayer o viewmodel ficaria parado na pose de construção (BUG-110)
-    else if (this.vm && this.vm.root) this.vm.root.visible = false;
-    if (this._recorder && this._recordEnabled) {
-      this._recorder.tick(dt);
-      // envio PERIÓDICO (~300 frames ≈ 30s de jogo vivo): coleta contínua sem depender de
-      // terminar a partida — jogar já grava dado. O fim da partida (_endMatch) manda o resto.
-      if (this._recorder.count >= 300) this._flushTraining();
-    }
-    for (const b of this.bots) this._updateBot(b, dt);
-    this.objective?.updatePresentation(dt);
-    if (this.espectando()) this._mp.cameraEspectador();   // segue o corpo interpolado a cada quadro, não a cada snapshot (BUG-117)
-    this._updatePickups();
-    this._updateFx(dt);
-    this._updateDoors(dt);
-    this._updateGrenades(dt);
-    /* #295: o main.js fatia frames longos em vários update() — só o ÚLTIMO
-       passo desenha; render no meio multiplicaria custo de GPU em FPS baixo. */
+    avancarPartida(this, dt, dtObjetivo);
+
+    // Só o último passo do quadro desenha (#295).
     if (!render) return;
-    // vegetação longe some (mapprops `cortes`): é desenho, então mora depois do portão
-    atualizaCortes(this.world.root, this.camera.position.x, this.camera.position.z);
-    // HUD e radar são DESENHO, não estado: ficam DEPOIS do portão. Antes rodavam em todo passo —
-    // 57 operações de Canvas2D por quadro exibido a 5 FPS (régua tools/eval/passo-sim-check.mjs).
-    this._updateHud();
-    this._updateRadar();
-    this._sincronizarArmaduraVisual();
-    // hint de pointer lock: visível só quando o jogo está ativo mas sem lock
-    if (this.el.lockHint)
-      this.el.lockHint.classList.toggle('hidden',
-        this.testMode || this.mobile || this.paused || this._ponteiroPreso() || this.espectando() ||
-        (this.state !== 'live' && this.state !== 'countdown'));
-    this._rafFrames = (this._rafFrames || 0) + 1;   // fps REAL de render (lido pelo overlay de rede)
-    this._lente?.desenha(this.renderer, this.scene, this.camera, this.vmCamera, this._zoomFov(this.player.weapon));
-    if (this._lente?.aberta > 0.88) this.el.crosshair.style.display = 'none';
-    this.renderer.render(this.scene, this.camera);
-    // VM overlay SEM pós (quality low / ?bloom=0): o composer não existe, então desenha
-    // a vmScene por cima do mundo aqui (com pós, o RenderPass do bloom.js já faz isso).
-    if (!this.renderer.__postPatched && this.vmScene) {
-      const r = this.renderer;
-      r.autoClear = false; r.clearDepth();
-      r.render(this.vmScene, this.vmCamera);
-      r.autoClear = true;
-    }
-    if (this._flashCapturar) { this._tickCegueiraJogador(); this._capturarRetida(); }
-    this._tickDolly(dt);
-    this.world.ambience?.update(dt, this.player.pos);
-    const mapSound = this.sfx.pack?.mapSoundscapes?.[this._mapId] || this.world.sound;
-    if (!this.soundscape && mapSound) this.soundscape = createSoundscape(this.sfx, mapSound);
-    this.soundscape?.update(dt, this.player.pos);
-    this.world.update?.(dt, this.time);
+    this._apresentarQuadro(dt);
   }
 
   /* ================= teardown ================= */

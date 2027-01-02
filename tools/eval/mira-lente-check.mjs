@@ -27,7 +27,7 @@ const MUTANTES = {
   'precisao-pela-lente': ['ML4', JOGO, 'const z1 = zMundo;', 'const z1 = this._zoomFov(p.weapon);'],
   'cone-espera-a-arma': ['ML4', JOGO, 'adsF, bloom: this.bloom, scoped: p.scoped }', 'adsF, bloom: this.bloom, scoped: this._lente?.ligada ? this._lente.f === 1 : p.scoped }'],
   'giro-de-quadril': ['ML4', JOGO, '(this._zoomFov(this.player.weapon) - this.camera.fov) * l.f', '0'],
-  'sem-cruz': ['ML5', JOGO, 'this._lente?.aberta > 0.88', 'this.player.scoped'],
+  'sem-cruz': ['ML5', 'js/quadro-da-partida.js', 'this._lente?.aberta > 0.88', 'this.player.scoped'],
   'baixa-no-tiro': ['ML6', JOGO, 'this._lente?.segura(this.time);', ''],
   'sem-coice': ['ML6', L, 'ads.off[2] = COICE[2] * coice;', ''],
   'coice-seco': ['ML6', L, 'Math.max(coice, this.batida * Math.exp(-dt / COICE_TAU))', 'coice'],
