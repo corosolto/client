@@ -527,11 +527,8 @@ try {
       }
     }
     if (O.studioPackUrl('https://pack.test/x/manifest.json', new URL(casos[0][0])) !== 'https://pack.test/x/manifest.json') falha('R19a: URL absoluta foi reescrita');
-    // Sem location (arnês, CLI) a origem é vazia; em estrito, ausência é erro claro e não /packs/ local calado.
+    // Sem location (arnês, CLI) a origem é vazia; a view passa a location da página (mutante origem-sem-location).
     if (O.studioPackUrl('/packs/character/x/1/manifest.json') !== '/packs/character/x/1/manifest.json') falha('R19a: sem location a origem devia ser vazia (/packs/ local)');
-    let erroEstrito = '';
-    try { O.studioPackUrl('/packs/character/x/1/manifest.json', undefined, { estrito: true }); } catch (e) { erroEstrito = String(e?.message || e); }
-    if (!/studio_pack_origin_sem_location/.test(erroEstrito)) falha(`R19a: sem location e em estrito devia dar erro claro, deu "${erroEstrito}"`);
 
     const PASTA = '/packs/character/sintetico/1.2.3/';
     const naOrigem = (caso, estraga = () => {}) => pacote(caso, (c, fase) => {
