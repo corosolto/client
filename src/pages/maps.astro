@@ -98,7 +98,7 @@ const MAP_EN: Record<string, { nome: string; resumo: string; detalhe: string }> 
       'and boards after three seconds at the aircraft stairs.',
   },
 };
-const en = (id: string) => MAP_EN[id];
+const en = (id: string) => MAP_EN[id] ?? MAPAS.find((m) => m.id === id)!.en!;
 
 const nCtf = MAPAS.filter(m => m.ctf).length;
 const nRounds = MAPAS.length - nCtf;

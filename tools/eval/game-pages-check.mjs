@@ -133,8 +133,9 @@ contract(SSR_BASE ? 'AEO entregue no Workers' : 'AEO entregue na Vercel', () => 
 });
 // A vitrine deve cobrir exatamente os mapas selecionáveis, com o modo inicial real.
 const playable = MAP_IDS_JOGAVEIS.map(id => ({ id, name: MAPS[id].name, ctf: MAPS[id].ctfMode === true }));
-const editorial = readFileSync(new URL('src/data/jogo.ts', root), 'utf8').split('export const MAPAS: Mapa[] = [')[1].split('export const GRUPOS')[0];
-const defaults = new Map([...editorial.matchAll(/["']?id["']?:\s*["']([^"']+)["'][^{}]*["']?ctf["']?:\s*(true|false)/g)].map(m => [m[1], m[2] === 'true']));
+await import('./ts-resolve.mjs');
+const { MAPAS } = await import('../../src/data/jogo.ts');
+const defaults = new Map(MAPAS.map(m => [m.id, m.ctf]));
 const cards = nodes(pages.mapas).find(n => n['@type'] === 'ItemList').itemListElement;
 contract('catálogo: todos os mapas selecionáveis', () => {
   assert.equal(cards.length, playable.length);

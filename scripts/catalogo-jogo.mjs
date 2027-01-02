@@ -1,12 +1,18 @@
 /* Grava public/jogo/catalogo.json: personagens, armas, mapas, facções e rotas, lidos dos módulos
    executados. Site e servidor leem este arquivo; ninguém lê o código do jogo com expressão regular.
      node scripts/catalogo-jogo.mjs [--check] */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CATALOGO = 'public/jogo/catalogo.json';
+
+/* Texto do site de quem tem pasta própria: public/js/mapas/<id>/site.js. */
+async function textoNoSite(id) {
+  const arquivo = path.join(RAIZ, 'public/js/mapas', id, 'site.js');
+  return existsSync(arquivo) ? { site: (await import(pathToFileURL(arquivo).href)).default } : {};
+}
 
 export async function montaCatalogo() {
   await import('../tools/eval/harness.mjs');   // página de mentira: characters.js lê `location` ao carregar
@@ -16,7 +22,7 @@ export async function montaCatalogo() {
     contrato: 1,
     personagens: CHARACTERS.map(({ id, name, team, tribe, lados, passe, blurb }) => ({ id, nome: name, time: team, tribo: tribe, lados, passe, blurb })),
     armas: Object.entries(WEAPONS).map(([id, a]) => ({ id, nome: a.name, curto: a.short, dano: a.dmg, pente: a.mag, reserva: a.reserve, cadencia: a.rate })),
-    mapas: Object.entries(MAPS).map(([id, m]) => ({ id, nome: m.name, modo: m.objectiveMode || (m.ctfMode ? 'ctf' : 'rounds'), parado: MAPAS_PARADOS.has(id), categorias: MAP_CATS[id] || [] })),
+    mapas: await Promise.all(Object.entries(MAPS).map(async ([id, m]) => ({ id, nome: m.name, modo: m.objectiveMode || (m.ctfMode ? 'ctf' : 'rounds'), parado: MAPAS_PARADOS.has(id), categorias: MAP_CATS[id] || [], ...await textoNoSite(id) }))),
     faccoes: FACTIONS,
     rotas: ROTAS_HUB,
   };

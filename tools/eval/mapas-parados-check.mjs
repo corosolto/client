@@ -182,12 +182,12 @@ if (MAINSRC) {
 }
 
 // MP6 — catálogo do site não pode anunciar mapa que não dá para jogar
-const CATALOGOS = ['src/data/jogo.ts', 'src/pages/mapas.astro', 'src/pages/maps.astro'];
+const CATALOGOS = ['src/data/jogo.ts', 'src/data/mapas-em-pasta.generated.ts', 'src/pages/mapas.astro', 'src/pages/maps.astro'];
 for (const rel of CATALOGOS) {
   const txt = ler(rel);
   if (!txt) continue;
   for (const id of PARADOS) {
-    if (new RegExp(`id: ?'${id}'|id: ?"${id}"`).test(txt)) {
+    if (new RegExp(`"?id"?: ?'${id}'|"?id"?: ?"${id}"`).test(txt)) {
       falhas.push(`MP6 ${rel} ainda anuncia o mapa parado '${id}'`);
     }
   }
