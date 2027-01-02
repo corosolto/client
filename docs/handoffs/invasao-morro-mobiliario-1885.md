@@ -14,5 +14,6 @@
 - `node tools/eval/invasao-moveis-colisao-check.mjs` mede a cobertura e o apoio reais; `--mutantes` restaura cada defeito em memória.
 - No ponto dos sacos o tiro atravessava a pilha; depois da mudança encontra a geometria. No ponto dos tijolos o desnível medido passou de 0,20 m a 0,01 m.
 - A régua cobre pontos da área antes desenhada, não toda a extensão do colisor; discrepâncias preexistentes nas pontas continuam fora do escopo.
+- Revisão do bot: `invasao-moveis-sorte-check.mjs` mede sementes por posição e faces emitidas, com mutantes; a régua de colisão recusa controles de importação e substituição quebradas.
 - A crítica visual também apontou padrão preto denso nos tijolos; as referências artísticas não foram encontradas e não houve aprovação visual independente.
 - Antes do merge: conferir CI e revisões no head final; a arquitetura fará a integração. A aprovação artística ainda está pendente.

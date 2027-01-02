@@ -11,6 +11,11 @@ if (process.argv.includes('--mutantes')) {
     if (child.status !== 1 || !child.stdout.includes(`FALHA ${kind}`)) throw Error(`mutante ${kind} não detectado: ${child.status}\n${child.stdout}\n${child.stderr}`);
     console.log(`mutante ${kind}: detectado`);
   }
+  for (const [control, marker] of [['nao-aplica', 'mutação não aplicada'], ['sem-alteracao', 'mutação não alterou a fonte'], ['import-quebrado', 'ERR_MODULE_NOT_FOUND']]) {
+    const child = spawnSync(process.execPath, [new URL(import.meta.url).pathname, '--mutante=areia', `--controle=${control}`], { encoding: 'utf8' });
+    if (child.status === 0 || !child.stderr.includes(marker) || child.stdout.includes('FALHA areia')) throw Error(`controle ${control} não detectado: ${child.status}\n${child.stdout}\n${child.stderr}`);
+    console.log(`controle ${control}: recusado`);
+  }
   process.exit(0);
 }
 if (mutant && !['areia', 'tijolos'].includes(mutant)) throw Error(`mutante desconhecido: ${mutant}`);
@@ -20,9 +25,18 @@ if (mutant) {
     areia: ['[[0, 4, 0.36], [1, 4, 0.35], [2, 4, 0.34]]', '[[0, 4, 0.36], [1, 4, 0.35], [2, 3, 0.34]]'],
     tijolos: ['i < 5; i++) b.caixa(-0.41 + i * 0.295, -0.26', 'i < 4; i++) b.caixa(-0.1 + i * 0.295, -0.26'],
   };
-  const [after, before] = changes[mutant];
+  let [after, before] = changes[mutant];
+  if (process.argv.includes('--controle=nao-aplica')) after = '__mutacao_ausente__';
+  if (process.argv.includes('--controle=sem-alteracao')) before = after;
   if (source.split(after).length !== 2) throw Error(`mutação não aplicada: ${mutant}`);
-  const changed = source.replace(after, before).replaceAll(/from '(\.\/[^']+)'/g, (_, relative) => `from '${new URL(relative, file).href}'`);
+  const mutated = source.replace(after, before);
+  if (mutated === source) throw Error(`mutação não alterou a fonte: ${mutant}`);
+  let changed = mutated.replaceAll(/from '(\.\/[^']+)'/g, (_, relative) => `from '${new URL(relative, file).href}'`);
+  if (process.argv.includes('--controle=import-quebrado')) {
+    const resolved = new URL('./kit_favela_costura.js', file).href;
+    if (!changed.includes(resolved)) throw Error('controle de importação não aplicado');
+    changed = changed.replace(resolved, new URL('./__mutante_ausente__.js', file).href);
+  }
   MOVEIS[mutant] = (await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`)).MOVEIS[mutant];
 }
 const { THREE, initTextures, bootGame } = await import('./harness.mjs');
