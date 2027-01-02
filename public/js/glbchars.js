@@ -29,6 +29,7 @@ import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from '.
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
 import { studioSkeletonMismatch } from './studio-skeleton.js';
 import { CHARACTER_PALM_FITS } from './data/character-palm-fits.js';
+import { morfaMaos } from './porte-maos.js';
 import { Porte3P, porteLigado, porteCurtoLigado, temPorte } from './porte3p.js';
 
 // Character ids that have a real model under public/models/characters/<id>.glb.
@@ -1251,8 +1252,9 @@ export function buildCharacterModel(def, opts = {}) {
       // Lâmina tem porte próprio (TP_CARRY_BLADE) tanto na vitrine quanto no jogo: com o
       // porte de cano a faca saía apontada pra frente na horizontal.
       const faca = BLADES.has(opts.weaponId);
+      const dollynhoP90 = !skin && def.id === 'dollynho' && opts.weaponId === 'p90';
       const cd = faca ? TP_CARRY_BLADE
-        : opts.preview && !comPorte ? (ONE_HANDED.has(opts.weaponId) ? [4, 26] : [-14, 40]) : null;
+        : opts.preview && !comPorte && !dollynhoP90 ? (ONE_HANDED.has(opts.weaponId) ? [4, 26] : [-14, 40]) : null;
       const carry = new THREE.Quaternion().setFromEuler(cd
         ? new THREE.Euler(cd[0] * Math.PI / 180, cd[1] * Math.PI / 180, 0, 'YXZ')
         : new THREE.Euler(TP_CARRY_PITCH, TP_CARRY_YAW, 0, 'YXZ'));
@@ -1285,6 +1287,16 @@ export function buildCharacterModel(def, opts = {}) {
       // 2) POSIÇÃO: no centro medido da PALMA, não na origem do osso (que é o PULSO).
       // É a diferença entre "a mão segura a arma" e "a arma flutua perto da mão" (C7).
       const palmLocal = measurePalmLocal(model, handBone, curlRs);
+      if (dollynhoP90 || (!skin && def.id === 'dollynho' && opts.weaponId === 'pistol')) {
+        model.traverse(o => {
+          if (o.isSkinnedMesh && o.skeleton.bones.includes(handBone)) {
+            ctrl.luvasDollynho = morfaMaos(o, 'dollynho');
+            const { mao_Right, mao_Left } = o.morphTargetDictionary;
+            o.morphTargetInfluences[mao_Right] = o.morphTargetInfluences[mao_Left] = 1;
+          }
+        });
+        if (ctrl.luvasDollynho) palmLocal.set(0, 0.14, 0.052).divideScalar(handBone.getWorldScale(_v).x);
+      }
       const palmW = handBone.localToWorld(palmLocal.clone());
       // 3) FOLGA: se a palma nasce dentro da silhueta do corpo, empurra a arma pra fora
       // na medida exata (Dollynho: 25 cm dentro da garrafa; humano típico: 0).
@@ -2401,6 +2413,15 @@ class CharController {
         _deltaMundo(torso.spines[0], -sinY, 0, -cosY, -this._leanK);
         if (torso.spines[1]) _deltaMundo(torso.spines[1], -sinY, 0, -cosY, -this._leanK * 0.5);
       }
+      if (this.luvasDollynho && this.weaponId === 'p90' && torso.lHand && !this.emotando && !this._upperName) {
+        const apoio = pesoDaAcao(this.actions.idle) * (1 - this.reloadK);
+        if (apoio > 0) {
+          this._guardarTpPose(torso.lHand);
+          this._tpFrontPoseAtiva = true;
+          _deltaMundo(torso.lHand, 0, 1, 0, 0.8 * apoio);
+          _deltaMundo(torso.lHand, cosY, 0, -sinY, 0.5 * apoio);
+        }
+      }
       /* PORTE DE 1 MÃO: desce o braço direito, dobra o cotovelo e tira a mão esquerda da
          frente. Exceções anatômicas usam `bodyId`: `charId` vira o id da skin nas skins
          Mint e fazia todas as variantes do Canarinho furarem P1H_SKIP/IK_L_SKIP. O
@@ -2421,6 +2442,15 @@ class CharController {
         this._tpFrontPoseAtiva = !!this._tpFrontPose?.length;
         if (rArm) _deltaMundo(rArm, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_ARM : P1H_ARM) * k1);
         if (rFore) _deltaMundo(rFore, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_FORE : P1H_FORE) * k1);
+        if (this.luvasDollynho && rArm && torso.lArm && torso.lFore) {
+          this._guardarTpPose(torso.lArm);
+          this._guardarTpPose(torso.lFore);
+          _deltaMundo(rArm, cosY, 0, -sinY, 0.24 * k1);
+          _deltaMundo(rArm, 0, 1, 0, -0.4 * k1);
+          _deltaMundo(torso.lArm, 0, 1, 0, 0.78 * k1);
+          _deltaMundo(torso.lArm, cosY, 0, -sinY, 1.15 * k1);
+          _deltaMundo(torso.lFore, cosY, 0, -sinY, 0.55 * k1);
+        }
         /* Mascote de braço-toco (IK_L_SKIP) fica de fora: IK neles vira mão gigante
            flutuando, a mesma razão por que o guarda-mão de 2 mãos já os pula. */
         if (torso.lArm && torso.lFore && torso.lHand && torso.hips && this.model
