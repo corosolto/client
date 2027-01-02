@@ -12,6 +12,7 @@
    USO: node tools/eval/render-baixa-check.mjs [--mutante=<nome> | --mutantes [--lote=1/2]] */
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { paraComArmaNaMao } from './lib/partida-parada.mjs';
 import { subirServe } from './lib/serve-eval.mjs';
 
 const DIRETA = /\/js\/luz-direta\.js/, LUZ = /\/js\/luz-global\.js/, POS = /\/js\/bloom\.js/, SOMBRA = /\/js\/mapquality\.js/;
@@ -56,7 +57,7 @@ async function mede(qualidade, MUT = '') {
     });
     await page.goto(`${BASE}/?ui=v3&debug=1&auto=P,mst&map=${MAPA}&lang=pt&adaptativa=0`, { waitUntil: 'commit', timeout: 120000 });
     const abriu = await (await page.waitForFunction(() => { const g = window.__game, tela = document.getElementById('load-overlay'), lg = g?.scene.userData.__lg; return g && tela?.classList.contains('hidden') ? { pronto: !!lg?.pronto, olho: lg?.olho ?? 0 } : null; }, null, { timeout: 480000, polling: 'raf' })).jsonValue();
-    await page.waitForFunction(() => { const g = window.__game; if (g?.state !== 'live') return false; g.update = () => {}; return true; }, null, { timeout: 480000, polling: 16 });
+    await page.waitForFunction(paraComArmaNaMao, null, { timeout: 480000, polling: 16 });
     const v = await page.evaluate(async () => {
       const { compositorDe } = await import('./js/bloom.js'), g = window.__game, s = g.scene, c = g.camera, r = g.renderer, gl = r.getContext(), lg = s.userData.__lg;
       for (const b of g.bots || []) if (b.mesh?.group) b.mesh.group.visible = false;

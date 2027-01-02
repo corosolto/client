@@ -212,11 +212,12 @@ It exists because in a single session on 12/08/2026, four consecutive pushes tri
 on a gate that runs in **5 seconds** locally: `docs:check` twice,
 `arch:check`, and `eval:shaderlog`. The gate existed; nobody ran it.
 
-The hook runs the core checks and the suites affected by the diff. Any unknown or
-cross-cutting path (`package.json`, `game.js`, `main.js`, boot/network, workflows) adds the fast
-game contracts. It aims to answer in about two minutes, so slow checks run only in CI, which runs
-everything. Run `npm run check:fast` or `npm run check:deploy` directly whenever you want the full
-suite before the first push.
+The hook runs a fixed list of cheap checks (`HOOK` in `tools/eval/suites.mjs`) with a deadline of two minutes.
+CI runs everything else, so a slower check fails there and not on your machine. When the deadline expires the hook
+stops its own processes, names the CI job that covers each unfinished check, and lets the push go. Two checks
+have no CI job. They run when the diff touches what they measure, each with its own limit, printed before the
+hook starts, and a check that does not finish blocks the push. Run `npm run check:fast` or `npm run check:deploy`
+directly whenever you want the full suite before the first push.
 
 Set `TMPDIR` to an existing writable directory to keep the temporary pre-push
 log on the worktree's volume. The hook removes the log when it exits.

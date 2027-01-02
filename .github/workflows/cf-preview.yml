@@ -29,8 +29,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # O filtro mora em scripts/ci/gatilho.mjs (SITE): o smoke-web lê a mesma lista
-      # para o smoke-cf não esperar um preview que este job decidiu não construir.
+      # O filtro mora em scripts/ci/gatilho.mjs (SITE).
       # Falha FECHADO: erro de diff ou do gatilho = preview roda; só `rodar=false` pula.
       - name: O PR toca o site?
         id: filtro

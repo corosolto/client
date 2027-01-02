@@ -263,14 +263,14 @@ BUILD = Path('.github/workflows/preview-build.yml')
 DEPLOY = Path('.github/workflows/preview-deploy.yml')
 CF_BUILD = Path('.github/workflows/cf-preview.yml')
 CF_DEPLOY = Path('.github/workflows/cf-preview-deploy.yml')
-SMOKE_WEB = Path('.github/workflows/smoke-web.yml')
+SMOKE_CF = Path('.github/workflows/smoke-cf.yml')
 
 
 def cloudflare_failures(build: str, deploy: str, smoke: str) -> list[str]:
     errors = []
     build_doc = _parse_guardado(build, 'CF1 cf-preview.yml', errors)
     deploy_doc = _parse_guardado(deploy, 'CF2 cf-preview-deploy.yml', errors)
-    smoke_doc = _parse_guardado(smoke, 'CF5 smoke-web.yml', errors)
+    smoke_doc = _parse_guardado(smoke, 'CF5 smoke-cf.yml', errors)
     if 'pull_request' not in triggers(build_doc) or 'pull_request_target' in triggers(build_doc) or 'secrets.' in build:
         errors.append('CF1 build Cloudflare precisa usar pull_request sem segredos')
     if 'workflow_run' not in triggers(deploy_doc):
@@ -281,13 +281,13 @@ def cloudflare_failures(build: str, deploy: str, smoke: str) -> list[str]:
         errors.append('CF3 artefato do PR precisa ficar isolado em dist, fora do checkout confiável')
     if 'python3 scripts/ci/cf_preview_comment.py' not in deploy:
         errors.append('CF4 comentário precisa executar o script do checkout confiável')
-    sticky = named_step(smoke_doc, 'Aguarda URL sticky do Cloudflare')
-    if sticky.get('if') != "github.event_name == 'pull_request'":
-        errors.append('CF5 dispatch manual não pode esperar sticky de PR')
-    guarda = named_step(smoke_doc, 'Confirma host do smoke manual')
-    run = guarda.get('run') if isinstance(guarda.get('run'), str) else ''
-    if '${BASE_URL:-}' not in run or guarda.get('if') != "github.event_name == 'workflow_dispatch'":
-        errors.append('CF6 dispatch manual precisa falhar imediatamente se BASE_URL estiver vazio')
+    if set(triggers(smoke_doc)) != {'workflow_dispatch'} or 'secrets.' in smoke:
+        errors.append('CF5 smoke da prévia roda código do PR: só dispatch e sem segredos')
+    if smoke_doc.get('permissions') != {'contents': 'read'} or any('permissions' in job for job in jobs(smoke_doc).values()):
+        errors.append('CF6 smoke da prévia só pode ler o conteúdo')
+    chama = jobs(deploy_doc).get('smoke', {})
+    if any('uses' in passo for passo in chama.get('steps', [])) or 'secrets.' in str(chama):
+        errors.append('CF7 job que chama o smoke escreve em actions: sem checkout, action nem segredo')
     return errors
 
 
@@ -370,13 +370,14 @@ def selftest(source: str) -> list[str]:
         mutant.write_text('steps:\\n  - uses: actions/checkout@v4\\n', encoding='utf-8')
         if not supply_failures(read_workflows(Path(tmp))):
             missed.append('extensao-yaml')
-    cf_build, cf_deploy, smoke = _ler(CF_BUILD), _ler(CF_DEPLOY), _ler(SMOKE_WEB)
+    cf_build, cf_deploy, smoke = _ler(CF_BUILD), _ler(CF_DEPLOY), _ler(SMOKE_CF)
     cf_mutants = {
         'cf-artefato-na-raiz': (cf_build, cf_deploy.replace('path: dist', 'path: .', 1), smoke),
         'cf-path-dist-em-outro-passo': (cf_build, cf_deploy.replace('          path: dist\n', '', 1) + '\n      - name: Upload posterior\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          path: dist\n', smoke),
-        'cf-dispatch-espera-sticky': (cf_build, cf_deploy, smoke.replace("- name: Aguarda URL sticky do Cloudflare\n        if: github.event_name == 'pull_request'", '- name: Aguarda URL sticky do Cloudflare')),
-        'cf-dispatch-sem-host': (cf_build, cf_deploy, smoke.replace('${BASE_URL:-}', '${BASE_URL}')),
-        'cf-guarda-no-evento-errado': (cf_build, cf_deploy, smoke.replace("- name: Confirma host do smoke manual\n        if: github.event_name == 'workflow_dispatch'", "- name: Confirma host do smoke manual\n        if: github.event_name == 'pull_request'")),
+        'cf-smoke-com-segredo': (cf_build, cf_deploy, smoke + '\n# ${{ secrets.CF_API_TOKEN }}\n'),
+        'cf-smoke-com-target': (cf_build, cf_deploy, smoke.replace('on:\n  workflow_dispatch:', 'on:\n  pull_request_target:\n  workflow_dispatch:', 1)),
+        'cf-smoke-escreve': (cf_build, cf_deploy, smoke.replace('  contents: read', '  contents: write', 1)),
+        'cf-chama-com-checkout': (cf_build, cf_deploy.replace('      - name: Chama o smoke-cf', '      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n      - name: Chama o smoke-cf', 1), smoke),
     }
     missed += [name for name, (b, d, s) in cf_mutants.items() if not cloudflare_failures(b, d, s)]
     return missed
@@ -389,7 +390,7 @@ def main() -> int:
     source = WORKFLOW.read_text(encoding='utf-8')
     workflows = read_workflows()
     errors = (preview_failures(source)
-              + cloudflare_failures(_ler(CF_BUILD), _ler(CF_DEPLOY), _ler(SMOKE_WEB))
+              + cloudflare_failures(_ler(CF_BUILD), _ler(CF_DEPLOY), _ler(SMOKE_CF))
               + supply_failures(workflows)
               + merge_group_failures(workflows))
     # Fase 6 (docs/runbooks/MIGRACAO-CLOUDFLARE.md): o par Vercel saiu do repo — o

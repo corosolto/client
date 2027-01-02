@@ -31,6 +31,13 @@ test('unversioned producers use current v10 contract',()=>{
  assert.equal(wire[4],10);assert.equal(out.objective.mode,'javaporcos');assert.equal(out.ents[0].team,'J');assert.equal(out.ents[0].crouch,true);
  assert.equal(out.ents[0].emote,'capoeira');
 });
+test('client reads the objective without Object.hasOwn',()=>{
+ const snapshot=fixture();snapshot.objective={mode:'javaporcos',wave:3,targets:[1,2]};
+ const wire=current.encodeSnapshot(snapshot,8),nativo=Object.getOwnPropertyDescriptor(Object,'hasOwn');let out;
+ delete Object.hasOwn;
+ try{out=current.decodeSnapshot(wire);}finally{Object.defineProperty(Object,'hasOwn',nativo);}
+ assert.deepEqual(out.objective,snapshot.objective);
+});
 test('explicit v8 transports objective, J, mantle and 80 entities together',()=>{
  const snapshot=fixture(7,80);snapshot.objective={mode:'javaporcos',phase:'wave',wave:3,targets:[1,2],message:'Proteja o sítio 🐗'};
  snapshot.ents[0].team='J';snapshot.ents[0].mantleF=.5;

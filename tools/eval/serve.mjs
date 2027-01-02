@@ -120,6 +120,8 @@ const server = http.createServer(async (req, res) => {
     res.end('404');
   }
 });
+// O padrão do Node expira a conexão parada: sem CPU, ela era cortada com o pedido seguinte já a caminho.
+server.keepAliveTimeout = 0;
 server.listen(PORT, '127.0.0.1', () => console.log(`eval server -> http://localhost:${PORT}`));
 let stopping = false;
 async function stop() {

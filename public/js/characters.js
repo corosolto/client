@@ -161,6 +161,15 @@ vec3 csRim(float csF, float csNV, float csD, float csBanda) {
 	float csFaixa = mix(csF, csBanda * (1.0 - csNV) * (1.0 - csNV) * csTex, csPerto);
 	return mix(csLonge, csAqui, csPerto) * (csFaixa * mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, csD)));
 }
+// A borda mora no contorno. O raio da curva da malha, em metros, apaga dobra fina (cinto, trança); raio * NV² / 2 é a distância
+// até o contorno e apaga face plana vista de lado (colete). De 10 a 20 m a borda volta inteira.
+float csVolume(vec3 csP, vec3 csN, vec3 csV, float csD) {
+	vec3 csPx = dFdx(csP); vec3 csPy = dFdy(csP); vec3 csNx = dFdx(csN); vec3 csNy = dFdy(csN);
+	float csRaio = sqrt((dot(csPx, csPx) + dot(csPy, csPy)) / max(dot(csNx, csNx) + dot(csNy, csNy), 1e-8));
+	float csGV = max(dot(csN, csV), 0.0);
+	float csPerfil = smoothstep(0.012, 0.045, csRaio) * (1.0 - smoothstep(0.012, 0.045, csRaio * csGV * csGV * 0.5));
+	return mix(csPerfil, 1.0, smoothstep(10.0, 20.0, csD));
+}
 `;
 
 // ── shader: ALBEDO. Injetado logo após <map_fragment> (o atlas já foi amostrado).
@@ -288,7 +297,7 @@ const CS_CLARITY = `
 		vec3  csUp  = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float csUpW = mix(0.45, 1.55, clamp(dot(normal, csUp) * 0.5 + 0.5, 0.0, 1.0));
 		// Cresce com a distância (Riot: agente longe é clareado e ganha mais fresnel).
-		outgoingLight += csRim(csF, csNV, csDist, 2.40) * csUpW;
+		outgoingLight += csRim(csF, csNV, csDist, 2.40) * (csUpW * csVolume(vViewPosition, normalize(vNormal), csV, csDist));
 `;
 // Variante de quality low: uma banda só (corta um pow por fragmento). O contorno
 // fica mais mole, mas o mecanismo continua existindo.
@@ -300,7 +309,7 @@ const CS_CLARITY_LOW = `
 		float csF   = pow(1.0 - csNV, csRimPow);
 		vec3  csUp  = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float csUpW = mix(0.45, 1.55, clamp(dot(normal, csUp) * 0.5 + 0.5, 0.0, 1.0));
-		outgoingLight += csRim(csF, csNV, csDist, 1.60) * csUpW;
+		outgoingLight += csRim(csF, csNV, csDist, 1.60) * (csUpW * csVolume(vViewPosition, normalize(vNormal), csV, csDist));
 `;
 // Fechamento + subsurface falso. Separado porque em quality low o SSS é CORTADO do
 // shader (não só zerado): instrução que não existe é instrução que não custa.
@@ -356,7 +365,7 @@ export function applyCharFX(mat, rimColor) {
   // propósito: todos os personagens compartilham UM programa, só os uniforms mudam.
   // O sufixo muda com a variante do FONTE (low corta SSS+banda fina; charclamp=0
   // corta albedo+ambiente) — se não mudasse, o three serviria o programa errado.
-  mat.customProgramCacheKey = () => 'csCharFx5' + (CHAR_FX.low ? 'L' : 'H') + (clampOn ? 'C' : 'c') + (regOn ? 'R' : 'r') + (CHAR_FX.ambChroma ? 'K' : 'k');
+  mat.customProgramCacheKey = () => 'csCharFx6' + (CHAR_FX.low ? 'L' : 'H') + (clampOn ? 'C' : 'c') + (regOn ? 'R' : 'r') + (CHAR_FX.ambChroma ? 'K' : 'k');
   mat.needsUpdate = true;
   return mat;
 }

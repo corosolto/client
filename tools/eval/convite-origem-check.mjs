@@ -15,7 +15,7 @@ const ler = (p) => { try { return readFileSync(new URL(p, raiz), 'utf8'); } catc
 let nos = ler('public/js/nos.js');
 let lib = ler('src/lib/convite-origem.mjs');
 let pagina = ler('src/pages/sala/[codigo].astro');
-const main = ler('public/js/main.js');
+const main = ler('public/js/host-medicao.js');
 const troca = (texto, velho, novo) => {
   const n = texto?.replace(velho, novo);
   if (!texto || n === texto) { console.error(`MUTANTE ${mut} NAO APLICOU`); process.exit(2); }
@@ -57,7 +57,7 @@ else {
   cobra(!href.searchParams.has('token'), `CO3 ENTRAR NA SALA repassa parâmetro fora da lista de origem (${href})`);
   const lidas = main ? [...(main.slice(main.indexOf('// AQUISIÇÃO (019)'), main.indexOf('// PERF (018)')).matchAll(/u\.get\('([a-z_]+)'\)/g))].map((m) => m[1]).sort() : [];
   cobra(lidas.length > 0 && JSON.stringify(lidas) === JSON.stringify([...CHAVES_ORIGEM].sort()),
-    `CO4 chaves repassadas (${[...CHAVES_ORIGEM].join(',')}) ≠ chaves que a aquisição lê em main.js (${lidas.join(',') || 'nenhuma — régua não sabe medir'})`);
+    `CO4 chaves repassadas (${[...CHAVES_ORIGEM].join(',')}) ≠ chaves que a aquisição lê em host-medicao.js (${lidas.join(',') || 'nenhuma — régua não sabe medir'})`);
 }
 cobra(!!pagina && pagina.includes('href={hrefEntrarNaSala(convite, Astro.url.searchParams)}') && pagina.includes("from '../../lib/convite-origem.mjs'"),
   'CO5 o CTA de src/pages/sala/[codigo].astro não usa hrefEntrarNaSala — a origem do link morre na página de convite');

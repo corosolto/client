@@ -43,7 +43,7 @@ GLTFLoader.prototype.load = function(url, done, progress, fail) {
   }).catch(error => fail?.(error));
 };
 // Overrides are reproduction aids; the default always checks the actual checkout.
-const gameFile = path.resolve(option('--game-module') || path.join(root, 'public/js/game.js'));
+const gameFile = path.resolve(option('--game-module') || path.join(root, 'public/js/partida-na-tela.js'));
 const glbFile = path.resolve(option('--glb-module') || path.join(root, 'public/js/glbchars.js'));
 const {Game} = await import(pathToFileURL(gameFile));
 const G = await import(pathToFileURL(glbFile));

@@ -40,9 +40,7 @@
    reprovou em 10 dos 16 runs vermelhos do smoke-web, por isso é `leve` e fica no draft.
 
    SITE (17/11/2026): o filtro "o PR toca o site?" do cf-preview mora aqui também
-   (SITE abaixo). O cf-preview decide se constrói o preview e o smoke-web decide se o
-   smoke-cf espera esse preview pela MESMA lista; antes eram dois filtros e o smoke-cf
-   esperava 15 min por um preview que o cf-preview tinha decidido não construir.
+   (SITE abaixo). O smoke-cf não tem filtro: é chamado pela prévia publicada.
 
    Uso (CI):  git -c core.quotePath=false diff --no-renames --name-only -z BASE...HEAD \
                 | BASE=<sha> HEAD=<sha> node scripts/ci/gatilho.mjs <portao|smoke|site>
@@ -62,10 +60,16 @@ const COMUM = [
   /^src\/(components|layouts|lib|data|styles)\//,
   /^astro\.config\.mjs$/,
   /^tsconfig\.json$/,
+  /^(?:\.github\/actions\/setup-browser\/|scripts\/ci\/instala-deps-chromium\.sh$)/,
   /^scripts\/(aeo|module-cache|copy-wasm|install-git-hooks|adaptador|studio-pack-serving)\.mjs$/,
   /^package-lock\.json$/,
-  /^scripts\/ci\/gatilho\.mjs$/,
+  /^scripts\/ci\/(gatilho|jobs-navegador)\.mjs$/,
+  /^tools\/eval\/(mapa-de-dependencia|mutantes-do-diff)\.mjs$/,
+  /^tools\/eval\/ci-navegador\.json$/,
 ];
+
+/* As réguas que o lote-navegador.mjs roda. */
+const LOTE_NAVEGADOR = Object.keys(JSON.parse(readFileSync(new URL('../../tools/eval/ci-navegador.json', import.meta.url), 'utf8'))).filter((passo) => passo !== 'eval:grafite:ar');
 
 export const GATILHOS = {
   portao: {
@@ -74,11 +78,11 @@ export const GATILHOS = {
       ...COMUM,
       /^tools\/eval\/(serve|passe-mock|passe-browser|harness|three-node|ak-manga-gpu-check|graffiti-census|graffiti-census-accept|ego-graffiti-census|graffiti-current-ci-check|brasilia-hd-placa-check|render-check|render-baixa-check|hud-celular-check|graffiti-current-accept|graffiti-current-browser-check|graffiti-curation-measure|graffiti-global-accept|graffiti-art-inventory|graffiti-audit|select-inflate|entrada-check|armas-check|fumaca-ao-check|selected-weapon-probe|boot-check|perfil-mobile-browser|bots-perf-browser|sertao-livestock-runtime-check|treta-vitrine-browser|lobby-arma-mao-check|mira-alinhada-check|gate-accept|toque-controles-check|vm-troca-sem-legado-browser|vm-autorado-vivo|viewmodel-network-fixture)\.mjs$/,
       /^tools\/eval\/privacy-(?:browser|choice|explicit-consent|mutations|workflow|storage|worker|transitions|effective|atomic|concurrency)-check\.mjs$/,
-      /^tools\/eval\/lib\/privacy-indexeddb-fixture\.mjs$/,
+      /^tools\/eval\/lib\/(privacy-indexeddb-fixture|partida-parada)\.mjs$/,
       /^src\/pages\/privacidade\.astro$/,
       /^src\/cf\/worker\.ts$/,
       /^tools\/eval\/with-browser-lock\.sh$/,
-      /^tools\/eval\/lib\/(?:serve-(?:eval|parent)|porta-interna|vm-palco)\.mjs$/,
+      /^tools\/eval\/lib\/(?:serve-(?:eval|parent)|porta-interna|vm-palco|acervo-de-grafite)\.mjs$/,
       /^tools\/eval\/(graffiti_census|graffiti_audit|select_inflate|select_inflate_debt)\.json$/,
       /^tools\/eval\/assets-check\.mjs$/,
       /^tools\/eval\/map-fauna-curated(?:-(?:ci|collector|browser|capture))?\.(?:mjs|json)$/,
@@ -88,11 +92,15 @@ export const GATILHOS = {
       /^scripts\/fetch-decals\.sh$/,
       /^tools\/viewmodels\/vm-assets\.manifest\.json$/,
       /^tools\/ops\//,
+      /^tools\/eval\/lote-navegador\.mjs$/,
+      /^tools\/eval\/(?:emotes-check|emote-partida-check|postura-check|canarinho-tail-check|qa-mobile-check|tp-anim3p-check|tp-reload-paired-check|remotos3p-(?:check|mutantes|mut-loader)|lobby-flavio-(?:browser|browser-gate|common|ego))\.mjs$/,
+      /^tools\/eval\/lib\/(?:browser-routing|codigo-do-jogo|duration-shards|gpu-profile|mede-na-pagina|tremor-arma)\.mjs$/,
+      /^tools\/canarinho-tail\.mjs$/,
       /^\.github\/workflows\/portao-browser\.yml$/,
     ],
     /* `npm run` que o workflow chama. A régua cobra os dois lados: passo novo sem
        entrada aqui é vermelho, e entrada aqui sem passo também (passo que sumiu). */
-    passos: ['eval:serve', 'eval:map-fauna-curated:runtime', 'eval:grafite-atual', 'eval:select', 'eval:lobbyarmamao', 'eval:mira-public', 'eval:entrada', 'eval:perfilmobile:browser', 'eval:toquecontroles', 'eval:hudcelular', 'eval:brasilia_hd_placa', 'eval:render:medicao', 'eval:render:mutantes', 'eval:render:baixa:mutantes', 'eval:passe:browser:medicao', 'eval:passe:browser:mutantes', 'eval:vm-maos-mobile-desktop', 'eval:armas', 'eval:fumaca-ao', 'eval:boot', 'eval:vm-troca-sem-legado', 'eval:sertao-livestock-runtime', 'eval:grafite:ar'],
+    passos: ['eval:serve', 'eval:map-fauna-curated:runtime', 'eval:grafite-atual', 'eval:select', 'eval:lobbyarmamao', 'eval:mira-public', 'eval:entrada', 'eval:perfilmobile:browser', 'eval:toquecontroles', 'eval:hudcelular', 'eval:brasilia_hd_placa', 'eval:render:medicao', 'eval:render:mutantes', 'eval:render:baixa:mutantes', 'eval:passe:browser:medicao', 'eval:passe:browser:mutantes', 'eval:vm-maos-mobile-desktop', 'eval:armas', 'eval:boot', 'eval:vm-troca-sem-legado', 'eval:sertao-livestock-runtime', 'eval:grafite:ar', ...LOTE_NAVEGADOR],
     /* Jobs que rodam também em PR draft. Os demais (fora o decide) esperam o `pronto`. */
     leves: [],
   },

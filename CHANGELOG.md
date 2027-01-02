@@ -10,7 +10,7 @@
 >
 <!-- BEGIN:GERADO:versao_atual — não edite à mão, rode `npm run docs` -->
 
-**O jogo está em `2.1.0-alpha.160`.** Prerelease do semver ordena sozinho
+**O jogo está em `2.1.0-alpha.161`.** Prerelease do semver ordena sozinho
 (`alpha` < `beta` < release), e o fluxo automático cuida do bump.
 
 > Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `grep VERSION public/js/version.js · node -p "require('./package.json').version"`
@@ -314,6 +314,1793 @@
 - A animação de recarga em terceira pessoa deixa de reiniciar ao terminar; o clipe ainda retoma quando uma reação de dano o interrompe.
 - As réguas de emote validam a composição exata dos 16 itens do menu, e os harnesses de snapshot injetam o catálogo v9 ao avaliar `netgame.js`.
 - Estados assados por personagem só entram quando não aumentam nenhum teto congelado de deformação; os offsets de pé e as catracas de chão são regenerados sobre o conjunto aprovado.
+
+## [2.1.0-alpha.161] — 2026-12-29
+
+### Mudado
+- Preserve the third-person stride while firing (#1453)
+- fix(crash): group crash issues by crash family (staging) (#1461)
+- Add the Sertão HD graphics kit and the ?hd=1 loader hook (#1456)
+- ci(automerge): use PAT for sweep list-open (#1454)
+- Treat Xunlei callbacks and addEL_hook as injected bridges on the client (#1429)
+- fix(ci): allow sweep job in WSEC2 automerge check (#1466)
+- fix: keep the import map in Firefox and stop updating a disposed game (staging) (#1478)
+- Revert the resurrected automerge sweep job (#1454, #1466) (#1469)
+- ci(security): block presigned CDN URLs from versioned files (#1467)
+- Attest the live base so classify survives staging pushes (#1485)
+- docs: document how to measure CI timings (#1447)
+- Check that character meshes stay above the floor in every pose (#1434)
+- fix(eval): wait for the eval server with one boot deadline (#1483)
+- Move Chupa-Cabra AK away from the face (#1498)
+- Back-merge main into staging to unblock #1476 (#1501)
+- Retry classify when its base moves (#1500)
+- Measure the scale of Lajes houses, doors and slab steps (#1432)
+- Move the HD capture bench out of public/js and guard against lab modules (#1489)
+- fix: keep Reborn visible in third-person chase view (#1440)
+- Fail evals closed on a Node without fetch (#1506)
+- Javaporco hunt solo ends after 8 waves by default (#1484)
+- Make surface floor checks portable across platforms (#1511)
+- Build the multiplayer roster from the launch's own session (#1428)
+- Show a character preview immediately on selection (#1450)
+- Fix profile UI gates and roster invariant (#1516)
+- Give the UPA rulers the grid collide helper (#1513)
+- Give the UPA terrazzo, a hospital wall band and ceiling tiles (#1514)
+- Fall back to weapon-only first-person view for the werewolf with hands=1 (#1433)
+- Add character blueprint sheets for Tiradentes and Corisco (#1515)
+- Support accelerated Linux browser quality gates (#1505)
+- Serve optional usage from the site origin (#1499)
+- Align pass progress with its label (#1526)
+- Identify the current pass level (#1527)
+- Improve pass readability on narrow screens (#1528)
+- fix: preserve roster equipment click order (#1441)
+- Stop the one-handed gun arm from spinning in third person (#1529)
+- ci: gauntlet-captura serves dist/client with fail-closed static server (#1539)
+- Fix blueprint-check crash when the color image is smaller than the line art (#1537)
+- Scope the closed-mouth rule to the neutral column of the P3 expression sheet (#1532)
+- Check the Javaporcos intro with dialog.open instead of the :modal selector (#1533)
+- Keep cross-realm launch rejections in a single crash family (#1534)
+- Strip a leading plain Error: when grouping crash families (#1536)
+- test(net): align the remote strafe check with the rendered body (#1542)
+- docs: eval inventory with reprovals from the last 30 days (#1543)
+- fix(test): include runtime dependencies in isolated fixtures (#1549)
+- Integrate product recovery into staging (#1560)
+- Polish the pool locker room passage (#1561)
+- Add repeatable pool scenario link (GE-007) (#1563)
+- Fix Esquerdomacho AK strafe posture (ART-002 partial) (#1562)
+- Skip a static showroom clip in the skin showcase (#1566)
+- Finish the Penitenciária north stretch (#1567)
+- Restore the measured hip pose on the factory M92 (#1568)
+- Make the PG11 viewmodel ruler measure the served frame (#1569)
+- Shard the two slowest pr-fast jobs to shorten the critical path (#1575)
+- Piscina: cover the light stripe on changing-room benches (#1576)
+- feat(personagens): close the reload-clip contract for the whole cast (nanica reload_pistol blocked with proof) (#1579)
+- Retry transient HTTP 500 responses in staging verification (#1582)
+- Fix LP9 login prompt wiring check for the scenario guard (#1586)
+- Report reload clips that cannot be verified (#1587)
+- Harden Escadão E1 evidence verification (#1588)
+- Fix Tiradentes third-person carbine pose (#1593)
+- fix(corrego): texture ripa and fine concrete with existing albedos (#1585)
+- Fix the Sertao occlusion probe setup (#1589)
+- Reject incomplete Escadao E1 diagnostic evidence (#1590)
+- Restore routable waypoints in Ferro Velho (#1581)
+- Move the svgo chain to the patched domutils (#1598)
+- Give match rules their own random stream (#1603)
+- Keep a wide nick clear of the badge avatar (#1605)
+- Split the pass browser gate into three jobs (#1604)
+- ci: run hook-only checks in the pull request workflow (#1601)
+- ci: keep slow checks out of the pre-push hook (#1602)
+- Give every game module a layer (#1606)
+- Compare the same matches between two commits (#1607)
+- Compare what the HUD shows between two commits (#1609)
+- Put the support hand under each long weapon's handguard (#1611)
+- Start smoke-cf after smoke (#1613)
+- Bound the ffmpeg install in CI (#1614)
+- Move the HUD out of game.js (#1610)
+- Tell listeners what the match rules decided (#1608)
+- Reserve the test server port out of reach (#1615)
+- Count a CI step as run only when a line runs it (#1616)
+- Give the foregrips table a layer (#1620)
+- Check only the branch's own files before a push (#1621)
+- Keep the grenade icons on the touch bar (#1618)
+- Let a comment move files without being new (#1617)
+- Stop third-person skins from running with the elbow up (#1622)
+- Clear the last-minute clock alert after Capture (#1625)
+- Remember friend requests for the whole visit (#1626)
+- Play the damage tick on the side of the shot (#1624)
+- Remove the squares from the grenade smoke (#1628)
+- Move the bots out of game.js (#1619)
+- Give the grenade smoke a billowy shape (#1630)
+- Stop the test lots when their run is cancelled (#1631)
+- Unwind the hip when a body crosses 180 degrees (#1633)
+- Remove the key strip from the HUD (#1623)
+- Give the money its own row above the weapons (#1629)
+- Play a seeded match with touch controls (#1636)
+- Name functions in the weapon matrix, not lines (#1627)
+- Index every module of Game in ARCH.md (#1637)
+- Say that Shift walks quietly (#1634)
+- Show each grenade with its own icon (#1632)
+- Rerun a gate's mutants only when the diff can change them (#1635)
+- Keep the PR mutant list inside the runner (#1639)
+- Drop inherited Git variables in the push hook (#1640)
+- Add a rifle posture for mandrake with the AK, off by default (#1638)
+- Move the touch controls out of game.js (#1642)
+- Fall back to npm for ffprobe when apt is down (#1644)
+- Serve the current viewmodels in PR previews (#1646)
+- Pin the resolution while the smoke gate measures (#1645)
+- Show the equipped grenade in the ammo panel (#1643)
+- Give the grenade its own lens in first person (#1648)
+- Rest the left arm while holding a grenade (#1650)
+- Keep weapon icons from blinking on every shot (#1649)
+- Move walking, collision and climbing out of game.js (#1647)
+- Move the menu music out of main.js (#1641)
+- Give the mutant proof check room on a busy machine (#1652)
+- Skip the pass popup when joining by invite (#1651)
+- Move the grenades out of game.js (#1653)
+- Stop leaking workerd from the eval server (#1654)
+- Ask the cloud where the smoke is in its gate (#1655)
+- Move the shot effects out of game.js (#1656)
+- Stop the lobby character from blinking (#1659)
+- Move the online lobby out of main.js (#1657)
+- Add a wide third-person camera behind ?camera3p=2 (#1660)
+- Aim and shoot with the rifle stock in the shoulder (#1662)
+- Repair six gates that stopped measuring the game (#1663)
+- Stop reconnect from opening a second connection (#1661)
+- Keep the open chat off the crosshair in small windows (#1666)
+- Show the rifle to the player who holds it in third person (#1664)
+- Teach the launch race gate about the new camera (#1671)
+- Stop a 15 ms deadline from failing the fauna test (#1669)
+- Add the grey Brasília HD map, parked in the workshop (#1670)
+- Translate the game page texts that stayed Portuguese (#1667)
+- Run with the rifle on one smooth wave in third person (#1665)
+- Give Praça HD its own morning sky and light (#1672)
+- Hold the lobby rifle with closed hands like in the match (#1668)
+- Spread Brasília HD fights across the three routes (#1673)
+- Reload the AK with the stock on the shoulder and a dropped magazine (#1676)
+- Fix the bot draw in the third-person body gauge (#1677)
+- Dress Praça HD with its finished pieces (#1674)
+- Wear in Praça HD with road paint, dirt and small props (#1675)
+- Open the glass and polish the floor of the Praça HD halls (#1678)
+- Fix stretched stone, borders and materials of Praça HD (#1679)
+- Count only network requests in the boot budget (#1681)
+- Close the trigger hand around the rifle grip (#1683)
+- Stop asking for the same boot files twice (#1686)
+- Run the third-person state gauge in CI (#1687)
+- Smooth world edges with a multisampled target (#1682)
+- Spread capture over five flags in the Brasília HD square (#1689)
+- Pose the pistol, knife and grenade in third person (#1691)
+- Rebuild the Praça HD trees from scanned branches (#1707)
+- Stop edge samples from writing negative light (#1709)
+- Grow every hedge from one mesh (#1720)
+- Raise the gun when the player opens the sight (#1721)
+- Thin the haze over the square (#1725)
+- Check the real materials of the square in the three hours (#1736)
+- Guard the loading of the third-person modules (#1737)
+- Run the fog and horizon gate in CI (#1762)
+- Read the paving stain without an extension (#1772)
+- Lag the AK barrel behind the camera turn (#1738)
+- Run the reconnect gate in CI (#1763)
+- Move the AK with the jump and the landing (#1739)
+- Stop reload props flying across the screen (#1773)
+- Stop the cuff star tearing on factory gloves (#1774)
+- Keep the third-person arm outside the vest (#1777)
+- Keep glove seams and sleeve folds under the team colour (#1775)
+- Add the Lisboa (Rossio) map to the workshop (#1776)
+- Keep the swapping arm from flying over the head (#1791)
+- Keep the Uzi and M92 on screen while running (#1793)
+- Check that the Praça HD shaders compile (#1790)
+- Smooth the wall light on round columns (#1810)
+- Keep the roster's arms outside the torso (#1813)
+- Show the 11 missing signs of the pool club map (#1814)
+- Compile the match in parallel before it shows (#1815)
+- Aim through the scope lens in first person (#1816)
+- Raise the Mansão garden pool floors above the lawn (#1818)
+- Light every map from its own sky (#1819)
+- Raise iron-sight guns the way scoped guns rise (#1823)
+- Keep screen light behind grenade smoke (#1827)
+- Draw prop glass without a second scene pass (#1828)
+- Let phones climb the quality ladder (#1829)
+- Light low quality with the map's own light (#1830)
+- Give phones a sharper picture on each rung (#1831)
+- Light the Praça HD palace fronts on phones (#1833)
+- Clear the phone HUD (#1832)
+- Split the low-quality render mutants into two jobs (#1834)
+- Hide the scoreboard ping title with its column (#1837)
+- Give the phone scoreboard the whole screen (#1842)
+- Name the gate that blocks a push (#1843)
+- Keep server ownership tests steady on a busy machine (#1844)
+- Dress Escadão walls with a reusable favela kit behind ?hd=1 (#1835)
+- Give the favela kit depth pieces for facades and roofs (#1839)
+- Wear down the Escadão ground with the favela kit (#1840)
+- Close the Escadão skyline with a lived-in hill (#1841)
+- Skip the preview smoke on stacked pull requests (#1848)
+- Clean lettering and white bodies from first-person weapons (#1836)
+- Stop the first-person light from washing out gloves (#1845)
+- Let marked characters use their metal map (#1849)
+- Smooth the normals of 53 characters (#1847)
+- Dress untextured first-person weapons with a material kit (#1846)
+- Match the headshot hitbox to the head players see (#1852)
+- Fix what the blind judge found on Escadão HD (#1851)
+- Pin the repainted police bodies (#1856)
+- Seat the trigger finger and close the hand around grenades (#1853)
+- Add the Invasão do Morro workshop map (stage 1) (#1850)
+- Bring the cables back over the Escadão stairway (#1857)
+- Model the missing rivets, screws and pins on five weapons (#1854)
+- Light Invasão do Morro with a late-afternoon sun (#1862)
+- Dress Quebrada with the favela kit (#1860)
+- Wrap the first-person support hand over the handguard (#1859)
+- Give the near rim the colour of the place (#1838)
+- Repaint six roster bodies (#1855)
+- Dress the Invasão do Morro houses with the favela kit (#1863)
+- Skip far meshes when the favela kit probes for a support (#1869)
+- Give up on a silent git connection in CI (#1872)
+- Hold the scene still in the smoke gate (#1868)
+- Give the push lock test time to start (#1880)
+- Freeze the render gates with the weapon in place (#1874)
+- Skip untouched weapon mutants in pull requests (#1878)
+- Fetch the shared viewmodel clips on demand (#1861)
+- Load only the props Escadão places (#1867)
+- Dress the ground of Invasão do Morro with the favela kit (#1864)
+- Give the first-person glove leather and cloth (#1871)
+- Keep the near character rim on the silhouette (#1875)
+- Remove the coloured fringe on thin dark lines (#1876)
+- Clear the launch error when the match opens late (#1881)
+- Wait for one shot take per weapon at match open (#1866)
+- Make characters readable on Quebrada HD in low quality (#1890)
+- Stop holding a runner for a late preview (#1873)
+- Give esquerdomacho the one-hand locomotion of his peers (#1596)
+- Move the game screens to plain HTML files (#1895)
+- Say what ended the round in the round end event (#1896)
+- Follow the game repository for release downloads (#1897)
+- Ship the game as a package with a verifiable identity (#1898)
+- Let the dedicated server turn on the match economy (#1899)
+- Let the dedicated game open with a ready world (#1903)
+- Run only the CI lots a staging PR can break (#1894)
+- Add the Corrego HD1 kit behind the ?hd=1 flag (bench arm K, no P1) (#1578)
+- Stop reconnecting to the room after the player leaves (#1905)
+- Remove source art from the published site (#1901)
+- Keep the diff lists out of the simulated runners (#1908)
+- Keep the push hook under two minutes (#1902)
+- Prove the map mutants four at a time (#1906)
+- Download the match on demand instead of at page open (#1909)
+- Wait for the first fauna request in the boot check (#1910)
+- feat(hd-kit): add the Corrego HD1 P1 degrau (levels 1-2, 512 px) and the ?hd=1 4 s cap fix (#1580)
+- Cancel the launch timer when the player leaves during loading (#1904)
+- Split the player body and camera out of game.js (#1916)
+- fix(hd-kit): prepare Lajes cube reflection programs asynchronously (#1584)
+- Put telemetry behind a host contract (#1900)
+- Match the launch watchdog stubs to the host (#1918)
+- Bring what belongs to the site through the host (#1911)
+- Move the menu out of main.js (#1912)
+- Split the screen parts out of game.js (#1917)
+- Run only the browser jobs a change can reach (#1915)
+- Open the game without the site (#1907)
+- Keep the smoke gate map the same on every load (#1919)
+- Let the test harness open the plain game (#1922)
+- Run the steps that scan the folders a PR changes (#1920)
+- Open the match in Chromium 89 to 92 (#1921)
+- Stop dropped connections in the eval server (#1924)
+- Give the weapons browser job room in the full run (#1925)
+- Check staging after every merge (#1923)
+- Limit the time of the checkout step (#1926)
+- Give lobby captures their own time limit (#1913)
+- Measure the capoeira hip from a fixed clip time (#1927)
+- Start the frevo foot check at the cycle start (#1928)
+- Run browser steps alone in the staging junction (#1929)
+- Wait for the player to walk in the standalone game check (#1930)
+- Require causal evidence for reconnect mutations (#1931)
+- Run a family step when the scripts it runs change (#1932)
+- fix(ctf): render flag frayed cutouts transparent instead of black (#1583)
+- Install Chromium system packages from the cache (#1933)
+- Accept the baked walk1h for esquerdomacho (#1599)
+- Require each site mutant to fail its own clause (#1936)
+- Run a step when a file in its relative folder changes (#1934)
+- Run the scenario link test in CI (#1935)
+- Keep the three bridge inside the repository (#1914)
+- Keep padati and raul on their pre-import idle1h (#1600)
+- Read the announced mutants from the gate list
+- Blame the mirror only when time runs out
+- Refuse a cache folder that cannot install whole
+- Limit the checkout of the cache job
+- Cap the last apt try at ten minutes
+- Wait for the player to walk in the standalone game check
+- Run browser steps alone in the staging junction
+- Say how long the game took to open
+- Move the smoke gate away from the end of the suite
+- Run the smoke gate in the ownerless browser lots
+- Correct the measured time of the wall art gate
+- Prove the smoke gate mutants in one session
+- Limit the checkout of ui-regression
+- Limit the checkout of the ownerless browser jobs
+- Report the whole error of a broken host route
+- Resolve template folders from the file that names them
+- Select a family step by its whole command
+- Select a family step by the scripts its blocks run
+- Catch Object.hasOwn behind an alias
+- Keep idle eval server connections open
+- Always run the steps that walk the whole checkout
+- Select the steps that search folders with git grep
+- Select the steps that scan a list of folders
+- Give the junction job what the runner lacks
+- Prove the junction command end to end
+- Name suspects only when the check measured
+- Cover the CI steps that have no npm name
+- Prove the junction check bites
+- Run the junction check on every staging push
+- List the merges since the last green run
+- Add a quick check for staging after a merge
+- Let the runner go past two steps at a time
+- Split nine step commands from their mutants
+- Give the Sertão pause check the pointer release
+- Run the scenario link test in CI
+- Match the launch watchdog stubs to the host
+- Read the lobby guards from the lobby file
+- Install Chromium system packages from the cache
+- Move the screen moments step down the list
+- Paint the smoke gate map from a fixed seed
+- Measure the capoeira hip from a fixed clip time
+- Start the frevo foot check at the cycle start
+- Hold the walk key until the game clock moves
+- Look for the emote key across the game modules
+- Check source provenance before reading the derivative
+- Verify that HD derivatives reproduce their sources
+- Mutate the faction wait the play button uses now
+- Mutate the unequip call the menu uses now
+- Let the leftover browser job follow the selection
+- Close three gaps in browser job selection
+- Wake mutants when their npm hooks change
+- Run only the browser jobs a pull request reaches
+- Move the dependency map to its own module
+- Keep the three bridge inside the repository
+- Isolate the bridge test from the folder above
+- Give lobby captures their own time limit
+- Mutate live settings where they live now
+- Read online objectives in Chromium 89 to 92
+- Give the checkout step its own time limit
+- Follow the preload barrier to its new file
+- Mutate the pass debug import where it lives now
+- Mutate the character screen where it lives now
+- Mutate the home selects where they live now
+- Follow the profile code in the capture proxy
+- Load bodies and the HD square in Chromium 89 to 92
+- Follow the preload barrier to its new file
+- Check the game files for Object.hasOwn
+- Open the match in Chromium 89 to 92
+- Check the match class opens without Object.hasOwn
+- Open the host in browsers without Object.hasOwn
+- Check the host opens without Object.hasOwn
+- Allow no platform call in the standalone game
+- Read the setup row from the game screens
+- Follow the page modules in the standalone check
+- Report missing source texture hashes per file
+- Check the plain harness loads no screen module
+- Let the harness open the game without the screen
+- Keep the diff lists out of the simulated runners
+- Register the Lajes HD map layer
+- Include Lajes in the deferred HD match route
+- Check the HD kit goes before the downloaded match
+- Scroll to the retry notice on short screens
+- Fail before the browser when the match draw moves
+- Read the select voice from the page modules
+- Follow the match draw to its new file in the body gate
+- Set the measured time of the lobby gate
+- Prove lobby mutants on two screens
+- Let the lobby gate finish without a GPU
+- Give the floating art audit its full time
+- Retire the graffiti coverage census from CI
+- Run the round robin mutant of the lot check
+- Split the browser leftovers by measured time
+- Download the graffiti pack in the leftover job
+- Refuse to judge graffiti without its pack
+- Show the retry notice below the play buttons
+- Test an answer that arrives after the deadline
+- Test a late failure of the abandoned room
+- Stop reconnecting after the player leaves
+- Wait for the first fauna request in the boot check
+- Reject a page module started without its state
+- Test the compact screen listener on its own
+- Start the map module through the page call
+- Check the online match gets its HUD
+- Drop an abandoned room entry for good
+- Show the retry button in the new server list
+- Catch preload links in single quotes
+- Tie the character screen to where it was asked
+- Stop the timeout warning after leaving a launch
+- Provide match disposal in roster launch fixture
+- Check the online game gets the network module
+- Run the launch to prove the HUD arrives
+- Follow every path the page opens to the match
+- Fetch the match after the wallpapers
+- Test the first click after a failed download
+- Keep the room closed until the match arrives
+- Break the escort draw where it now lives
+- Hold and refuse the match download in a test
+- Load the match after the splash
+- Move the pre-match choices out of game.js
+- Create the three bridge before the first step
+- Check the real screen change wiring
+- Run the map choice with the real page accessors
+- Reject page code whose loose form differs
+- Prove the map mutants four at a time
+- Skip the costly clauses a map mutant ignores
+- Fetch the character screen on direct routes too
+- Drop a character screen that arrives too late
+- Read the module behind a retry address in the layer check
+- Move character selection out of main.js
+- Move menu and loading wallpapers out of main.js
+- Move player settings out of main.js
+- Move the character preview out of main.js
+- Move map selection out of main.js
+- Ask the host for the map play counts
+- Bring the lobby site parts through the host
+- Mount the privacy settings through the host
+- Require the player token in the host check
+- State where a local confirmation counts
+- Follow root paths and inline modules in the boot graph
+- Run the real site modules in the host check
+- Hold and refuse the match download in a test
+- Describe the host as it is in the decision record
+- Follow the whole boot graph for click-only screens
+- Say the ranking is loading until it arrives
+- Keep a pending social removal without a host
+- Run the site module again in the host check
+- Check the moments only the screen fills
+- Say why the push hook stopped without results
+- Load the match after the splash
+- Draw the radio route only when watched
+- Keep the format mutants inside their folder
+- Let the page ask what the host offers
+- Move account, store and pass behind the host
+- Let the host bring the site screens
+- Move the pre-match choices out of game.js
+- Move the ranking behind the host
+- Keep the screen scan out of the page helper
+- Defer the HD controller until an opted-in match
+- Guard the push hook budget and deadline
+- Keep the push hook under two minutes
+- Give every browser gate a CI job
+- Give the step runner a deadline
+- Refuse ambiguous marks in a game screen
+- Offer a retry when the game cannot open
+- Read past comments in the standalone page checks
+- Keep the standalone page out of the deploy
+- Open the game without the site
+- Let a written failure beat a missing module
+- Move the match setup menu to files
+- Pin the mutants of the share check
+- Restore two mutants of the route check
+- Load the map catalog in the map page check
+- Pin the mutants of the runtime env check
+- Validate the real parity allowlist
+- Pin the mutants of the static parity check
+- Require each mutant to fail its own clause
+- Judge match identity through the host
+- Move the page parts out of game.js
+- Let the test match play without a keyboard
+- Point the round format mutants at the current line
+- Add the shot effects only when someone watches
+- Move the full screen effects out of game.js
+- Move the ground weapons out of game.js
+- Find the dance mutants in the module that has them
+- Refuse ignored files tracked under public
+- Remove source art from the published site
+- Stop pointing the pose tool at a repo folder
+- Run every step when the CI definition changes
+- Keep npm pre and post when mutants are skipped
+- Count only push-only jobs outside the aggregator
+- Follow the game repository for release downloads
+- Leave test pages out of the game package
+- Refuse packages the commit cannot vouch for
+- Run the changed steps the selection missed
+- Publish the lot keys only after selection succeeds
+- Hold every job after build to the aggregator
+- Refuse screens the page cannot inline
+- Run the UI gates when a screen changes
+- Scan the game screens in folder checks
+- Read every game screen in page checks
+- Cover the moved shot code in the shot receipt
+- Refuse unknown arguments in the camera check
+- Judge match signals by route and order
+- Check every match signal of the site host
+- Reject host methods that are not functions
+- Prove counted events reach the counter
+- Play a match without a host
+- Check the host contract
+- Move telemetry behind the host
+- Define the contract between game and host
+- Queue the staging battery instead of killing it
+- Run only the lots a staging PR can break
+- Map which CI steps a diff can break
+- Require causal evidence for reconnect mutations
+- Move the match screens to files
+- Move the settings and room screens to files
+- Move the opening and setup screens to files
+- Prove the plain Game plays without the screen
+- Move the third person body out of game.js
+- Measure the watched match in the checks
+- Open the match with the watched class
+- Add the class for a match someone watches
+- Let the dedicated game open with a ready world
+- Say what ended the round in the round end event
+- Preserve Lajes reflection capture after the wait deadline
+- Require each Lajes mutation to hit its own gate
+- Run bought armour rules on the dedicated game
+- Split the leftover gates by measured time
+- Keep the match HD lifecycle in its own application module
+- Give each game delivery a verifiable identity
+- Read characters from the catalogue in the site
+- Generate a game catalogue from the running modules
+- Find the CTF flag mutation by its mesh context
+- Require the kit in the second gate pass
+- Gate enemy contrast with the favela kit
+- Run a real shot in the late takes test
+- Give the push lock test time to start
+- Stop the fake lock when its folder is gone
+- Count received bytes as launch progress
+- Clear the launch error once the match opens
+- Keep the glove as bright as before
+- Raise Quebrada exposure on low quality
+- Document what each seam attribute carries
+- Collect Escadão prop ids from the real build
+- Gate thin dark lines against colour shift
+- Remove the lens colour fringe
+- Keep the near character rim on the silhouette
+- Read every pause when checking the preview wait
+- Skip untouched weapon mutants in pull requests
+- Ignore the cache stamp sweep when picking mutants
+- Wake the render mutants when a shared file changes
+- Freeze the render gates with the weapon in place
+- Pin the visual review to the new urban evidence
+- Refresh the urban fit evidence for the mandrake
+- Prove the still scene mutant without a new boot
+- Run the glove relief check in the fast suite
+- Tone the leather highlight to the glove colour
+- Keep the shot-takes check beside the audio ones
+- Stop holding a runner for a late preview
+- Give up on a silent git connection in CI
+- Return the mandrake right arm to its painted weights
+- Gate the rim against the texture it covers
+- Fade the ribbed finger band on leather gloves
+- Record the glove contrast before and after
+- Document the leather and cloth glove
+- Gate the colour and light of the character rim
+- Give the near rim the colour of the place
+- Skip far meshes when probing for a support
+- Fail the smoke gate when a still scene changes
+- Let the screen light freeze its noise from the URL
+- Refresh the urban fit evidence of the final meshes
+- Measure the whole hand in the pistol grip gate
+- Measure the feet of the repainted bodies
+- Keep the repainted bodies at their old size
+- Gate the leather and cloth glove with AUD1J
+- Give the first-person glove leather and cloth
+- Dress the ground of Invasão do Morro with the favela kit
+- Close the west entrance with roll-up gates
+- Load only the props Escadão places
+- Wait for one shot take per weapon at open
+- Fetch the shared viewmodel clips on demand
+- Anchor Quebrada wires where the real houses stand
+- Leave the SKS and Mosin support hand alone
+- Soften the stains on flat concrete and zinc
+- Document the support hand wrap
+- Document the weapon metal colour
+- Wrap the support hand over the handguard
+- Fold the G3 thumb over the grip
+- Narrow the worn edge on small parts
+- Fade the zinc waves before they shimmer
+- Reject a map mesh with a broken number
+- Paint each house the colour the art shows
+- Dress the Invasão do Morro houses with the favela kit
+- Let the favela kit draw walls at any angle
+- Thin the worn edge on the five weapons
+- Stop weapon metal from mirroring the blue sky
+- Return the akm furniture to dark brown
+- Fail AUD1I when no mutant runs
+- Light Invasão do Morro with a low western sun
+- Let a map keep bounce light on faces turned away
+- Draw a pale late-afternoon sky for Invasão do Morro
+- Dress Quebrada with the favela kit
+- Share the kit gate between maps
+- Close open map edges with neighbour houses
+- Fit the hillside to flatter towns
+- String laundry from wall to wall
+- Hang kit pieces on batched houses
+- Tint kit floors per map and wear their paint
+- Add a chain-link panel to the favela kit
+- Let kit walls keep a good photo
+- Move the dressing loop into the favela kit
+- Fail the kit gate on an anchor with no support
+- Bring the cables back over the Escadão stairway
+- Tell a missing anchor from a wire a wall cuts
+- Keep the wall cracks on plaster only
+- Turn every spawn toward a way up
+- Fail AUD1H when no mutant runs
+- Refresh the urban fit evidence
+- Lower the trigger finger into the guard opening
+- Pin pm-arrego 0.2.3
+- Pin coronel-arrego 0.2.3
+- Pin capitao-caveira 0.2.4
+- Repaint the sindicato body
+- Repaint the raul body
+- Repaint the palhacomal body
+- Gate the weapon detail with AUD1I
+- Model the missing rivets, screws and pins
+- Repaint the lobisomem body
+- Repaint the padati body
+- Repaint the mandrake body
+- Expose the head drawing tool as a script
+- Guard the roof edges above the square
+- Take the QUADRA flag off the MOTO to LAJE line
+- Move the upper spawns off the back wall
+- Open a side door in the upper spawn shed
+- Gate the first-person grip with AUD1H
+- Close the hand around each grenade
+- Seat the trigger finger and the support hand
+- List the head table in the character pipeline
+- Turn the head measurer into a drawing tool
+- Regenerate the head hitbox table
+- Fail when a head left the hitbox table
+- Measure heads in Node on the armed body
+- Keep the colour clean-up off kit parts
+- Rebuild the kit when quality changes
+- Document supports and flag lines
+- Let a dressed map carry its own light
+- Run the capture line over the stairs
+- Repaint ready-made houses as kit plaster
+- Darken the window glass
+- Break the rows of the hillside houses
+- Replace the contact skirt with kit shading
+- Give puddles a pale sky and ragged edges
+- Check no kit piece floats
+- Anchor every rooftop piece and wire
+- Make the gate mutants damage the pieces
+- Check ledge climbs in Invasão do Morro
+- Let a map name the floors a ledge climb may reach
+- Regenerate the script counts in the docs
+- Add the Invasão do Morro preview
+- Check Invasão do Morro against its sheet
+- Add bot matches for Invasão do Morro
+- Register Invasão do Morro as a workshop map
+- Draw the Invasão do Morro surroundings
+- Draw the Invasão do Morro cover objects
+- Draw the Invasão do Morro volumes
+- Add the Invasão do Morro ground and colliders
+- Add the Invasão do Morro spawns, flags and routes
+- Add the Invasão do Morro plan as data
+- Let map navigation tell floors apart
+- Refuse crease and max angle together
+- Skip the preview smoke on stacked pull requests
+- Gate the character metal material
+- Let marked characters use their metal map
+- Keep the weapon kit off 3D textures without WebGL2
+- Name the low-quality kit tiles in code
+- Refresh the urban fit evidence
+- Gate the smooth character normals
+- Give kit mesh work a longer slice
+- Drop a disposed viewmodel before dressing it
+- Correct when the fallback hand shows up
+- Yield kit mesh work by time spent
+- Shorten the kit constants comment
+- Gate the first-person hand light with AUD1G
+- Let the fallback hand receive scene light
+- Stop the first-person light from washing out gloves
+- Name the gate that blocks a push
+- Retry the deadline tests when no child started
+- Give server test processes time to start
+- Dull the chromed AR charging handle
+- Spread kit mesh work across idle slots
+- Smooth the normals of 53 characters
+- Add a crease mode to the normal smoother
+- Gate the weapon material kit with AUD1F
+- Apply the material kit to factory weapons
+- Build surface detail for untextured weapons
+- Generate six tileable weapon materials
+- Check that the phone scoreboard stays readable
+- Give the phone scoreboard the whole screen
+- Document the horizon piece
+- Check the hill closes the view, not the sky
+- Close the Escadão skyline with the kit hill
+- Add a lived-in hillside to the favela kit
+- Document the ground pieces
+- Check ground litter stays below knee height
+- Lay the kit ground on Escadão
+- Add worn ground to the favela kit
+- Document the openings and rooftop pieces
+- Check no kit piece hides a player
+- Place the kit pieces on Escadão
+- Add rooftop and facade pieces to the favela kit
+- Add windows, doors and roofing with depth
+- Match the walls to the approved concept art
+- Hide the scoreboard ping title with its column
+- Give the texture cleanup a view layer
+- Gate the character rim curve
+- Fade the character rim at close range
+- Gate clean paid viewmodels with AUD1E
+- Show the borrowed clip only while reloading
+- Flatten the Tavor magazine gradient
+- Tone down the white M4 magazine and revolver
+- Erase maker lettering from the paid grenades
+- Document how a map wears the favela kit
+- Check the dressed Escadão plays the same
+- Dress Escadão walls behind ?hd=1
+- Add worn plaster, block and concrete walls
+- Add the favela kit surface base
+- Split the low-quality render mutants into two jobs
+- Remove the scoreboard icon phones never show
+- Drop the note about an icon the phone hides
+- Measure the palace front light in low quality
+- Light the palace fronts in low quality
+- Load the live settings function in the sampler gate
+- Say what the word mutant changes
+- Check that the phone HUD stays clear
+- Clear the phone HUD
+- Drop the map name from the phone radar
+- Name the parts of the flag strip
+- Check that a phone dropping frames does not climb
+- Keep the phone density when a setting changes
+- Draw phones at a density that matches the rung
+- Check the ladder on a phone held at 60 fps
+- Let phones climb the quality ladder
+- Document the shared programs of low quality
+- Check that low quality compiles nothing twice
+- Share the match programs with the menu scene
+- Reuse the screen programs for the baked light
+- Check that prop glass never asks for that pass
+- Draw prop glass without a second scene pass
+- Document the low quality light
+- Run the low quality light check in CI
+- Check the low quality light
+- Light the low quality scene from the baked volume
+- Measure screen light in the smoke gate
+- Keep screen light behind grenade smoke
+- Run the render mutants in CI lots
+- Let each render mutant measure only its own rule
+- Check the water ripple and the wall base
+- Darken wet ground less
+- Reflect walls down to their base
+- Ripple the reflections on wet ground
+- Check the scope blur in a real browser
+- Put the weapon out of focus behind the scope
+- Document the render pipeline
+- Check every screen light pass in a real browser
+- Add contact shadows, reflections and temporal smoothing
+- Document the iron-sight raise
+- Gate the iron-sight raise on real guns
+- Audit the iron-sight arc in AUD1C
+- Raise iron-sight guns along the scoped path
+- Give plain surfaces relief and roughness
+- Use physical materials in every map
+- Check the baked light in a real browser
+- Light every map from its own sky
+- Name the unknown sky when a map asks for one
+- Pin the reassigned bot in the arena side check
+- Raise the Mansão garden pool floors above the lawn
+- Give Brasília and the airport a photographed sky
+- Release the match when its launch is lost
+- Check the horizon of every HDRI sky
+- Delete three skies no map uses
+- Give ten maps a photographed HDRI sky
+- Add the HDRI sky converter
+- Check that the match is compiled before it shows
+- Compile the match in parallel before it shows
+- Keep the old mask in the ADS visibility check
+- Document the scope lens
+- Gate the scope lens against the shot
+- Audit the scope pose in AUD1C
+- Aim through the scope in first person
+- Let the viewmodel aim through an eyepiece
+- Add the scope lens module
+- Make the mutant rebuild the real sign bug
+- Move the club sign clear of the locker room sign
+- Require a real material on every map mesh
+- Show the 11 signs of the pool club map
+- Keep the off-roster probe on a repo body
+- Resolve lazy imports in the ownership gauge
+- Measure the raised walk in the roster arm clause
+- Count the sleeve when the trigger arm opens
+- Document the roster arm clearance
+- Gauge the arm inside the torso on every listed body
+- Bring the reloading gun off thick chests
+- Prove the front hand path on the werewolf's swap
+- Gauge the werewolf's raised snout
+- Give the rifle posture to 22 more bodies
+- Send the front hand straight to the new gun
+- Count every head bone in the roster gauge
+- Fit the aim to each body's face
+- Bring barbudo into the reload swap clause
+- Fade the arm layer out when the next gun lacks it
+- Gauge the rifle posture on every listed body
+- Measure the lobby palm against the real grip
+- Rest the grip on each body's own palm
+- Give the new rifle posture to 78 bodies
+- Hold the lowered gun clear of thick torsos
+- Fit the stock to each body's arm length
+- Keep the stock shoulder still while aiming
+- Smooth the wall light on round columns
+- Light the upper rooms of the Planalto
+- Light the palm trunks at night
+- Make the edge of the lamp light less brown
+- Keep the lamp light out of the sunken stairs
+- Stop drawing loose cracks across the paving
+- Show the palace floors behind the glass by day
+- Put pigeons on the square by day
+- Make the parked bus look used
+- Give the hedges an uneven top
+- Break the straight edge of the lawn patches
+- Furnish the tea house
+- Fill the paving joints with sand up close
+- Give the tents seams and hanging cloth
+- Show the STF lobby behind the glass by day
+- Lay the paving frames every five metres
+- Polish the black granite of the STF hall
+- Check the shadow patch on the paving
+- Hold barbudo's reload swap to its own limit
+- Keep the Uzi and M92 on screen while running
+- Share the player camera bench between gauges
+- Expect the Praça HD gate in the aggregator test
+- Keep the swapping arm off rolled collarbones
+- Check that the Praça HD shaders compile
+- Darken the palace hall seen from the street
+- Light the shaded marble from the sunny square
+- Keep the reflection in the glass from stretching
+- Compile the night walls without WebGL2
+- Check the lamp colour on the night floor
+- Stop lamp light from browning the night shadows
+- Give the night floor more of the blue sky
+- Check the paving contrast at fifteen metres
+- Keep the paving contrast far from the eye
+- Give the paving stones more colour and relief
+- Close the light line at the foot of the walls
+- Take the navy hole out of the asphalt shade
+- Cut the ring outline where the ground drops
+- Soften the step between the mountain bands
+- Keep rain stains off the marble inside the halls
+- Let the lit square reach the hall ceilings
+- Record the measured Rossio sky horizon
+- Check the glove shading by value
+- Name the map by its current id in the glove notes
+- Record the reviewed cuff atlas bytes
+- Use one version for every hand atlas
+- Soften the glove relief to keep the team colour clean
+- Stop reload props flying across the screen
+- Run only the attacked rule in each Rossio mutant
+- Stop the cuff star tearing on factory gloves
+- Check the glove relief with mutants
+- Keep glove seams under the team colour
+- Crop the pistol out of the Lisboa preview
+- Document the arm layer
+- Gate the arm that enters the torso
+- Break the grenade wait itself in the swap mutant
+- Hold short-stock guns off the chest
+- Recompose the pistol and grenade arm poses
+- Show the long gun while the player runs
+- Keep the third-person arm outside the torso
+- Announce the new material mutant
+- Give the flower stall module its layer
+- Name each Rossio asset in the code that loads it
+- Read the paving stain without an extension
+- Check the size of the paving stones and joints
+- Lay smaller stones with a thin dark joint
+- Stop bending the paving stones in the shader
+- Draw long marble veins on the hall floors
+- Take the lime out of the hedges at night
+- Light the concrete barriers at night
+- Clear the shield glass of the south spawn at night
+- Name the reconnect mutant that misbehaves
+- Take the navy tone out of the ground shade
+- Clad the dark walls in split granite slabs
+- Keep the bullet trunks inside the drawn trees
+- Run the reconnect gate in CI
+- Run the fog and horizon gate in CI
+- Add the Lisboa map preview
+- Fail when a borrowed model brings a new material
+- Draw the shared trees with their new twigs
+- Close the awning sides in one colour
+- Check the floor edges of the square
+- Smooth the fold of the concrete barrier
+- Cut the capture ring where the ground drops
+- Give the trench stairs a stone edge
+- Bring the asphalt up to the curb
+- List the ground contact module in the map layer
+- Check that every base touches the paving
+- Ground the pieces of the square with shade and earth
+- Check that the paving fans do not repeat
+- Put sand and wear between the paving stones
+- Turn the paving in each panel of the square
+- Redraw the paving with stones laid one by one
+- Light the dovecote tower at night
+- Lift the far woods out of the dark at night
+- Put real trees in the first row of the woods
+- Rebuild the far woods from separate trees
+- Give every royal palm its own crown
+- Grow the planter shrubs from the hedge mesh
+- Cover the hedges with small dense leaves
+- Gate the Rossio map with one mutant per rule
+- Register Lisboa as a workshop map
+- Build the Rossio square
+- Share floor, collider and walk graph helpers
+- Add the dense Rossio props
+- Add the light Rossio props
+- Add the Rossio texture kit
+- Credit lisboa-walk for the Rossio map
+- Outline the capture ring on the pale floor
+- Print a symbol on each capture flag
+- Strengthen the afternoon sun and open its interiors
+- Let a map ask for less film grain
+- Lower the tea house flag below the ceiling
+- Remove the stray door handle of the north hall
+- Frame the shield glass of the north spawn
+- Light the lobby behind the STF doors at night
+- Move the moon so no roof shadow cuts the north spawn
+- Give the capture poles the metal of the kit
+- Take the blue cast out of the night stone
+- Ripple the water in front of Congress
+- Turn the dovecote tower into grey concrete
+- Even out the slabs of the Congress bowl
+- Swap the cut-out clouds for soft ones
+- Drop the chipped granite wall model
+- Build the granite walls from polished slabs
+- Reflect the real square on the glass of the palaces
+- Move the AK with the jump and the landing
+- Lag the AK barrel behind the camera turn
+- Open the shade up to the approved art
+- Catch a posture download fired at boot
+- Report a camera module that fails to load
+- Keep the swap module out of the boot chain
+- Check the real materials of the square in the three hours
+- Read the paving stain without textureLod
+- Skip the baked light where 3D textures do not exist
+- Put photographed clouds in the day skies
+- Light the hedges from the planters at night
+- Cover palms and trees with photographed bark
+- Shrink the leaves of the hedge twigs
+- Check that near foliage stays low and never pops
+- Pile the dry leaves against walls and curbs
+- Grow short grass around the player
+- Let twigs break the outline of the hedges
+- Drop the leaf sheet nothing draws any more
+- Cut the lawn weeds from the new twig sheet
+- Give the square trees twigs you can read
+- Give the lamp pools more of the night
+- Wrap the marble slabs around the Congress bowl
+- Deepen the paving joints up close
+- Gather dust in the corners of the paving
+- Splash mud on the foot of old walls
+- Let the pools show their dark bottom
+- Thin the haze over the square
+- Give the palace glass trees and tilted panes
+- Apply the baked light once at night
+- Run the long posture gauge in CI only
+- Keep the camera download out of the boot race
+- Key the baked light by material name
+- Bake how much sky each metre of the square sees
+- Document when the player's gun is raised
+- Count the pistol pixels with the sight open
+- Raise the gun when the player opens the sight
+- Point the shoulder occlusion mutant at the new line
+- Stub the swap loader in the identity gauge
+- Wait for the posture in the lobby grip gauge
+- Stub the posture lookup in the preload test
+- Light the statues from placed reflectors at night
+- Grow every hedge from one mesh
+- Give the far trees a shadow on the ground
+- Keep the hills low, blue and behind the woods
+- Keep a late sky from changing the reflections
+- Document the magazine clauses
+- Measure the magazine in every long gun reload
+- Pull each long gun's own magazine on reload
+- Cut a fused magazine out of the gun mesh
+- List the long gun fit modules in the layer map
+- Keep the lobby arm steady before the clips load
+- Point the knee mutant at the new reach line
+- Document how each long gun fits the posture
+- Measure the posture of every long gun
+- Shoulder every long gun in third person
+- Share the two-bone solve between legs and arms
+- Generate where the trigger hand grips each long gun
+- Move the shoulder camera into the scope
+- Aim from the shoulder while crouched in third person
+- Show the held grenade in third person
+- Close the two open corners of the far woods
+- List the weapon swap module in the layer map
+- Rebuild the far woods from the scanned branches
+- List the open square mutants one by one
+- Stop edge samples from writing negative light
+- Gate loose cover off the street in Brasília HD
+- Gate the view across the square in Brasília HD
+- Open the square by trading walls for planters
+- Document the third-person weapon swap
+- Measure the third-person weapon swap
+- Take the grenade from the belt in third person
+- Ease out of a cancelled reload in third person
+- Holster and draw when swapping in third person
+- Keep a remote body's heading when its weapon changes
+- Turn the new third-person camera on by default
+- Turn the new rifle posture on by default
+- Load posture modules only with the mandrake
+- Keep remote rifles raised while aim is unknown
+- Dress tall planters with the hedge piece
+- Rebuild the savanna trees from scanned branches
+- Close the gaps between hedge modules
+- Give the roster test the hour draw
+- Give the capture flags real cloth on Praça HD
+- Drop the paving patches with oversized stones
+- Close the joints of the split granite walls
+- Turn the Praça HD relief the right way up
+- Clad the Praça HD walls in split granite
+- Soften the leaf edges with the multisampled target
+- Take the yellow out of marble floors under a roof
+- Check that every HD piece finds its material
+- Give the Praça HD lawn living and dry grass
+- Give Praça HD palms fine leaves
+- Brighten the marble floor of the north hall
+- Darken the hall window frames from the inside
+- Let the north spawn see through its glass screen
+- Age the marble of Praça HD
+- Expect the grenade kind in the state gauge
+- Measure the sidearm, knife and grenade poses
+- Hold the selected grenade in third person
+- Pose the pistol and the knife in third person
+- Add the clip pack for sidearms, knife and grenade
+- Replace the old Justice with an original sculpture
+- Raise hills behind the far trees
+- Plant the lawn in front of the Congress
+- Darken the joints between granite plates
+- Give the Congress dark bronze window frames
+- Keep the dirt at the foot of the walls
+- Let the hall glass mirror a little sky
+- Take the yellow out of the Praça HD morning
+- Keep the wall core inside its plates
+- Check that glass and flag patches apply
+- Cap the sun glint on glass
+- Reflect the whole north hall in its floor
+- Fill the cracks between wall modules
+- Let dressed pieces win over their volumes
+- Take the sun sheen off the flag cloth
+- Stop the sky streaks above the far trees
+- Give the Congress towers the same mirror pool
+- Cut the grass under the roads of Praça HD
+- Light the granite walls and halls at night
+- Keep the flag names inside the phone strip
+- Require two ways into every flag
+- Require a clear capture ring at every flag
+- Keep five flags off the square's central axis
+- Spread five flags over the HD square
+- Let the flag mutant take any number of flags
+- Run the third-person state gauge in CI
+- Point the smoke gate mutant at the first smaller step
+- Cover dense screens in the render target gate
+- Light Praça HD at night
+- Turn off the lens colour fringe in Praça HD
+- Give Praça HD a morning and a late afternoon
+- Stop Praça HD leaves from mirroring the sun
+- Replace the block figures of Praça HD with a sculpture
+- Count only network requests in the boot budget
+- Ask for the login options once per visit
+- Reuse the loaded audio manifest in the menu music
+- Load the privacy runtime under one URL
+- Load the home map poster under one URL
+- Link the map preview stylesheet once
+- Document the closed trigger hand
+- Measure the trigger hand in the lobby
+- Measure the trigger hand against the approved plate
+- Close the trigger hand around the rifle grip
+- Smooth world edges with a multisampled target
+- Lighten the stone of the Justice statue in Praça HD
+- Darken the far forest of Praça HD
+- Mark the Praça HD map limit with railings
+- Edge the Praça HD lawns with kerb, dirt and grass
+- Repaint Praça HD granite, palm bark and palm neck
+- Bend the stone fans of the Praça HD pavement
+- Keep stone slabs one size on Praça HD pieces
+- Announce the shader patch mutant of the Praça HD gate
+- Build Praça HD piece paths as one template
+- Fix the bot draw in the third-person body gauge
+- Slim the capture ring in Praça HD
+- Open the glass and polish the floor of the Praça HD halls
+- Bounce plaza light onto Praça HD ceilings
+- Let the dropped magazine clause fail without the new pose
+- Compare the reload outline with a full breath
+- Restore two gauge mutants after the new reload
+- Aim the lobby mutants at the new hand shapes
+- Document the standing reload
+- Measure the reload against the approved clip
+- Rebuild the standing reload around the shoulder
+- Compare the reload with a full standing breath
+- Drop the empty magazine away from the hand
+- Keep the spine upright while reloading
+- Show the pistol grip below the right hand
+- Wrap the left hand around the magazine
+- Bow the head and trunk over the rifle to reload
+- Drop the old magazine and pull a new one
+- Keep one flag hook in Praça HD
+- Name the Praça HD piece files in full
+- Record where the Praça HD small props come from
+- Wear in the Praça HD floor
+- Add the art for Praça HD street wear
+- Match the Praça HD floor to the concept
+- Keep Praça HD trees out of the card level
+- Keep shaded stone in Praça HD neutral
+- Cover all of Praça HD with sun shadow
+- Dress Praça HD with its finished pieces
+- Move the Praça HD flag and flame
+- Reflect the square in the Praça HD pools
+- Draw Praça HD trees by distance
+- Lay the Praça HD stone floor
+- Load the Praça HD pieces on demand
+- Add the Praça HD material kit
+- Add the Praça HD models
+- List the new Brasília HD walls as granite walls
+- Give Praça HD its own morning sky
+- Aim the lobby mutant at the merged preload
+- Let a map set its bloom threshold
+- Let a map light its sky like the scene
+- Fail any text copied as its own translation
+- Ask every red self-test case for its scoreboard
+- Let the drift clause fail without the new pose
+- Keep Brasília HD flag poles under the roof
+- Cap the Brasília HD sight lines above 120 m
+- Require Brasília HD flag paths off the centre
+- Add six walls against Brasília HD long shots
+- Add two walls on the Brasília HD centre line
+- Put one Brasília HD flag on each route
+- Sweep the Brasília HD dug areas in the gate
+- Close the slits beside the Casa de Chá stairs
+- Start the Brasília HD bot graph at a spawn
+- Put the Brasília HD birds in the palm groves
+- Teach the launch race gate about the new camera
+- Measure Brasília HD in the map invariants
+- Pose the retargeted body from one place
+- Count the new map module in the docs
+- Stop a 15 ms deadline from failing the fauna test
+- Cover Brasília HD in packs without its ambience
+- Give Brasília HD wind and birds
+- Turn the lazy leg import static in the mutant
+- Wait for the leg module only with the mandrake
+- Give the arm back to the clip on every frame
+- Run the Brasília HD gate in the map suites
+- Add the Brasília HD map gate
+- Register Brasília HD as a parked map
+- Build the grey Brasília HD map from its place table
+- Add the place table for Brasília HD
+- Add the plan A massing fixture for Brasília HD
+- Keep the open chat off the crosshair in small windows
+- Fail when a page text has no English version
+- Translate the game page texts that stayed Portuguese
+- Measure the lobby grip in CI
+- Grip the lobby rifle like the match does
+- Describe the sprint clauses and the lazy module
+- Keep the running elbow out of the vest
+- Document the single hip offset of the sprint
+- Turn the shoulders against the legs in the sprint
+- Keep the sprinting body on one smooth wave
+- Document the own-body arm rotation
+- Show the rifle to the player who holds it
+- Run the lobby wiring inside the reconnect gate
+- List the aim clauses in the harness README
+- Seat the stock in the shoulder while aiming
+- Square the aim pose to the target
+- Document when the rifle reaches the shoulder
+- Raise the rifle to the eye in five frames
+- Stop reconnect from opening a second connection
+- Bring the online chat gate back to the current game
+- Give the boot gauge the URL parameters it now reads
+- Repair the texture upgrade gate and take it off the debt list
+- Repair the texture sampler gate and take it off the debt list
+- Aim the side label mutant at the current code
+- Repair the first character gate and take it off the debt list
+- Repair the launch race gate and take it off the debt list
+- Aim the reconnect smoke mutant at the lobby
+- Seat the weapon gate's online match in the lobby
+- Measure the third-person camera framing in CI
+- Add the wide third-person camera behind a flag
+- Keep the lobby character while account data arrives
+- Stop the lobby pose from jumping for one frame
+- Read the lobby in two more page gates
+- Move the online lobby out of main.js
+- Move the shot effects out of game.js
+- Ask the cloud where the smoke is in its gate
+- Stop leaking workerd from the eval server
+- Move the grenades out of game.js
+- Skip the pass popup when joining by invite
+- Count the new HUD clause in the invariants
+- Run the first person pose gate in CI
+- Rest the left arm while holding a grenade
+- Give the mutant proof check room on a busy machine
+- Keep one element per weapon slot in the HUD
+- Teach the presence gate about active authored weapons
+- Give the grenade its own lens in first person
+- Read the Shift rule from every game module
+- Serve the current viewmodels in PR previews
+- Pin the resolution while the smoke gate measures
+- Fall back to npm for ffprobe when apt is down
+- Show the equipped grenade in the ammo panel
+- Give the sertão pause gate the touch object
+- Keep the hand shapes off the shared body mesh
+- Require step 1 for the rifle posture
+- Move the menu music out of main.js
+- Drop inherited Git variables in the push hook
+- Keep the PR mutant list inside the runner
+- Warn when the rifle clips fail to load
+- Match the exact clause in the posture self-test
+- Version the rifle clip pack for the asset cache
+- Point the comments at movimento.js
+- Move the player movement out of game.js
+- Move the touch controls out of game.js
+- Run the rifle posture gate in CI
+- Keep the rifle posture behind a switch
+- Split the porte constants comment block
+- Read the held keys in the controls panel test
+- Fail when a method leaves the conflict table
+- Index every module of Game in ARCH.md
+- Keep the runner alive outside a package folder
+- Document the weapon-in-hand rifle proof
+- Fail when a weapon has no kill feed art
+- Ask the kill feed icon itself which art it shows
+- Play a seeded match with touch controls
+- Let the porte switch cover the whole cast
+- Raise the arms without a jerk before aiming
+- Gate the reload, sprint, aim and hand poses
+- Put the index finger on the trigger when aiming
+- Rest the cheek on the stock while aiming
+- Level the face of the porte character
+- Carry the magazine in the left hand while reloading
+- Split the loose magazine out of the rifle mesh
+- Compose the rifle clips from the approved boards
+- Script the rifle reload beats in one table
+- Move the closed-hand shapes to their own module
+- Require the pages to say what Shift does
+- Document when a PR proves a gate again
+- Gate the mutant selection
+- Hand the diff's mutant list to the staging PR jobs
+- Let the runner skip mutants the diff cannot reach
+- Gate what the pages say about Shift
+- Say that Shift walks quietly
+- Gate the hip lag on every map heading
+- Unwind the hip lag across 180 degrees
+- Swap the lot condition in the mutant instead of adding one
+- Write the grenade slot rules without :is()
+- Run the grenade icon test in the HUD suite
+- Read the camera key from the controls panel
+- Stop the test lots when their run is cancelled
+- Reattach the far-magazine mutant
+- Stop the low idle from drifting sideways
+- Check the smoke relief and density
+- Give the grenade smoke a billowy shape
+- Time the magazine hand to the reload beats
+- Close the mandrake's hands on the AK
+- Give the mandrake a sprint and a low idle
+- Let the mandrake's AK follow the hand clip
+- Measure how the mandrake holds the AK
+- Add the rifle carry clip pack
+- Check that the three grenade icons differ
+- Show each grenade with its own picture
+- Render the three grenades for the HUD
+- Check the grenade smoke for square edges
+- Check the place of the money in the HUD
+- Give the money its own row above the weapons
+- Keep ambient occlusion off the grenade smoke
+- Check that no loose key shows in the HUD
+- Remove the key strip from the HUD
+- List every key in the controls panel
+- Run the elbow check in the fast gate
+- Give the skins' support arm enough solver passes
+- Stop pinning the skins' gun hand to its idle spot
+- Hold the approved skins to the elbow check
+- Add the elbow check command
+- Measure where the third-person elbow points
+- Remember friend requests for the whole visit
+- Clear the last-minute clock alert after Capture
+- Play the damage tick on the side of the shot
+- Check only the branch's own files before a push
+- Name functions in the weapon matrix, not lines
+- Give the foregrips table a layer
+- Let a comment move files without being new
+- Keep the grenade icons on the touch bar
+- Drop two unused faction imports from game.js
+- Move the bot brain out of game.js
+- Move how the bot aims and fires out of game.js
+- Move the bot routes out of game.js
+- Move the bot numbers out of game.js
+- Let the other mutant gates use the same helper
+- Count a CI step as run only when a line runs it
+- Reserve the test server port out of reach
+- Bound the ffmpeg install in CI
+- Start smoke-cf after smoke
+- Let the escort gates find game code wherever it lives
+- Move the radio log out of game.js
+- Check the weapon menu in a match without the flag
+- Say where the select-screen ceiling lives
+- Refreeze the select-screen stretch for the new grip
+- Tell listeners what the match rules decided
+- Fail when a match is launched without its HUD
+- Move the damage arc out of game.js
+- Move the scoreboard out of game.js
+- Move the status HUD out of game.js
+- Move the flag strip out of game.js
+- Move the weapon slots out of game.js
+- Move the killfeed out of game.js
+- Move the radar out of game.js
+- Hand the HUD to the gates that read it
+- Let whoever launches the match build its HUD
+- Rest the P90 support hand ahead of its front loop
+- Compare what the HUD shows between two commits
+- Close three ways around the page rule
+- Prove the arm jump gate with the awp
+- Refresh the burst gate's locomotion reference
+- Run the support hand gate in fast suite and CI
+- Aim the support hand at the measured palm point
+- Generate a support palm point per long weapon
+- Measure where the support hand is sent on long guns
+- Let the character runtime swap a module source
+- Fail the comparison when the base cannot be used
+- Play the proof matches once for every mutant
+- Skip the comparison against an unseeded base
+- Show why a compared match crashed
+- Fail the badge mutant when the harness breaks
+- Keep slow checks out of the pre-push hook
+- Run the viewmodel swap gate in the browser workflow
+- Keep CHROME_BIN out of the GPU mode test
+- Reject new imports across game layers
+- Decide the layers of the game modules
+- Hold refactor branches to identical matches
+- Compare the same matches between two commits
+- Play a scripted player in the seeded matches
+- List the boot budget check as a browser step
+- Install ffprobe for the hook-only checks
+- Show the failing subtest in the runner output
+- Keep a wide nick clear of the badge avatar
+- Measure nick cards with the production renderer
+- Load weapons after the headless three bridge
+- Freeze the rejected surface finish as a fixture
+- Prove that visuals cannot change a match
+- Give match rules their own random stream
+- Split the pass browser gate into three jobs
+- Guard the job that runs hook-only checks
+- Run hook-only checks in the pull request workflow
+- Drop the deadline only from the held shop request
+- Keep the held shop reply alive in the passe browser check
+- Move the svgo chain to the patched domutils
+- Accept the baked walk1h for esquerdomacho
+- Let the owner accept a baked state kept for stretch
+- Keep padati and raul on their pre-import idle1h
+- Accept select-mount stretch as a baked-state veto
+- Expose select-mount as an npm gate
+- Keep the HD kit when the reveal has no frame sample
+- Prove the CTF flag cutout gate against the mutated source
+- Give esquerdomacho the one-hand locomotion of his peers
+- Keep Tiradentes shoulder deformation within the pose budget
+- fix: clear Tiradentes carbine stock from the right arm
+- Adjust Tiradentes third-person carbine support target
+- Cover empty extraction errors and invalid E1 counts
+- Reject declared E1 diagnostic errors and incomplete summaries
+- Reject incomplete Escadao E1 diagnostic evidence
+- Fix occlusion probe game initialization
+- Exercise Escadao E1 availability checks independently
+- Harden Escadao E1 availability checks
+- Restore the shared-profile login prompt mutant
+- Fix login prompt wiring check for scenario guard
+- Keep reload mutation metadata in the gate
+- fix: report reload clips with unverifiable files
+- Verify raycast recovery and exported sky lifecycle
+- Fix HD scenery diagnostics and sky visibility
+- fix(corrego): texture ripa and fine concrete with catalog albedos
+- fix(hd-512): take the source universe from a committed inventory
+- chore(assets): add the 512 px variant of every HD kit texture
+- feat(hd-kit): add the degrau ladder and the ?hd=1 4 s cap fix
+- fix(hd-kit): prepare Lajes cube reflection programs asynchronously
+- Isolate the orphan waypoint mutation
+- fix: medir a folga e a falha de tanques pelos módulos reais
+- Run navigation in PR CI and mutate the runtime graph at its source
+- fix(ctf): discard transparent flag cutouts instead of drawing them black
+- Trim the remaining HD invariant comments
+- Keep the HD cable clearance comment within the budget
+- Retry transient HTTP 500 responses in staging verification
+- docs(personagens): state the gate's real scope, coverage and exception rules
+- fix(eval): tie the nanica exception to the pinned pack and to what is documented
+- fix(eval): a missing pinned pack is not a green gate
+- fix(eval): verify the whole pack inventory, as the contract announces
+- Fix the two [major] findings from the PR #1578 review
+- chore(eval): make the navmesh gate self-checking in CI
+- fix(maps): keep every Ferro Velho waypoint on a routable path
+- feat(personagens): close the reload-clip contract for the whole cast
+- chore(assets): add the 512 px variant of every HD kit texture
+- feat(hd-kit): add the degrau ladder and the ?hd=1 4 s cap fix
+- Drop the unused HD1 _512 texture variants from the Corrego kit
+- Add the Corrego HD1 kit behind the ?hd=1 flag (bench arm K, no P1)
+- Paint the Piscina bench seat stripe from the atlas
+- Drop the 35 min timeout exemption from the reguas-e-site shards
+- Follow the reguas-e-site rename in the workflow security selftest
+- Cover light strip on Piscina bench tops
+- Shard the two slowest pr-fast jobs to shorten the critical path
+- Drop meshes under the game camera in the VM ruler
+- Require TPR1b in the TP burst fade mutant
+- Count only default-scene meshes in the VM ruler
+- Refresh the TP burst ruler's locomotion reference
+- Project the VM ruler with the game's camera
+- Tie the VM frame key to the measured pack
+- Require a perspective camera in measured VM packs
+- Add a buried-phalanx mutant to the PG11 ruler
+- Rebake viewmodel ruler scoreboards for the M92
+- Resolve offline VM frames with authoredFrameFor
+- Restore measured hip pose on the factory M92
+- Finish the stale load last in the reopen check
+- Reopen the showcase during a load in the check
+- Require the canvas after a hidden-tab load in the check
+- Require no model spin under reduced motion in the check
+- Load the showcase in a hidden tab in the check
+- Detach the canvas on remove in the showcase check
+- Simulate both motion preferences in the showcase check
+- Require the stage canvas on its host in the check
+- Drive the showcase check through the stage's own clock
+- Measure the drawn bone matrices in the showcase check
+- Require visible meshes in the showcase scene
+- Finish the Penitenciária north stretch
+- Require a drawn frame per tick in the showcase check
+- Measure the showcase after the reveal and one loop
+- Refuse a second stage load in the check process
+- Require a running CoinSpin at the end of the coin check
+- Drive the stage's own animation loop in the check
+- Load the stage check's three from the vendor copy
+- Measure the showcase stage with the real mixer
+- Require the showcase stage to use the clip selector
+- Check that every skin showcase clip moves
+- Skip a static showroom clip in the skin showcase
+- Shorten the backpedal oracle comment to two lines
+- Count Flávio leg frames only when both weights pass
+- Require applied leg weight in the Flávio check
+- Restart a pair loop whose fade already reached zero
+- Restart a loop whose fade already reached zero
+- Read nominal leg weight in the Flávio legs check
+- Call mixer.update once in the controller step
+- Gate short taps and starts on leg weight
+- Rescale leg weights so they always sum to 1
+- Keep phase when a loop returns through _to()
+- Reject a zero-length pilot strafe clip
+- Carry the effective weight to the pilot action
+- Shorten the outgoing fade comment to two lines
+- Hand the shared strafe slot to the pilot action
+- Swap the pilot strafe below a small weight
+- Swap in the pilot strafe only when no strafe plays
+- Run the strafe self-test cases in parallel
+- Shorten the flick and diagonal settling runs
+- Check that assetUrl() requests the mapped revision
+- Expect the pilot revision from the GLB bytes
+- Check the strafe side on diagonal movement
+- Check the strafe stride over the whole 20 s run
+- Keep phase when a strafe side returns mid-fade
+- Require a valid round count in every scenario entry
+- Keep repeated keys in order on the app landing link
+- Keep campaign attribution on a cleaned scenario link
+- Always add jogo=1 to a cleaned scenario link
+- Clean the scenario link before the first page script
+- Keep jogo=1 on a cleaned scenario link
+- Serve the pilot strafe only at its content revision
+- Check the side-switch fade on every frame
+- Fail the strafe clock when the loop can end
+- Require matching interpolation in the strafe clip pin
+- Regenerate the architecture index
+- Run the palm identity rejection modes in eval:art-002
+- Regenerate the weapon matrix after the scenario moves
+- Measure spawn colliders with open map bounds
+- Return to the root path when leaving a scenario
+- Strip tuning parameters from a scenario link
+- Move the scenario table to its own module
+- Regenerate the weapon matrix after the scenario guards
+- Fail the spawn check on any single pushing collider
+- Keep the scenario shop on when the link has economia=0
+- Keep the scenario difficulty when the link has diff
+- Drop hub screen keys when leaving the scenario
+- Bind the pilot strafe clip by its side name
+- Check the fade when the strafe changes side
+- Pin the strafe clip duration with its tracks
+- Measure strafe phase from the leg pose each frame
+- Bound the diagonal control by the collision band
+- Hide the legacy shortcut bar inside the scenario
+- Regenerate the weapon matrix after the ctf guard
+- Keep the scenario in rounds when the link has ctf=1
+- Let the eval harness boot a game with a scenario
+- Run the ART-002 gate in pr-fast
+- Pin the pilot strafe clips instead of windowing them
+- Require the diagonal control to carry its collider
+- Drop the screen parameter when leaving the scenario
+- Regenerate the weapon matrix after the switch guard
+- Keep the scenario on its side when M is pressed
+- Move the strafe mutant sweep into its own self-test
+- Run the strafe gate across cadences in estados3p
+- Measure strafe direction on the clip, cycle by cycle
+- Self-test the scenario spawn check in child runs
+- Regenerate the weapon matrix after the rounds helper
+- Drop the auto launch when leaving the scenario
+- Give the VS card the game's scenario round count
+- Keep the saved character on a scenario team switch
+- Check the scenario point with the game's own collision
+- Anchor the strafe direction to a fixed side
+- Measure strafe direction independent of phase
+- Check the scenario point is free on the Piscina
+- Give the scenario bot the scenario weapon
+- Show the sanitized scenario rounds on the VS card
+- Keep the scenario out of offline CTF and arena
+- Repeat the scenario on restart and rematch
+- Give the roster fixture the new launch globals
+- Fail the strafe check on swapped pilot sides
+- Regenerate the weapon matrix line references
+- Keep the sanitizeRounds line UIR33 pins
+- Keep the boot ready marker inside the PAUSA5 window
+- Bind mode-check map contracts to the launch map
+- Pass scenario rounds through sanitizeRounds
+- Keep the profile boot line runnable outside the module
+- Show the scenario camera in the pause selector
+- End the scenario on Back in the legacy home
+- Fail the strafe check on a pilot copied from shared
+- Choose a stable opponent for the scenario
+- Check scenario character persistence separately
+- Keep extracted boot checks compatible
+- Preserve character selection at scenario boot
+- Reload after leaving the scenario
+- Preserve saved map during scenario boot
+- Apply the selected pause camera
+- Use scenario roster instead of saved pins
+- Assert each strafe mutant fails for its reason
+- Log the unverified body fallback
+- Fade outgoing locomotion without changing base weight
+- Read scenario rounds from the scenario entry
+- Keep camera toggles inside the scenario match
+- Verify scenario postprocessing shutdown
+- Exercise captured mode in contract checks
+- Keep scenario overrides fixed during play
+- Capture launch mode for roster and counter
+- Restore postprocessing after scenario exit
+- Keep scenario preferences live during matches
+- Run eval:art-002 in the fast suite
+- Follow the launch map in match start anchors
+- Capture launch values inside _startGame
+- Accept the launch map in the rounds anchor
+- Follow let LEAN in the WebGL compat check
+- Cover weak desktop preview restoration
+- Guard captured state in extracted launch checks
+- Stub hint lookup in launch race fixture
+- Restore preview profile after scenario exit
+- Restore menu selections after scenario exit
+- Bind scenario launches to their selected map
+- Report an unbound shared strafe clip clearly
+- Fade outgoing locomotion from its current weight
+- Follow let MOBILE_AUTO in the perfilmobile mutant
+- Keep splash dismissal self-contained for checks
+- Show scenario hint only for an applied scenario
+- Keep scenario launch option self-contained for checks
+- Fix scenario session isolation and boot compatibility
+- Fix independent pilot strafe loading
+- Replace local paths in the ART-002 report
+- Record final ART-002 grip findings
+- Record rejected grip orientation experiment
+- Refresh generated weapon matrix anchors
+- Record rejected palm fit experiment
+- Keep boot prompt skip safe for the equip route check
+- Verify legacy body identity for palm fits
+- Keep scenario round cap out of the roundsMax expression
+- Fix pool passage collision and lighting
+- Record ART-002 rebase and grip diagnosis
+- Record ART-002 second-round evidence
+- Record remaining grip and gate evidence
+- Fix Esquerdomacho AK lateral posture
+- Keep compat quality expression literal in settings save
+- Polish pool passage materials and lighting
+- Keep pool passage adjustments local
+- Improve pool passage lighting and details
+- Improve pool locker room passage
+- Preload scenario weapon on touch devices
+- Preserve normal weapon selection
+- Refresh generated architecture index
+- Add repeatable pool scenario link
+- test: refresh merged viewmodel scoreboards
+- test(qa): refresh both complete viewmodel image scoreboards
+- test(qa): liga o contrato de manifesto assado e seus mutantes
+- test(qa): liga a régua de cache por template ao fluxo npm
+- fix(qa): alinha portões ao cache por template e ao Playwright local
+- fix(qa): usa Playwright do projeto no palco e no lobby
+- fix(qa): preserva sinais do pai e encerra servidor pelo canal privado
+- fix(telemetry): recover coherent crash provenance handling
+- fix(qa): fecha posse e cancelamento dos servidores de avaliação
+- fix(qa): mede a paleta exportada pelo módulo real
+- fix(qa): recupera temporários privados dos hooks em TMPDIR
+- fix(qa): recupera dependência do sampler na fixture isolada
+- fix(qa): recupera boot com posse do servidor de avaliação
+- Preserve equals signs in bake manifest paths
+- Forward the bake manifest through clip assembly
+- fix(piscina): recover basin ramp coverage and joint checks
+- fix: isola perfil de torso por template GLB
+- fix: encaminha manifest do client à família assada
+- fix(bots): usa olho físico do jogador em percepção e combate
+- Require behavioral failures for roster selection mutants
+- fix(perfil): recupera seleção efetiva de skin e escopo v3
+- fix(entrada): recupera leitura do intro por dialog.open
+- fix(mp): recupera roster da sessão capturada no lançamento
+- fix(test): include runtime dependencies in isolated fixtures
+- test(net): expect the remote strafe sign the clips use
+- ci: serve dist/client no gauntlet-captura com fail-closed
+- Make the color crop test tell the views apart
+- Scale the line-art view to the color image size
+- Reproduce blueprint-check crash on smaller color
+- Error simples no começo da mensagem deixa de separar a família do crash
+- ci: run pistol rotation and burst jump checks
+- Rejeição com Error de outro realm deixa de abrir uma segunda família no watchdog
+- Splash confere o intro do Javaporcos por .open, sem o :modal que navegador antigo não entende
+- Boca fechada da ficha vale só pra coluna neutra da prancha de expressões
+- Run the pistol arm and draw checks in the fast suite
+- Save the arm pose from before the draw swing
+- Measure the pistol draw swing against a twin that does not draw
+- Drop the solved Ancap entry from the posture debt
+- Judge the standing support hand by the 2 cm ceiling
+- Keep the arm restore safe on bodies without arm bones
+- Restore one-handed arm poses before animation
+- Restore right arm pose before animation
+- Preserve legacy refusal at cutover and emit once per document
+- Check the raw directory the generator itself declares
+- Run browser routing regression in Operation checks
+- Replace reused checker outputs by rename instead of truncating
+- Check the generator raw directory and use per-run raw names
+- Verify guest entry preserves browser consent
+- Exercise a legacy grant after migration
+- Keep account login consent explicit
+- Isolate migrated privacy choices from legacy tabs
+- Refuse symlinked blueprint destinations and write to private directories
+- Isolate blueprint test outputs and never overwrite a receipt
+- docs: inventario de evals com reprovacoes da janela de 30 dias
+- Require an approved line sheet before paid upper-layer sheets
+- Confine blueprint output paths to their target directories
+- Cover roster fallback without equipped skin
+- Fix selected roster skin for pass fallback
+- Blend the UPA floor overlay after converting to linear
+- Resolve the image generator path from the blueprint tool
+- Scope profile medal animation to v3
+- Fix profile border color transitions
+- Fix roster skin selection invariant
+- Sample the new UPA textures at 4x anisotropy
+- Regenerate weapon matrix source anchors
+- Exercise the werewolf hand guard with the dedicated rig
+- Give the UPA terrazzo, a hospital wall band and ceiling tiles
+- Give the UPA rulers the grid collide helper
+- Identify the current pass level
+- Align pass progress with its label
+- Add character blueprint sheet prompts and P1 check
+- Add blueprint fichas for Tiradentes and Corisco
+- Improve pass readability on narrow screens
+- Defer the Metal gate on Linux pre-push
+- Select surface floor baseline by platform
+- Record Linux x64 surface floor baseline
+- Derive horde test expectations from the schedule
+- Run the Node guard before evals measure
+- Restore published release history in the changelog
+- Add a fail-closed Node version guard for evals
+- Require native Linux GPU evidence for browser gates
+- Derive horde wave labels from the schedule
+- Validate Linux gates on accelerated AMD Vulkan
+- Support Linux Chromium for Operation Flavio gates
+- Fix timed horde wave progression
+- fix: honor latest privacy intent during entry
+- test: reject retired privacy mutants
+- fix: preserve unknown consent in session cleanup
+- fix: serialize privacy decisions across tabs
+- fix: restore local privacy state after mobile QA
+- fix: retain unsaved page refusal locally
+- fix: commit privacy choices in one record
+- fix: respect effective privacy choices across tabs
+- Report Lajes floor spacing as unmeasured
+- Check every Lajes height gap
+- Corrige a régua do relógio da escolta
+- Report HD kit loading failures
+- Documenta em português a retomada do cronômetro
+- Match the lab guard to deployed entry points
+- fix: keep privacy choices consistent across tabs
+- Usa tempo real no cronômetro de Javaporcos
+- Parse actual module references in the lab ruler
+- fix: handle blocked privacy storage and verify worker routing
+- test: run privacy browser fixture in CI
+- test: cover normalized HTTPS origins
+- fix: require explicit page-view consent
+- Retry classify when its base moves
+- Corrige aviso de queda na disputa tripla
+- Pin Lajes scale exceptions to staging baseline
+- fix: describe usage processor without provider name
+- Fix Lajes scale mutation verification
+- test: serve neutral usage script in ops fixture
+- fix: limit usage requests before reading bodies
+- docs: keep usage configuration in a runbook
+- test: expose Chupa contact diagnostic
+- test: fail when Chupa Studio pack is missing
+- fix: place Chupa support hand on AK handguard
+- test: measure Chupa support against AK handguard
+- Corrige resultado da disputa de três times
+- Sample Chupa support target independently of 3P fit
+- Lower Chupa preview support away from face
+- Restore weapon mount when leaving Chupa pose
+- Prototype diagonal AK carry for Chupa preview
+- Restore Chupa grip before emote or death
+- Lower Chupa preview weapon target
+- Prototype Chupa preview grip alignment
+- Prototype Chupa-Cabra palm attachment
+- fix: serve optional usage from the site origin
+- fix(eval): make boot-waterfall own its default server
+- Follow real imports in the lab ruler
+- Catch direct position writes in the lab ruler
+- HUD da invasão mostra FALTAM N só com os bichos por nascer
+- fix(eval): accept readiness only after the child binds the port
+- Load the HD bench as a console script
+- Run the lab ruler in the fast suite and pr-fast
+- Add a ruler against lab modules in public/js
+- Move the HD capture bench out of public/js
+- Attest the live base instead of the frozen PR base
+- Make attestation emit injectable for selftests
+- Cláusula da última onda usa a horda do modo
+- fix(eval): start boot-waterfall's server on the BASE port
+- Régua de ondas do Javaporco mede a horda do modo
+- Card da caça no lobby avisa 8 ondas e ~12 min
+- Resumo do preset avisa 8 ondas e ~12 min
+- Intro da invasão avisa que são 8 ondas
+- Resultado da invasão diz a onda em que o time caiu
+- HUD da invasão mostra ONDA x/8 e avisa a última
+- Última onda fecha no relógio com bichos por nascer
+- Disputa tripla decide o vencedor ao fim da 8ª onda
+- Invasão solo passa o teto de ondas das regras à horda
+- Menu da invasão traz 8 ONDAS como fim padrão
+- Regras da invasão solo fecham em 8 ondas por padrão
+- test(eval): re-measure the viewmodel rulers scoreboard
+- ci(portao): trigger on the shared eval boot helper
+- fix(eval): wait for the eval server with one boot deadline
+- Jogo descartado para de atualizar enquanto a próxima partida carrega
+- Beacon da Cloudflare volta a ser script clássico pra não derrubar o importmap no Firefox
+- test: wait for the selected character model in web smoke
+- fix: start the preview request on hover
+- fix: keep the weapon catalogue out of character hover
+- fix: show character previews without waiting for the roster
+- fix(eval): url-assinada lê também o blob preparado no índice
+- fix(eval): url-assinada varre arquivo de qualquer tamanho
+- Revert "ci(automerge): use PAT for sweep list-open"
+- Revert "fix(ci): allow sweep job in WSEC2 automerge check"
+- ci(security): régua url-assinada barra link pré-assinado de CDN versionado
+- fix(ci): allow sweep job in WSEC2 automerge check
+- fix(crash): agrupa a issue pela família do crash
+- Kit HD: texHD dá o caminho inteiro da textura e pbrTex o aceita
+- Sertão HD: remove dry_ground_rocks_normal.webp, que nenhum código lê
+- Load the Sertão HD kit only when ?hd=1 is set
+- Escadão HD: horizonte de mata e casario sem low-poly, roupas de varal com caimento, mercearia viva, piso do mirante e paredes com máscara macro (parte Sertão de 54c1dd33f)
+- Kits HD de Córrego e Escadão + Lajes r7 (lane mapas/cenários) (parte Sertão de 69f10eabf)
+- Restore close-range relief on Sertão walls
+- Whitewash the Sertão chapel under an amber sky
+- Fade Sertão door paints and make wall signs legible
+- Trim Sertão HD kit comments to the two-line budget
+- Add the HD capture bench for fixed camera poses
+- Add CC0 PBR textures for the Sertão HD kit
+- Add the Sertão HD graphics kit behind ?hd=1
+- ci(automerge): use PAT for sweep list-open
+- fix: keep the shot fade when the player stops moving
+- fix: preserve third-person stride through shot reactions
+- docs: document how to measure CI timings
+- test: observe the taxi before its screenshot returns
+- fix: pass boarding diagnostics to the timeline fixture
+- fix: wait for boot response events without polling Ego
+- test: amostra o táxi antes da captura da cinemática
+- fix(eval): mede a escolta em tempo simulado
+- fix(eval): mede a escolta em tempo simulado
+- fix: traduz comentários novos do equipamento
+- docs: Translate the Reborn camera comment
+- test: Run the boot budget gate in Ego
+- test: Run the boot budget gate in Ego
+- test: Run the six-view lobby gate in Ego
+- test: Run the escort and viewmodel gates in Ego
+- test: Run the six-view lobby gate in Ego
+- test: Run the escort and viewmodel gates in Ego
+- Keep roster equipment in click order
+- Keep Reborn death camera unchanged
+- Improve Reborn third-person framing
+- Roster do multiplayer usa a sessão do lançamento, não a que pode ter caído no meio
+- Cláusula de malha cruzando o piso com o pé plantado, registrada como dívida da #1117
+- Lobisomem com ?hands=1 fica só com a arma, sem a mão grande do rig compartilhado
+- Régua de escala das casas do Lajes, medida contra a receita da V4
+- Pontes do Xunlei e o addEL_hook injetado contam como erro externo no cliente
+- Keep posture measurements available on Chrome 151 (#1937)
+- Keep one quality check per line in the suite definitions (#1939)
+- Run the Cloudflare smoke test after publishing the preview (#1938)
 
 ## [2.1.0-alpha.160] — 2026-11-28
 

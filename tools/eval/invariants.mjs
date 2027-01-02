@@ -70,7 +70,7 @@
 // ============================================================================
 
 import { execFile, execFileSync } from 'node:child_process';
-import { readFileSync, existsSync, mkdirSync, writeFileSync, lstatSync, rmSync, symlinkSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { freshReport } from './fresh-report.mjs';
@@ -192,36 +192,6 @@ function simular(script, env = {}, args = [], { timeout = 600000, cwd = ROOT, ca
   return reg.promessa;
 }
 
-/* PONTES DO `three` ANTES DO PARALELO. Várias sub-simulações plantam, na primeira
-   execução de um checkout limpo, o pacote-ponte que resolve `import 'three'` em node:
-   harness.mjs dentro do projeto, e botsim/botdiag/char-probe/harness-stub um nível
-   acima. Plantar é escrever package.json e criar symlink, e duas plantando ao mesmo
-   tempo podem ler package.json pela metade ou estourar EEXIST no symlink. Aqui as duas
-   pontes nascem UMA vez, antes de qualquer sub-simulação, com o MESMO conteúdo e a
-   mesma guarda (`index.js` existe = não mexe) dos scripts; eles então só encontram. */
-function plantarPontesThree() {
-  const pacote = JSON.stringify({
-    name: 'three', version: '0.160.0', type: 'module', main: 'index.js',
-    exports: { '.': './index.js', './addons/*': './addons/*' },
-  });
-  const plantar = (raiz, consertaPendurado) => {
-    const shim = join(raiz, 'node_modules', 'three');
-    if (existsSync(join(shim, 'index.js'))) return;
-    mkdirSync(shim, { recursive: true });
-    writeFileSync(join(shim, 'package.json'), pacote);
-    for (const [de, para, tipo] of [
-      [join(shim, 'index.js'), join(ROOT, 'public/vendor/three.module.js')],
-      [join(shim, 'addons'), join(ROOT, 'public/vendor/addons'), 'dir'],
-    ]) {
-      // harness.mjs conserta link pendurado; os outros engolem o EEXIST. Mesma coisa aqui.
-      if (consertaPendurado) { try { lstatSync(de); rmSync(de, { recursive: true, force: true }); } catch { /* não existe */ } }
-      try { symlinkSync(para, de, tipo); } catch (e) { if (consertaPendurado) throw e; }
-    }
-  };
-  plantar(ROOT, true);                 // harness.mjs
-  plantar(join(ROOT, '..'), false);    // botsim, botdiag, char-probe, harness-stub
-}
-
 async function runNode(script, env = {}, args = [], timeout = 600000) {
   const { stdout, erro } = await simular(script, env, args, { timeout });
   return erro ? stdout + '\n__ERRO__ ' + (erro.message || '') : stdout;
@@ -248,6 +218,7 @@ const SIMULACOES = {
   'hud': ['vmlab-hud-check.mjs', {}, ['--json']],
   'vm-luz-mao': ['vm-luz-mao-check.mjs', {}, ['--mutantes'], 0],
   'vm-mao': ['vm-mao-check.mjs', {}, ['--mutantes'], 0],
+  'vm-relevo-luva': ['vm-relevo-luva-check.mjs', {}, ['--mutantes'], 0],
   'vm-kick': ['vm-kick-sim.mjs', {}, ['--json']],
   'vm-presence': ['vm-presence-check.mjs', {}, ['--mutantes'], 60000],
   'vm-kit': ['vm-kit-check.mjs', {}, ['--mutantes'], 0],
@@ -262,7 +233,7 @@ let REL_MAP, REL_MAT, REL_CHAR, REL_PICKUP;
 async function dispararSimulacoes() {
   const ativos = BLOCOS.filter((b) => ativa(b.familia));
   const sims = new Set(ativos.flatMap((b) => b.sims));
-  plantarPontesThree();
+  await import('./three-node.mjs');   // antes do paralelo: a ponte nasce uma vez só
   PRE_DISPARO = true;
   if (sims.has('map-check') && existsSync(join(HERE, 'map-check.mjs'))) {
     const ids = ativos.filter((b) => b.sims.includes('map-check')).flatMap((b) => GRUPOS_MAPAS[b.familia]);
@@ -2696,6 +2667,16 @@ bloco('vm', ['AUD1H'], async () => {
   put('AUD1H', 'mão de 1P pega a arma: dedo dentro do arco, apoio fora do rasgo e cinco dedos em cada granada',
     audit?.ok === true && audit.mutations?.length > 0 && !r.erro, ruins.join(' | ') || (audit ? !audit.mutations?.length ? 'rodou sem mutantes' : 'pose e pele dos GLB servidos conferem, com os mutantes' : 'execução da pega falhou'));
 }, { sims: ['vm-mao'] });
+
+bloco('vm', ['AUD1J'], async () => {
+  const caminho = join(ROOT, 'tools/eval/vm-relevo-luva-check.mjs');
+  const r = await simular(caminho, {}, ['--mutantes'], { timeout: 0, cwd: process.cwd(), caminho });
+  let audit = null;
+  try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
+  const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
+  put('AUD1J', 'luva de 1P com couro, tecido, costura e sombra entre os dedos, na cor do time e sem tocar a pele',
+    audit?.ok === true && audit.mutations?.length > 0 && !r.erro, ruins.join(' | ') || (audit ? !audit.mutations?.length ? 'rodou sem mutantes' : 'material e shader conferem, com os mutantes' : 'execução da luva falhou'));
+}, { sims: ['vm-relevo-luva'] });
 
 // ── 10. INVARIANTES QUE EXIGEM PIXEL (marcadas, não rodadas aqui) ───────────
 // Regressões reportadas em 27/09: a validação de área útil do ADS e da MGX5

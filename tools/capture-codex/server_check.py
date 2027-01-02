@@ -8,10 +8,12 @@ real e prova que:
   CAP3  symlink plantado na pasta de saída (apontando para fora) é recusado;
   CAP4  áudio com `..`, absoluto ou symlink para fora é recusado; áudio legítimo passa;
   CAP5  o servidor escuta só em 127.0.0.1;
-  CAP6  pelo HTTP de verdade: POST com ../ ou em symlink plantado dá 400 e nada sai da pasta.
+  CAP6  pelo HTTP de verdade: POST com ../ ou em symlink plantado dá 400 e nada sai da pasta;
+  CAP7  o proxy entrega o jogo de hoje, e salvar o perfil durante a captura não sai do navegador.
 
 Mutante: --mutante=sem-confinar troca o confinamento por um join cru; CAP2/3/4/6 acendem.
-Uso: python3 tools/capture-codex/server_check.py [--mutante=sem-confinar]
+         --mutante=perfil-no-main procura o perfil no main.js, onde ele não está mais; CAP7 acende.
+Uso: python3 tools/capture-codex/server_check.py [--mutante=sem-confinar|perfil-no-main]
 """
 from pathlib import Path
 import os
@@ -32,6 +34,11 @@ if MUT == 'sem-confinar':
     assert alvo in fonte, 'mutante não encontrou confine()'
     fonte = fonte.replace(alvo, alvo + '    return (base / relative).resolve(strict=False)\n', 1)
     print('\n  [MUTANTE: sem-confinar] a régua TEM que reprovar')
+elif MUT == 'perfil-no-main':
+    alvo = "PROFILE_MODULE = '/js/cartao-jogador.js'"
+    assert alvo in fonte, 'mutante não encontrou PROFILE_MODULE'
+    fonte = fonte.replace(alvo, "PROFILE_MODULE = '/js/main.js'", 1)
+    print('\n  [MUTANTE: perfil-no-main] a régua TEM que reprovar')
 elif MUT:
     raise SystemExit(f'mutante desconhecido: {MUT}')
 
@@ -104,6 +111,33 @@ with tempfile.TemporaryDirectory() as tmp:
     cobra(get('/audio/sfx/tiro.ogg') == 200, 'CAP6 GET de áudio legítimo responde 200')
     cobra(get('/audio/..%2Ffora%2Fsegredo.txt') == 404, 'CAP6 GET de áudio com ..%2F recusado')
     cobra(get('/audio/atalho/segredo.txt') == 404, 'CAP6 GET de áudio por symlink recusado')
+
+    class Jogo(server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            corpo = (AQUI.parents[1] / 'public' / self.path.split('?')[0].lstrip('/')).read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/javascript')
+            self.end_headers()
+            self.wfile.write(corpo)
+
+    jogo = server.ThreadingHTTPServer(('127.0.0.1', 0), Jogo)
+    threading.Thread(target=jogo.serve_forever, daemon=True).start()
+    server.UPSTREAM = f'http://127.0.0.1:{jogo.server_address[1]}'
+
+    def baixa(path):
+        try:
+            with urllib.request.urlopen(base + path, timeout=5) as r:
+                return r.read().decode()
+        except urllib.error.HTTPError as e:
+            return f'HTTP {e.code}'
+
+    perfil = baixa('/js/cartao-jogador.js?v=1')
+    cobra('if (!testMode && !window.__captureOffline) {' in perfil and 'if (window.__captureOffline) { app.registeredNick = nick;' in perfil, 'CAP7 salvar o perfil na captura não chama o servidor')
+    cobra(baixa('/js/main.js?v=1') == (AQUI.parents[1] / 'public/js/main.js').read_text(), 'CAP7 o main.js chega inteiro')
+    jogo.shutdown()
     httpd.shutdown()
 
 print('\n· rede')
