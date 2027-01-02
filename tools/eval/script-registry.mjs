@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { HOOK, SUITES } from './suites.mjs';
 import { GATILHOS } from '../../scripts/ci/gatilho.mjs';
 import { comandosDaFonte, comandosShell, scriptsInvocados } from './script-invocations.mjs';
+import { lerNotasScripts, scriptsComNotas } from './script-notes.mjs';
 
 export const RAIZ = fileURLToPath(new URL('../..', import.meta.url));
 export const REGISTRO = 'tools/eval/registry.json';
@@ -66,10 +67,8 @@ export function contextoProgress(pasta, nomes) {
 
 export function gerarRegistro() {
   const pacote = json('package.json').scripts;
-  const notas = existsSync(resolve(RAIZ, NOTAS)) ? json(NOTAS) : {};
-  if (Object.keys(notas).some((nome) => !nome.startsWith('//') || typeof notas[nome] !== 'string')) throw new Error(`${NOTAS}: só cabeçalhos // com texto`);
-  for (const nome of Object.keys(notas)) if (Object.hasOwn(pacote, nome)) throw new Error(`${nome}: cabeçalho duplicado no package.json e no catálogo`);
-  const todos = { ...pacote, ...notas }, nomes = Object.keys(pacote).filter((n) => !n.startsWith('//')).sort();
+  const notas = lerNotasScripts();
+  const todos = scriptsComNotas(pacote, notas), nomes = Object.keys(pacote).filter((n) => !n.startsWith('//')).sort();
   const conhecidos = new Set(nomes);
   const refs = Object.fromEntries(nomes.map((n) => [n, new Set()]));
   const executores = Object.fromEntries(nomes.map((n) => [n, new Set()]));

@@ -3,6 +3,7 @@
 import {execFile} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
+import {scriptsComNotas} from './script-notes.mjs';
 
 // Whitelist fixa: script -> child local conhecido, tipos semânticos aceitos e cláusula exata por mutante.
 // Cláusula vem daqui, nunca derivada do próprio resultado do child (senão o mutante se auto-atesta).
@@ -66,7 +67,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   if(!entry||!clause){console.error('uso: node tools/eval/mutante-semantico-proof.mjs <'+Object.keys(WHITELIST).join('|')+'> --mutant(e)=<nome da whitelist>');process.exit(2);}
   const cwd=fileURLToPath(new URL('../../',import.meta.url));
   const cases=script==='mutantes-anunciados'
-    ? Object.entries(JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).scripts)
+    ? Object.entries(scriptsComNotas(JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).scripts))
       .filter(([key,value])=>key.startsWith('//')&&/mutantes?:/i.test(String(value))).length+1
     : entry.cases;
   execFile(process.execPath,[entry.script,entry.flag+name],{cwd,timeout:180000,maxBuffer:8*1024*1024,encoding:'utf8'},(error,stdout,stderr)=>{

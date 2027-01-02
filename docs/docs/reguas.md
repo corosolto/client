@@ -16,7 +16,7 @@ Precedência: cabeçalho documental → portão → captura → eval com chamada
 
 {/* BEGIN:GERADO:registro_reguas */}
 
-Scripts no package.json: **1143**. Comandos executáveis: **950**. Cabeçalhos documentais: **193**. Arquivos locais examinados: **3191**.
+Scripts no package.json: **950**. Comandos executáveis: **950**. Cabeçalhos documentais: **193**. Arquivos locais examinados: **3192**.
 
 | Classe | Entradas |
 |---|---:|
@@ -1446,7 +1446,7 @@ Scripts no package.json: **1143**. Comandos executáveis: **950**. Cabeçalhos d
 | `ops:diag:local` | one-off | docs/runbooks/operacao-autonoma.md:16 |
 | `ops:selftest` | portao-ci | tools/eval/suites.mjs#fast; .github/workflows/portao-browser.yml:747; demais no registro (10 no total) |
 | `ops:test` | portao-ci | tools/eval/suites.mjs#fast; .github/workflows/vigia-cron-deploy.yml:56; demais no registro (16 no total) |
-| `pacote` | one-off | .claude/skills/fabrica-armas/SKILL.md:94; .claude/skills/faction-pipeline/SKILL.md:76; demais no registro (689 no total) |
+| `pacote` | one-off | .claude/skills/fabrica-armas/SKILL.md:94; .claude/skills/faction-pipeline/SKILL.md:76; demais no registro (688 no total) |
 | `prepare` | one-off | CHANGELOG.md:1690; CHANGELOG.md:3072; demais no registro (53 no total) |
 | `preview` | one-off | .claude/skills/bug-hunt/references/reguas.md:24; .claude/skills/faction-pipeline/SKILL.md:3; demais no registro (570 no total) |
 | `preview:vm-precision` | one-off | tools/eval/viewmodel-precision-capture.mjs:3 |

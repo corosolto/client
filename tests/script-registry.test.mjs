@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { classificar, verificarCobertura, referencias, excluido } from '../tools/eval/script-registry.mjs';
 import { comandosDaFonte, comandosShell, scriptsInvocados } from '../tools/eval/script-invocations.mjs';
+import { scriptsComNotas } from '../tools/eval/script-notes.mjs';
 
 test('script novo sem classificação reprova, inclusive comentário', () => {
   assert.match(verificarCobertura({ novo: 'true', '//nota': 'texto' }, {}).join('\n'), /novo.*sem classificação/);
@@ -43,6 +46,28 @@ test('executor exige invocação: texto e comentário não executam scripts', ()
   assert.deepEqual(scriptsInvocados(comandosShell('node check.mjs'), scripts, { diretos: false }), []);
   const js = "const texto = 'npm run media'; spawnSync('npm', ['run', 'eval:x']);";
   assert.deepEqual(scriptsInvocados(comandosDaFonte('x.mjs', js), scripts), ['eval:x']);
+});
+
+test('notas migradas rejeitam duplicação, comandos e texto inválido', () => {
+  assert.deepEqual(scriptsComNotas({ x: 'true' }, { '//x': 'explicação' }), { x: 'true', '//x': 'explicação' });
+  assert.throws(() => scriptsComNotas({ '//x': 'velho' }, { '//x': 'novo' }), /duplicado/);
+  for (const notas of [{ x: 'true' }, { '//x': null }, [], null]) assert.throws(() => scriptsComNotas({}, notas), /só cabeçalhos/);
+});
+
+test('prova semântica e auditor contam os mesmos cabeçalhos mesclados', () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'script-notes-proof-')), pasta = join(raiz, 'tools/eval');
+  try {
+    mkdirSync(pasta, { recursive: true });
+    for (const arquivo of ['script-notes.mjs', 'mutantes-anunciados-check.mjs', 'mutante-semantico-proof.mjs']) copyFileSync(new URL(`../tools/eval/${arquivo}`, import.meta.url), join(pasta, arquivo));
+    writeFileSync(join(raiz, 'package.json'), JSON.stringify({ type: 'module', scripts: {
+      '//eval:compat': 'Mutante: real.', 'eval:compat': 'node tools/eval/compat.mjs --mutante=real',
+    } }));
+    writeFileSync(join(pasta, 'script-notes.json'), JSON.stringify({ '//eval:catalog': 'Cabeçalho comum.' }));
+    writeFileSync(join(pasta, 'env-runtime-check.mjs'), "provaMutantes(import.meta.url, {\n'le-segredo': /x/,\n'inlina-sentinela': /y/\n});\n");
+    const r = spawnSync(process.execPath, [join(pasta, 'mutante-semantico-proof.mjs'), 'mutantes-anunciados', '--mutante=anuncia-fantasma'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS mutante-semantico/);
+  } finally { rmSync(raiz, { recursive: true, force: true }); }
 });
 
 test('camadas real recusa script adicionado ao package sem registro', () => {
