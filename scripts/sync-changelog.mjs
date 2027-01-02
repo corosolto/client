@@ -50,7 +50,7 @@ function mergedPRs(fromRef, toRef) {
       n = ms[1];
       title = subject.slice(0, ms.index);
     } else continue;
-    if (/^chore\(release\)/.test(title)) continue;
+    if (/^(chore\(release\)|release:)/.test(title)) continue;
     prs.push({ n, title: title.replace(/[<>]/g, '').replace(/\s+/g, ' ') });
   }
   return prs.reverse();
@@ -84,9 +84,10 @@ function latestSection(text) {
 
 /* ── modo --check: a régua do CHANGELOG (teto com mutação, ver //changelog:check).
    Valida a seção da versão CORRENTE: sem link auto-referente, sem domínio
-   pré-migração e — quando as duas tags existem localmente — a contagem de PRs
-   bate com a extraída do git. Clone sem tags (Vercel): pula SÓ a contagem,
-   declara o pulo; os cheques estruturais mordem em qualquer clone. */
+   pré-migração e — quando as duas tags existem localmente — nenhum PR do intervalo
+   falta na seção. A seção pode ter mais: soma tudo desde a versão anterior, e a última
+   tag pode ser a de uma publicação do site. Clone sem tags (Vercel): pula SÓ essa
+   comparação, declara o pulo; os cheques estruturais mordem em qualquer clone. */
 if (process.argv.includes('--check')) {
   const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1];
   const sec = latestSection(current);
@@ -104,10 +105,12 @@ if (process.argv.includes('--check')) {
   if (tagExists(tag)) {
     const prev = lastTag(`${tag}^`);
     if (prev) {
-      const expected = mergedPRs(prev, tag).length;
-      const got = (body.match(/ \(#\d+\)/g) || []).length;
-      if (mutante === 'pr-sumido' && got > 0) fails.push(`contagem de PRs: ${got - 1} na seção, ${expected} no git (mutante)`);
-      else if (got !== expected) fails.push(`contagem de PRs: ${got} na seção, ${expected} no git (${prev}..${tag})`);
+      const naSecao = new Set([...body.matchAll(/ \(#(\d+)\)/g)].map((m) => m[1]));
+      const noIntervalo = mergedPRs(prev, tag).map((p) => p.n);
+      if (mutante === 'pr-sumido') naSecao.delete(noIntervalo[0]);
+      const faltam = noIntervalo.filter((n) => !naSecao.has(n));
+      if (!noIntervalo.length) fails.push(`nenhum PR lido do git em ${prev}..${tag}`);
+      if (faltam.length) fails.push(`PRs do intervalo ${prev}..${tag} fora da seção: ${faltam.map((n) => `#${n}`).join(', ')}`);
     } else {
       console.log('  (sem tag anterior local — checagem de contagem pulada, estrutura valendo)');
     }
