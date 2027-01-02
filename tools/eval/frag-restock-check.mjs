@@ -11,9 +11,10 @@ const option = (n) => process.argv.find((a) => a.startsWith(n + '='))?.slice(n.l
 const gameFile = path.resolve(option('--game-module') || path.join(ROOT, 'public/js/game.js'));
 const netFile = path.resolve(option('--netgame-module') || path.join(ROOT, 'public/js/netgame.js'));
 
-const { THREE, initTextures, renderer, sfx, seedRandom, CHARACTERS } =
+const { comMapa, THREE, initTextures, renderer, sfx, seedRandom, CHARACTERS } =
   await import(pathToFileURL(path.join(ROOT, 'tools/eval/harness.mjs')));
-const { Game } = await import(pathToFileURL(gameFile));
+const { Game: Regra } = await import(pathToFileURL(gameFile));
+const Game = comMapa(Regra);
 const { makeNetcode } = await import(pathToFileURL(netFile));
 
 function boot() {

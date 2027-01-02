@@ -98,7 +98,9 @@ export async function initHarness() {
   const { THREE } = await import('./three-node.mjs');
   const { MAPS } = await import(`${JS}/maps.js`);
   const { initTextures } = await import(`${JS}/textures.js`);
-  const { Game } = await import(`${JS}/game.js`);
+  const { comMapa } = await import(`${JS}/partida-com-mapa.js`);
+  const { Game: Regra } = await import(`${JS}/game.js`);
+  const Game = comMapa(Regra);
   const { CHARACTERS } = await import(`${JS}/characters.js`);
   const PCHAR = (CHARACTERS.find((c) => c.team === 'E') || CHARACTERS[0]).id;
   return { THREE, MAPS, initTextures, Game, CHARACTERS, PCHAR, makeRenderer, sfx, seedRandom, mkEl };

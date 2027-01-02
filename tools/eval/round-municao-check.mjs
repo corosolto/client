@@ -13,9 +13,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const option = (n) => process.argv.find((a) => a.startsWith(n + '='))?.slice(n.length + 1);
 const gameFile = path.resolve(option('--game-module') || path.join(ROOT, 'public/js/game.js'));
 
-const { THREE, MAPS, initTextures, renderer, sfx, seedRandom, CHARACTERS } =
+const { comMapa, THREE, MAPS, initTextures, renderer, sfx, seedRandom, CHARACTERS } =
   await import(pathToFileURL(path.join(ROOT, 'tools/eval/harness.mjs')));
-const { Game, WEAPONS } = await import(pathToFileURL(gameFile));
+const { Game: Regra, WEAPONS } = await import(pathToFileURL(gameFile));
+const Game = comMapa(Regra);
 const { PISTOLS } = await import(pathToFileURL(path.join(ROOT, 'public/js/weapons.js')));
 const { CHAR_WEAPON } = await import(pathToFileURL(path.join(ROOT, 'public/js/characters.js')));
 const hash = (f) => fs.readFileSync(f, 'utf8');

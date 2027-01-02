@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { initTextures, renderer, sfx, seedRandom, CHARACTERS } from './harness.mjs';
+import { comMapa, initTextures, renderer, sfx, seedRandom, CHARACTERS } from './harness.mjs';
 
 const mutant = process.argv.find(a => a.startsWith('--mutante='))?.split('=')[1];
 if (process.argv.includes('--mutantes')) {
@@ -24,7 +24,8 @@ if (mutant) {
   console.log('Mutação aplicada: '+mutant);
 }
 source = source.replace(/from\s+(['"])([^'"]+)\1/g, (_, q, spec) => 'from '+JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec)));
-const { Game } = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const { Game: Regra } = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const Game = comMapa(Regra);
 
 console.info = () => {};
 const textures = initTextures();
