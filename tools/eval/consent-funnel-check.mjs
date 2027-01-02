@@ -1,14 +1,40 @@
-/* CF1–CF6 — aquisição e funil com consentimento TARDIO (modal da 1ª visita).
+/* CF1–CF8 — aquisição/funil com consentimento tardio, escolhas e exclusão de automação.
  * Caso: até 13/10/2026 `_sendAcquisition()` e `_funnel('land')` rodavam uma vez na carga e
  * voltavam cedo sem consentimento; nada escutava `cs-privacy-change`. Quem aceitava depois
  * não registrava origem nem 'land', e a etapa 'menu' era consumida no clique que consentia.
  * Roda o código REAL de host-medicao.js (as duas regiões entre os marcadores) num vm com rede falsa.
  * Mutantes: --mutante=sem-listener | envia-antes | acq-antes | land-consumido | menu-consumido |
- * url-tardia | grava-antes | anon-antes | treta-sem-handoff | conta-automacao | sem-tipo-no-funil
+ * url-tardia | grava-antes | anon-antes | treta-sem-handoff | conta-automacao | sem-tipo-no-funil |
+ * pick-automacao | lote-automacao | aquisicao-automacao | pick-teste | lote-teste |
+ * pick-consentimento | lote-consentimento | pick-sem-partida | lote-sem-partida
  * (cada um tem de ficar VERMELHO; `--fonte=arquivo` mede outra versão de host-medicao.js). */
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import vm from 'node:vm';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'sem-listener': /^  ✗ CF2 aceitar depois da carga não envia \/api\/acquisition/,
+  'envia-antes': /^  ✗ CF1 privacidade: 1 envio\(s\) ANTES do consentimento \(\/api\/funnel\)/,
+  'acq-antes': /^  ✗ CF1 privacidade: 1 envio\(s\) ANTES do consentimento \(\/api\/acquisition\)/,
+  'land-consumido': /^  ✗ CF2 'land' tardio:/,
+  'menu-consumido': /^  ✗ CF3 'menu' após consentir:/,
+  'url-tardia': /^  ✗ CF2 aquisição tardia saiu com a origem completa errada/,
+  'grava-antes': /^  ✗ CF1 privacidade: gravou cs_landing/,
+  'anon-antes': /^  ✗ CF1 privacidade: gravou cs_anon/,
+  'treta-sem-handoff': /^  ✗ CF5 convite \?treta= não chegou/,
+  'conta-automacao': /^  ✗ CF7 _funnel não barra navegador de automação/,
+  'sem-tipo-no-funil': /^  ✗ CF7 passo de partida sem tipo:/,
+  'pick-automacao': /^  ✗ CF8 webdriver: \/api\/pick enviou 1 evento\(s\)/,
+  'lote-automacao': /^  ✗ CF8 webdriver: \/api\/pick enviou 1 evento\(s\)/,
+  'aquisicao-automacao': /^  ✗ CF8 webdriver: \/api\/acquisition enviou 1 evento\(s\)/,
+  'pick-teste': /^  ✗ CF8 testMode: \/api\/pick enviou 1 evento\(s\)/,
+  'lote-teste': /^  ✗ CF8 testMode: \/api\/pick enviou 1 evento\(s\)/,
+  'pick-consentimento': /^  ✗ CF8 sem consentimento: \/api\/pick enviou 1 evento\(s\)/,
+  'lote-consentimento': /^  ✗ CF8 sem consentimento: \/api\/pick enviou 1 evento\(s\)/,
+  'pick-sem-partida': /^  ✗ CF8 pré-partida: 1 envios, esperado escolha única e lote/,
+  'lote-sem-partida': /^  ✗ CF8 pré-partida: 1 envios, esperado escolha única e lote/,
+});
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const mut = arg('mutante');
