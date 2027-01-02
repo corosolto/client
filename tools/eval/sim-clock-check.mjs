@@ -33,23 +33,23 @@ import { readFileSync } from 'node:fs';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (MUT && !['clamp-frame', 'sem-teto'].includes(MUT)) throw new Error(`mutante desconhecido: ${MUT}`);
 
-let main = readFileSync('public/js/main.js', 'utf8');
+const main = readFileSync('public/js/main.js', 'utf8');
+let quadro = readFileSync('public/js/loop-partida.js', 'utf8');
 /* Mutações por ÂNCORA + detecção de não-aplicação (lição do bug-hunt/KNOWN-BUGS:
    mutação que não casa o texto e roda igual é lida como "o guarda funciona").
-   As âncoras são símbolos estáveis do loop (PASSO_TETO/resto/game.update), não
+   As âncoras são símbolos estáveis do loop (PASSO_TETO/resto/atualizar), não
    formatação — reformatar o loop não pode cegar o mutante. */
 let aplicou = false;
 if (MUT === 'clamp-frame') {
-  const antes = main;
-  main = main.replace(
-    /let resto = dtReal;[\s\S]{0,600}?(const passo = Math\.min\(0\.05, resto\);[\s\S]{0,400}?)?}/,
-    (m) => { aplicou = true; return 'game.update(Math.min(0.05, dtReal)); }'; },
+  quadro = quadro.replace(
+    /let resto = dtReal;[\s\S]*?atualizar\(passo,[^\n]*\n {2}\}/,
+    () => { aplicou = true; return 'atualizar(Math.min(0.05, dtReal));'; },
   );
-  if (!aplicou) { console.error('MUTANTE NÃO APLICOU (clamp-frame): âncoras do loop de fatiamento sumiram — atualizar o mutante junto com o main.js'); process.exit(1); }
+  if (!aplicou) { console.error('MUTANTE NÃO APLICOU (clamp-frame): âncoras do loop de fatiamento sumiram'); process.exit(1); }
 }
 if (MUT === 'sem-teto') {
-  main = main.replace(/const PASSO_TETO = \d+;/, () => { aplicou = true; return 'const PASSO_TETO = 1e9;   // mutante: sem teto'; });
-  if (!aplicou) { console.error('MUTANTE NÃO APLICOU (sem-teto): declaração de PASSO_TETO sumiu do main.js'); process.exit(1); }
+  quadro = quadro.replace(/const PASSO_TETO = \d+;/, () => { aplicou = true; return 'const PASSO_TETO = 1000000000;'; });
+  if (!aplicou) { console.error('MUTANTE NÃO APLICOU (sem-teto): declaração de PASSO_TETO sumiu'); process.exit(1); }
 }
 
 const i0 = main.indexOf('function loop(');
@@ -58,16 +58,17 @@ const falhas = [];
 
 /* SC1: fatio do delta real — consome um resto com passos de no máx 0.05,
    chamando game.update por fatia. */
-const fatio = /resto/.test(trecho)
-  && /Math\.min\(0\.05,\s*resto\)/.test(trecho)
-  && /game\.update\(passo/.test(trecho)
-  && /dtReal/.test(trecho);
+const fatio = /avancarQuadro\(dtReal,\s*atualizarPartida\)/.test(trecho)
+  && /game\.update\(dt, render, dtObjetivo\)/.test(main)
+  && /let resto = dtReal/.test(quadro)
+  && /Math\.min\(0\.05,\s*resto\)/.test(quadro)
+  && /atualizar\(passo,/.test(quadro);
 if (!fatio) falhas.push('SC1 o loop não fatia o delta real em passos de ≤ 50 ms — FPS < 20 volta a rodar em câmera lenta (issue #295)');
 /* SC2: teto de fatias por frame (espiral da morte) — e o teto tem VALOR: nome
    existindo com 1e9 passa na asserção de nome (furo medido pelo mutante
    sem-teto), então o número é lido da declaração. */
-const teto = Number((main.match(/const PASSO_TETO = (\d+);/) || [])[1]);
-if (!/PASSO_TETO/.test(trecho) || !teto) falhas.push('SC2 fatio sem teto de passos por frame — máquina lenta acumula dívida de tempo em espiral');
+const teto = Number(quadro.match(/const PASSO_TETO = (\d+);/)?.[1]);
+if (!/n < PASSO_TETO/.test(quadro) || !teto) falhas.push('SC2 fatio sem teto de passos por frame — máquina lenta acumula dívida de tempo em espiral');
 else if (teto > 8) falhas.push(`SC2 teto de fatias é ${teto} — frame longo volta a simular meio segundo de uma vez (passo teto 0.05 × ${teto})`);
 /* SC3: o ramo de jogo NÃO pode chamar game.update com clamp solto por frame. */
 if (/game\.update\(Math\.min\(0\.05/.test(trecho)) falhas.push('SC1 game.update voltou a receber clamp por frame (mundo pré-#295)');

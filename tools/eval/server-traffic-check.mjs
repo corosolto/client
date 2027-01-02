@@ -9,10 +9,13 @@ async function carregaMiddlewareAstro() {
   fonte = fonte.replace(/^import[^\n]*\n/gm, '');
   fonte = fonte.replace('export const onRequest =', 'const onRequest =');
   const lib = JSON.stringify(new URL('../../src/lib/server-traffic.mjs', import.meta.url).href);
-  const prefixo = `import { desvioParaApp, trafficEntry, uniqueRegister } from ${lib};
+  const saida = JSON.stringify(new URL('../../src/lib/saida-local.mjs', import.meta.url).href);
+  const prefixo = `import { saidaPara } from ${saida};
+import { desvioParaApp, trafficEntry, uniqueRegister } from ${lib};
 const defineMiddleware = (fn) => fn;
 const borda = globalThis.__serverTrafficBorda;
 const backendUrl = () => 'https://backend.invalid';
+const saidaDoBackend = (request) => saidaPara(request, false);
 `;
   const modulo = `${prefixo}${fonte}\nexport { onRequest };`;
   return import(`data:text/javascript;base64,${Buffer.from(modulo).toString('base64')}`);
