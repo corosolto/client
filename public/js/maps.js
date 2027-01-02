@@ -119,7 +119,13 @@ export const MAPS = {
 };
 
 /* Mapa em pasta própria (mapas/<id>/): a ficha é o registro. Ver docs/docs/criar-mapa-com-ia.md. */
-for (const [id, f] of Object.entries(FICHAS)) MAPS[id] = { name: f.nome, ctfMode: f.bandeira, props: f.props, ...(f.ambience && { ambience: f.ambience }) };
+const ordem = Object.keys(MAPS);
+for (const [id, f] of Object.entries(FICHAS)) {
+  MAPS[id] = { name: f.nome, ctfMode: f.bandeira, props: f.props, ...(f.ambience && { ambience: f.ambience }) };
+  ordem.splice(f.ordem ?? ordem.length, 0, id);
+}
+/* A ordem das chaves é a do menu e a do rodízio. */
+for (const id of ordem) { const mapa = MAPS[id]; delete MAPS[id]; MAPS[id] = mapa; }
 
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem
    depois de `carregaMapa`; quem chamar `build` sem carregar recebe TypeError alto

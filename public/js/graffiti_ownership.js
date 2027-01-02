@@ -1,7 +1,9 @@
 // Curadoria por lugar: docs/visual-consistency/GRAFITE-CURADORIA-GLOBAL.md.
 import { identidadeArteGrafite } from './graffiti_art_id.js';
+import { FICHAS } from './mapas/indice.js';
 
 export const ARTE_POR_MAPA = Object.freeze({
+  ...Object.fromEntries(Object.entries(FICHAS).filter(([, f]) => f.arte).map(([id, f]) => [id, f.arte])),
   "campomorro": Object.freeze([
     "/img/textures/campomorro_streetart_baile.webp",
     "/img/decals/or-mitico-mural.png",

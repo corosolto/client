@@ -1,6 +1,7 @@
 /* CATÁLOGO DOS MAPAS (categoria/autoria/data). Fonte única: a tela e o servidor de
    multiplayer leem daqui. Dados puros, importável do browser e do node. Ver docs/MULTIPLAYER.md. */
 /* Categoria é LISTA: um mapa pode ser ARENA e COMUNIDADE. OFICIAL é o autor da casa. */
+import { ensina } from './i18n.js';
 import { FICHAS } from './mapas/indice.js';
 
 const MAP_CATS = {
@@ -62,7 +63,10 @@ const CAT_DESC = {
   COMUNIDADE: 'Mapas feitos pela comunidade.',
   AI: 'Construídos pelos agentes de IA da casa.',
 };
-for (const [id, f] of Object.entries(FICHAS)) { MAP_CATS[id] = f.categorias; MAP_AUTOR[id] = f.autor; MAP_DATA[id] = f.data; }
+for (const [id, f] of Object.entries(FICHAS)) {
+  MAP_CATS[id] = f.categorias; MAP_AUTOR[id] = f.autor; MAP_DATA[id] = f.data;
+  ensina(f.nome, f.en?.nome); ensina(f.descricao, f.en?.descricao);
+}
 const AUTOR_CASA = 'Ruben Marcus';
 const catsDe = (id) => MAP_CATS[id] || ['ARENA'];
 const autorDe = (id) => MAP_AUTOR[id] || AUTOR_CASA;
