@@ -1,5 +1,7 @@
 /* look.js — LOOK por mapa (RC1 do plans/23): céu, névoa, sol e grade nascem do MESMO
    lugar e bloom.js deriva desta tabela. Cores medidas por tools/eval/look-horizonte.py. */
+import { FICHAS } from './mapas/indice.js';
+
 export const LOOK = {
   amazonia: {   // equador úmido: céu lavado de água, névoa verde densa
     sky: '/img/textures/sky_amazonia.webp',
@@ -59,16 +61,6 @@ export const LOOK = {
     neblina: { d: 0.0056, solDir: [-30, 14, -18], forca: 0 },
     grade: { exposicao: 1.48, piso: 0.0050, expAces: 1.58 },
   },
-  parque_treta: {   // Madureira no fim de tarde: sol baixo, céu roxo e sombras longas
-    sky: '/img/textures/sky_parque.webp',
-    horizonte: 0x7b739a,   // look-horizonte.py sobre sky_parque.webp (banda 498-510 de 1024)
-    zenite: 0x193660,
-    sol: { cor: 0xffc890, i: 1.75, pos: [-38, 16, -8] },
-    hemi: { ceu: 0xd9c2e0, chao: 0x4f4034, i: 1.0 },
-    neblina: { d: 0.0075, solDir: [-38, 16, -8], forca: 0.88 },
-    grade: { exposicao: 1.42, piso: 0.0050, expAces: 1.52 },
-  },
-
   praca_poderes_hd: {   // Brasília às 9 h na seca: sol a nascente, céu lavado no horizonte, pedra clara devolvendo luz
     sky: '/img/textures/sky_brasilia_hd_manha.webp',
     assado: true, forcaCeu: 2.5,         // o panorama guarda luz da cena, não cor de tela: passa de 1 no horizonte e nas nuvens
@@ -119,6 +111,7 @@ export const LOOK = {
     grade: { exposicao: 2.60, piso: 0.0085, expAces: 2.80 },
   },
 };
+for (const [id, f] of Object.entries(FICHAS)) LOOK[id] = f.look;
 
 /* Outras horas do mesmo mapa. `abrigo`: quanto sobra, debaixo de teto, da claridade da manhã. */
 const HORAS = {

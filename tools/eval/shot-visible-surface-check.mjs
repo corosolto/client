@@ -8,7 +8,7 @@ import { COMMON_MAP_PROPS } from '../../public/js/mapprops.js';
 import { grafiteNoDedicado } from '../../public/js/graffiti_pass.js';
 import { buildMansao } from '../../public/js/map_mansao.js';
 import { buildEscadao } from '../../public/js/map_escadao.js';
-import { buildParque } from '../../public/js/map_parque.js';
+import { monta as buildParque } from '../../public/js/mapas/parque_treta/cena.js';
 if(process.argv.includes('--self-test')){
  const file=fileURLToPath(import.meta.url),normal=spawnSync(process.execPath,[file],{stdio:'inherit'}),mutant=spawnSync(process.execPath,[file,'--mutante=hidden-proxy'],{stdio:'inherit'});
  const pass=normal.status===0&&mutant.status===1;console.log(`Visible shot self-test: ${pass?'PASS normal green, original proxy mutant red':'FAIL'}`);process.exit(pass?0:1);

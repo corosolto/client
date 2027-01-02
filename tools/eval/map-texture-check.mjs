@@ -12,7 +12,7 @@ const dir = path.join(ROOT, 'public/js');
 const mutant = process.argv.includes('--mutante=ausente');
 const refs = [];
 
-for (const name of fs.readdirSync(dir).filter((n) => /^map_.*\.js$/.test(n))) {
+for (const name of fs.readdirSync(dir, { recursive: true }).filter((n) => /^(map_.*|mapas\/.+\/.+)\.js$/.test(n))) {
   let src = fs.readFileSync(path.join(dir, name), 'utf8');
   if (mutant && name === 'map_escadao.js') src += "\n'/img/textures/zinco.webp'\n";
   for (const m of src.matchAll(/["']\/img\/textures\/([^"']+)["']/g)) {

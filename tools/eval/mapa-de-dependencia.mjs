@@ -24,7 +24,7 @@ const MEDE_SITE = /\bdist\/|['"]dist['"]|['"]astro['"]|astro dev|npm run dev/;
 const ENTRA_NO_SITE = /^(?:src|public|scripts)\/|^(?:astro\.config\.mjs|borda\.json|tools\/viewmodels\/vm-assets\.manifest\.json|CHANGELOG\.md|tsconfig\.json|vercel\.json|middleware\.js|wrangler[\w.-]*\.toml)$/;
 /* Mede o fecho dos outros jobs, que ela calcula: nenhum texto dela diz quais arquivos são. */
 const FECHO_ALHEIO = 'tools/eval/portao-gatilho-check.mjs';
-const REGISTRO_MAPAS = 'public/js/maps.js';
+const REGISTRO_MAPAS = 'public/js/maps.js', CENAS = 'public/js/mapas/cenas.js';
 const ARNES = new Set(['tools/eval/harness.mjs', 'tools/eval/three-node.mjs']);
 const PERCORRE_MAPAS = /\bMAP_IDS\b|\bMAPS\b(?!\s*\[\s*['"`])/;
 
@@ -102,10 +102,10 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
   const cita = new Map();
   const citaDe = (a) => { if (!cita.has(a)) { const t = texto(a) ?? ''; cita.set(a, { ...citacoes(t), varre: VARRE.test(t), tudo: MEDE_TUDO.test(t) || andaNaRaiz(t) || a === FECHO_ALHEIO, site: JS.test(a) && MEDE_SITE.test(t) }); } return cita.get(a); };
 
-  /* id do mapa -> módulo que o maps.js carrega sob demanda */
+  /* id do mapa -> módulo que o registro carrega sob demanda */
   const mapas = new Map();
-  for (const m of (texto(REGISTRO_MAPAS) ?? '').matchAll(/(\w+):\s*\(\)\s*=>[^;]*?import\(\s*['"`]\.\/([\w-]+\.js)['"`]/g)) {
-    const alvo = `public/js/${m[2]}`;
+  for (const registro of [REGISTRO_MAPAS, CENAS]) for (const m of (texto(registro) ?? '').matchAll(/(\w+):\s*\(\)\s*=>[^;]*?import\(\s*['"`]\.\/([\w/-]+\.js)['"`]/g)) {
+    const alvo = path.posix.join(path.posix.dirname(registro), m[2]);
     mapas.set(m[1], [...(mapas.get(m[1]) ?? []), alvo]);
   }
   const preguicosos = new Set([...mapas.values()].flat());
@@ -153,7 +153,7 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
       if (vistos.has(a)) continue;
       vistos.add(a);
       if (le(a) === null) continue;
-      for (const v of vizinhos(a)) if (!(corta && a === REGISTRO_MAPAS && preguicosos.has(v))) fila.push(v);
+      for (const v of vizinhos(a)) if (!(corta && (a === REGISTRO_MAPAS || a === CENAS) && preguicosos.has(v))) fila.push(v);
     }
     return vistos;
   };

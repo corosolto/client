@@ -1,6 +1,8 @@
 /* CATÁLOGO DOS MAPAS (categoria/autoria/data). Fonte única: a tela e o servidor de
    multiplayer leem daqui. Dados puros, importável do browser e do node. Ver docs/MULTIPLAYER.md. */
 /* Categoria é LISTA: um mapa pode ser ARENA e COMUNIDADE. OFICIAL é o autor da casa. */
+import { FICHAS } from './mapas/indice.js';
+
 const MAP_CATS = {
   campomorro: ['FAVELA'],
   mansao: ['CIDADES'],
@@ -16,7 +18,6 @@ const MAP_CATS = {
   corrego: ['FAVELA'],
   lajes: ['FAVELA', 'COMUNIDADE'],
   piscina_treta: ['ARENA', 'COMUNIDADE'], posto_treta: ['ARENA', 'COMUNIDADE'], atacadao_treta: ['ARENA', 'COMUNIDADE'],
-  parque_treta: ['ARENA', 'COMUNIDADE'],
   velho_oeste: ['ARENA', 'COMUNIDADE'],
   invasao_javaporcos: ['CIDADES', 'AI'],
   distrito_rural: ['CIDADES', 'AI'], vila_da_mata: ['CIDADES', 'AI'],
@@ -34,7 +35,7 @@ const MAP_AUTOR = {
   mansao: 'Ruben Marcus', escadao: 'Ruben Marcus',
   corrego: 'Ruben Marcus',
   piscina_treta: 'Dalton Fontes', posto_treta: 'Emerson Garrido',
-  parque_treta: 'Ubiracy Santos', velho_oeste: 'Ubiracy Santos', penitenciaria: 'Ubiracy Santos',
+  velho_oeste: 'Ubiracy Santos', penitenciaria: 'Ubiracy Santos',
   invasao_javaporcos: 'Ruben Marcus', distrito_rural: 'Ruben Marcus', vila_da_mata: 'Ruben Marcus',
   operacao_flavio: 'Ruben Marcus',
   upa_24h: 'Emerson Garrido', obras_prefeitura: 'Emerson Garrido',
@@ -46,7 +47,7 @@ const MAP_DATA = {
   praca_poderes: '19/07/2026', loja_h: '31/07/2026', ferro_velho: '31/07/2026',
   campomorro: '07/09/2026', mansao: '10/09/2026', escadao: '06/09/2026', lajes: '25/09/2026',
   piscina_treta: '17/07/2026', posto_treta: '13/08/2026',
-  parque_treta: '17/08/2026', velho_oeste: '17/08/2026', penitenciaria: '17/08/2026',
+  velho_oeste: '17/08/2026', penitenciaria: '17/08/2026',
   invasao_javaporcos: '28/10/2026', distrito_rural: '31/10/2026', vila_da_mata: '31/10/2026',
   operacao_flavio: '28/10/2026',
   upa_24h: '13/08/2026', obras_prefeitura: '13/08/2026',
@@ -61,6 +62,7 @@ const CAT_DESC = {
   COMUNIDADE: 'Mapas feitos pela comunidade.',
   AI: 'Construídos pelos agentes de IA da casa.',
 };
+for (const [id, f] of Object.entries(FICHAS)) { MAP_CATS[id] = f.categorias; MAP_AUTOR[id] = f.autor; MAP_DATA[id] = f.data; }
 const AUTOR_CASA = 'Ruben Marcus';
 const catsDe = (id) => MAP_CATS[id] || ['ARENA'];
 const autorDe = (id) => MAP_AUTOR[id] || AUTOR_CASA;

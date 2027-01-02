@@ -1,0 +1,4 @@
+/* GERADO por `npm run conteudo`. Não edite: mude a ficha do mapa. */
+export const FICHAS = {
+  parque_treta: {"nome":"Parque da Treta","descricao":"Um parque de diversões em guerra de confete: carrossel no centro, roda-gigante, castelo colorido e três rotas de ataque.","bandeira":true,"parado":true,"categorias":["ARENA","COMUNIDADE"],"autor":"Ubiracy Santos","data":"17/08/2026","passo":"grass","props":["parque_coreto","roda_gigante_roda","roda_gigante_base","carrossel","barraca_quermesse","predio_artdeco"],"ambience":["rat","pigeonGround","dog","parrot"],"look":{"sky":"/img/textures/sky_parque.webp","horizonte":8090522,"zenite":1652320,"sol":{"cor":16763024,"i":1.75,"pos":[-38,16,-8]},"hemi":{"ceu":14271200,"chao":5193780,"i":1},"neblina":{"d":0.0075,"solDir":[-38,16,-8],"forca":0.88},"grade":{"exposicao":1.42,"piso":0.005,"expAces":1.52}},"luz":{"piso":0.3,"contraste":1.25}},
+};
