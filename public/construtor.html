@@ -2,7 +2,7 @@
 <!-- CONSTRUTOR DA TRETA — editor visual de mapa no formato "mapa como dado" (map_json.js).
      Zero-build, three vendorizado. Reusa planFromJSON/validatePlan/buildMapFromJSON: o que
      você vê aqui é EXATAMENTE o que a régua (tools/eval/mapjson-check.mjs) confere e o que o
-     jogo constrói. Exporta um .json pronto pra registrar em maps.js (ver o snippet no painel).
+     jogo constrói. Exporta um .json e a pasta pronta do mapa (ver o snippet no painel).
      Doc: /docs/construtor-de-mapas. -->
 <html lang="pt-br">
 <head>
@@ -356,12 +356,14 @@ function clean(){ // remove campos default pra JSON enxuto
 $('dl').onclick=()=>{ const blob=new Blob([JSON.stringify(clean(),null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(spec.id||'mapa')+'.json'; a.click(); };
 $('snippet-btn').onclick=async()=>{ const id=spec.id??'arena';
-  // o id vira nome de módulo/const JS: exige ASCII letra/número/_ começando por letra
-  if(typeof id!=='string'||!/^[A-Za-z]\w*$/.test(id)){ alert('Snippet: id de mapa inválido '+JSON.stringify(id)+' — use ASCII letras, números e _, começando por letra'); return; }
-  const ids=JSON.stringify(propIdsFromSpec(spec));
-  const snip=`// public/js/map_${id}.js  — módulo-casca (3 linhas + o SPEC do .json exportado)\nimport { buildMapFromJSON, propIdsFromSpec } from './map_json.js';\nexport const ${id.toUpperCase()}_SPEC = /* cole aqui o conteúdo do ${id}.json */;\nexport const ${id.toUpperCase()}_PROPS = propIdsFromSpec(${id.toUpperCase()}_SPEC);\nexport const build${cap(id)} = (scene,T)=>buildMapFromJSON(scene,T,${id.toUpperCase()}_SPEC);\n\n// maps.js — 3 registros:\n//  MAPS.${id} = { name:${JSON.stringify(spec.name)}, ctfMode:true, props:${ids} };\n//  MODULOS.${id} = () => import('./map_${id}.js');\n//  EXPORTS.${id} = { build:'build${cap(id)}', props:'${id.toUpperCase()}_PROPS' };`;
+  // o id vira nome de pasta: a mesma forma que tools/gen-conteudo.mjs aceita
+  if(typeof id!=='string'||!/^[a-z][a-z0-9_]*$/.test(id)){ alert('Snippet: id de mapa inválido '+JSON.stringify(id)+' — use letras minúsculas, números e _, começando por letra'); return; }
+  const ficha={ nome:spec.name, descricao:'Conte em uma frase o que se joga aqui.', bandeira:!!(spec.ctf&&spec.ctf.length), parado:true, categorias:['COMUNIDADE'],
+    autor:'Seu nome', data:new Date().toLocaleDateString('pt-BR'), passo:'concrete', props:propIdsFromSpec(spec),
+    look:{ sky:'/img/textures/sky_sp.webp', horizonte:0xd6dad9, zenite:0x98a4b1, sol:{ cor:0xffc888, i:1.7, pos:[20,35,15] }, hemi:{ ceu:0xd8b89a, chao:0x4a3830, i:0.85 },
+      neblina:{ d:0.0102, solDir:[20,35,15], forca:0.72 }, grade:{ exposicao:1.42, piso:0.0054, expAces:1.52 } } };
+  const snip=`// public/js/mapas/${id}/cena.js\nimport { buildMapFromJSON } from '../../map_json.js';\nconst SPEC = /* cole aqui o conteúdo do ${id}.json */;\nexport const monta = (scene, T) => buildMapFromJSON(scene, T, SPEC);\n\n// public/js/mapas/${id}/ficha.js\nexport default ${JSON.stringify(ficha,null,2)};\n\n// Depois de salvar os dois arquivos: npm run conteudo`;
   try{ await navigator.clipboard.writeText(snip); $('snippet-btn').textContent='copiado ✓'; setTimeout(()=>$('snippet-btn').textContent='Copiar snippet de registro',1400);}catch{ $('io').value=snip; } };
-const cap=s=>s.replace(/(^|_)([a-z])/g,(_,a,b)=>b.toUpperCase());
 $('imp').onclick=()=>{ try{ const s=JSON.parse($('io').value); if(!s.bounds) throw new Error('sem bounds'); const cand=normaliza(s); planFromJSON(cand); spec=cand; sel=null; pushTop(); revalidate(); renderInsp(); } catch(e){ alert('JSON inválido: '+e.message); } };
 $('reset').onclick=()=>{ spec=specInicial(); sel=null; pushTop(); revalidate(); renderInsp(); };
 function normaliza(s){ s.boxes=s.boxes||[];s.ramps=s.ramps||[];s.slow=s.slow||[];s.props=s.props||[];s.ctf=s.ctf||[];s.pickups=s.pickups||[];

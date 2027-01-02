@@ -1,13 +1,14 @@
 // Regression: invalid grid inputs exhausted a 64 MiB child; Backspace deleted objects from inputs.
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { buildMapFromJSON, planFromJSON, validatePlan, propIdsFromSpec } from '../../public/js/map_json.js';
 import * as THREE from '../../public/vendor/three.module.js';
 import { registerPropTemplate } from '../../public/js/mapprops.js';
+import { errosDaFicha } from '../gen-conteudo.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const fixture = JSON.parse(readFileSync(new URL('./mapjson_fixture.json', import.meta.url), 'utf8'));
@@ -60,6 +61,18 @@ function editorIO() {
   vm.runInNewContext(ioSource, scope);
   return { scope, elements, alerts, clipboard: () => clipboard };
 }
+/* O texto copiado vira os dois arquivos da pasta, como quem segue o guia faria. */
+async function pastaDoSnippet(e, id) {
+  const raiz = mkdtempSync(join(tmpdir(), 'construtor-pasta-')), texto = e.clipboard().replace(/\/\* cole aqui o conteúdo do .*?\.json \*\//, () => JSON.stringify(e.scope.spec));
+  try {
+    for (const parte of texto.split(/^\/\/ (?=public\/)/m).slice(1)) {
+      const arquivo = join(raiz, parte.slice(0, parte.indexOf('\n'))); mkdirSync(dirname(arquivo), { recursive: true }); writeFileSync(arquivo, parte.slice(parte.indexOf('\n')));
+    }
+    const arquivo = join(raiz, 'public/js/mapas', id, 'ficha.js');
+    const ficha = existsSync(arquivo) ? (await import(`data:text/javascript,${encodeURIComponent(readFileSync(arquivo, 'utf8'))}`)).default : null;
+    return { ficha, erros: errosDaFicha(id, ficha, raiz) };
+  } finally { rmSync(raiz, { recursive: true, force: true }); }
+}
 {
   const e = editorIO(), prior = JSON.stringify(e.scope.spec), selection = e.scope.sel;
   e.elements.get('io') ?? e.scope.$('io');
@@ -76,17 +89,14 @@ function editorIO() {
     && e.alerts.length === 0, `name=${e.scope.spec.name} alerts=${e.alerts.length}`);
 }
 {
-  const e = editorIO(); e.scope.spec.name = "Arena D'Água\nCom barra \\ e acento";
+  const e = editorIO(); e.scope.spec.name = "Arena D'Água\nCom barra \\ e acento"; e.scope.spec.id = 'arena_ok';
   await e.scope.$('snippet-btn').onclick();
-  const line = e.clipboard().split('\n').find(line => line.startsWith('//  MAPS.'));
-  let actual, error;
-  try { actual = vm.runInNewContext('(' + line.slice(line.indexOf('=') + 1).trim().replace(/;$/, '') + ')'); }
-  catch (caught) { error = caught; }
-  check('snippet-name-is-js-string', !error && actual.name === e.scope.spec.name,
-    `parsed=${!error} name=${JSON.stringify(actual?.name)}`);
+  const pasta = await pastaDoSnippet(e, 'arena_ok');
+  check('snippet-name-is-js-string', pasta.ficha?.nome === e.scope.spec.name, `name=${JSON.stringify(pasta.ficha?.nome)}`);
+  check('snippet-folder-is-accepted', pasta.erros.length === 0, pasta.erros.join('; ') || 'ficha e cena aceitas por gen-conteudo.mjs');
 }
 
-for (const id of ['arena_ok', 'arena2', 'arena-treta', 7, 0, false, '', {}, 'x;alert(1)']) {
+for (const id of ['arena_ok', 'arena2', 'Arena', 'arena-treta', 7, 0, false, '', {}, 'x;alert(1)']) {
   const e = editorIO(); e.scope.spec.id = id;
   let error;
   try { await e.scope.$('snippet-btn').onclick(); } catch (caught) { error = caught; }
