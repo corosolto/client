@@ -93,7 +93,10 @@ let Game = H.Game, copia = null;
 if (gameSrc !== fs.readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8')) {
   copia = path.join(RAIZ, 'public/js', `.mut-rotulo-${process.pid}.js`);
   fs.writeFileSync(copia, gameSrc);
-  try { ({ Game } = await import(pathToFileURL(copia).href)); } finally { fs.rmSync(copia, { force: true }); }
+  try {
+    ({ Game } = await import(pathToFileURL(copia).href));
+    Game = H.comMapa(Game);
+  } finally { fs.rmSync(copia, { force: true }); }
 }
 let makeNetcode;
 if (netSrc !== fs.readFileSync(path.join(RAIZ, 'public/js/netgame.js'), 'utf8')) {

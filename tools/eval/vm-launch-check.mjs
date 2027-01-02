@@ -259,7 +259,7 @@ async function audit(sources, { jogo = true, catalogo = true, manifesto = true, 
 if (process.argv.includes('--jogo')) {
   const h = await import('./harness.mjs');
   let Game = h.Game;
-  if (process.env.VM_LAUNCH_GAME_SRC) Game = (await import(process.env.VM_LAUNCH_GAME_SRC)).Game;
+  if (process.env.VM_LAUNCH_GAME_SRC) Game = h.comMapa((await import(process.env.VM_LAUNCH_GAME_SRC)).Game);
   h.seedRandom(1);
   const def = h.CHARACTERS.find((c) => c.id === h.PCHAR);
   const g = new Game({ renderer: h.renderer, textures: h.initTextures(), sfx: h.sfx,

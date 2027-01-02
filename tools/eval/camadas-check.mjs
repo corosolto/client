@@ -104,6 +104,9 @@ if (process.argv.includes('--mutantes')) {
   const com = (nome, muda) => new Map(fontes).set(nome, muda(fontes.get(nome) ?? ''));
   const MUTANTES = {
     'módulo sem camada': ['CM1', com('novo_de_prova.js', () => 'export const a = 1;\n')],
+    ...Object.fromEntries(['maps.js', 'graffiti_pass.js', 'lajes_raycast_index.js'].map((arquivo) => [
+      `Game importa ${arquivo}`, ['CM2', com('game.js', (f) => `import './${arquivo}';\n${f}`)],
+    ])),
     'regra importa HUD': ['CM2', com('ballistics.js', (f) => `import './tp/hud.js';\n${f}`)],
     'regra importa HUD só quando roda': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = () => import('./tp/hud.js');\n`)],
     'regra reexporta visual': ['CM2', com('ballistics.js', (f) => `${f}\nexport { characters } from './characters.js';\n`)],

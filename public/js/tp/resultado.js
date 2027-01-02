@@ -282,10 +282,18 @@ export function ligar() {
     q('.tp-res__proximo').hidden = proximo.classList.contains('hidden');
   }).observe(proximo, { attributes: true, childList: true, characterData: true, subtree: true });
 
+  /* ESPAÇO é pular: não vale como clique no botão que ganhou foco sozinho. Sem isto, quem pulava no fim
+     da partida online saía da sala. No keyup também, que é onde o Firefox clica. */
+  const pulo = (e) => {
+    const alvo = document.activeElement;
+    if (e.key === ' ' && raiz.contains(alvo) && 'autoFoco' in alvo.dataset) e.preventDefault();
+  };
+  addEventListener('keyup', pulo, true);
   /* qualquer tecla durante a contagem só pula para o fim; o ENTER seguinte é que joga */
   addEventListener('keydown', (e) => {
     if (raiz.hidden || fim.classList.contains('hidden')) return;
     if ('anim' in raiz.dataset) { e.preventDefault(); e.stopImmediatePropagation(); encerrar(); return; }
+    pulo(e);
     if (e.key === 'Enter' && !raiz.contains(document.activeElement) && !jogar.hidden) { e.preventDefault(); jogar.click(); }
   }, true);
 }
