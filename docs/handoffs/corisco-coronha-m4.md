@@ -13,7 +13,8 @@ interseção nos 15 estados (controle: 800); salto pelo caminho do jogador (`set
 costas 14,04 / 15,14 (controle 8,06); tiro 8,32 / 8,34 (7,41). Hash do corpo mutado restaura os 800;
 Tiradentes/carbina, Corisco/carbina e Vlad/G3SG1 idênticos às baselines. Tabela completa no PR #1948.
 Régua: `tools/eval/corisco-stock-fit.test.mjs` (`eval:corisco-stock-fit`, suite fast), com os mutantes
-`sem-coronha` e `poucas-passadas` escapando; reproduz a sonda bit a bit nos 11 estados que cobre.
+`sem-coronha`, `poucas-passadas` e `budget-vaza` (orçamento vazando para o Tiradentes) escapando; reproduz
+a sonda bit a bit nos 11 estados que cobre e confere que o Tiradentes/carbina não muda.
 
 ## Prova visual (mounttest.html, Chrome + SwiftShader, quadro 40 da caminhada)
 

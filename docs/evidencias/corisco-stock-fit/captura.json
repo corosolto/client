@@ -47,8 +47,8 @@
     "hashes": {
       "/js/glbchars.js": "200 5a11fc3394089712df6de8e0776095b58a8fdecbe385822091e7cb56c96183f4",
       "/models/weapons/m4.glb": "200 e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
-      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
-      "/models/anims/porte.glb": "200 ed4785afda0a10af2c92616e5ef8388577c1e5f75a25cdf86ce15cd970588e75"
+      "/models/anims/porte.glb": "200 ed4785afda0a10af2c92616e5ef8388577c1e5f75a25cdf86ce15cd970588e75",
+      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e"
     },
     "quadros": 40,
     "png": "cc7da26a1640b87c0c4f60fdbf964d1f2912624c1058d0813407f709b4c24821"
@@ -65,8 +65,8 @@
     "hashes": {
       "/js/glbchars.js": "200 5a11fc3394089712df6de8e0776095b58a8fdecbe385822091e7cb56c96183f4",
       "/models/weapons/m4.glb": "200 e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
-      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
-      "/models/anims/porte.glb": "200 ed4785afda0a10af2c92616e5ef8388577c1e5f75a25cdf86ce15cd970588e75"
+      "/models/anims/porte.glb": "200 ed4785afda0a10af2c92616e5ef8388577c1e5f75a25cdf86ce15cd970588e75",
+      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e"
     },
     "quadros": 40,
     "png": "e9ff154dfafebabd9f98c8118686a3f0ff0aba478cca633ea5f417d5d5644881"
@@ -81,10 +81,10 @@
     "lod": 0,
     "residualMm": 2.03,
     "hashes": {
-      "/js/glbchars.js": "200 fb81f43b729ecb1476c36d550e941ce9bf8f5a04937bd0cc735d7475b848dc82",
+      "/js/glbchars.js": "200 9823a4b746eb45ab3f411a8ff5b85419eed5d7bdd8dfb913bb633feb38aaae6b",
       "/models/weapons/m4.glb": "200 e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
-      "/models/anims/porte.glb": "200 ed4785afda0a10af2c92616e5ef8388577c1e5f75a25cdf86ce15cd970588e75",
-      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e"
+      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+      "/models/anims/porte.glb": "200 ed4785afda0a10af2c92616e5ef8388577c1e5f75a25cdf86ce15cd970588e75"
     },
     "quadros": 40,
     "png": "cc7da26a1640b87c0c4f60fdbf964d1f2912624c1058d0813407f709b4c24821"
@@ -99,10 +99,10 @@
     "lod": 0,
     "residualMm": 2.03,
     "hashes": {
-      "/js/glbchars.js": "200 fb81f43b729ecb1476c36d550e941ce9bf8f5a04937bd0cc735d7475b848dc82",
+      "/js/glbchars.js": "200 9823a4b746eb45ab3f411a8ff5b85419eed5d7bdd8dfb913bb633feb38aaae6b",
       "/models/weapons/m4.glb": "200 e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
-      "/models/anims/porte.glb": "200 ed4785afda0a10af2c92616e5ef8388577c1e5f75a25cdf86ce15cd970588e75",
-      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e"
+      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+      "/models/anims/porte.glb": "200 ed4785afda0a10af2c92616e5ef8388577c1e5f75a25cdf86ce15cd970588e75"
     },
     "quadros": 40,
     "png": "e9ff154dfafebabd9f98c8118686a3f0ff0aba478cca633ea5f417d5d5644881"
@@ -155,8 +155,8 @@
     "hashes": {
       "/js/glbchars.js": "200 5a11fc3394089712df6de8e0776095b58a8fdecbe385822091e7cb56c96183f4",
       "/models/weapons/m4.glb": "200 e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
-      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
-      "/models/anims/porte.glb": "404 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "/models/anims/porte.glb": "404 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e"
     },
     "quadros": 40,
     "png": "e34c2ad01fcdd2cec07d8beed700ed9ec9926b333c9522dc83d35f859662e0be"
@@ -173,8 +173,8 @@
     "hashes": {
       "/js/glbchars.js": "200 5a11fc3394089712df6de8e0776095b58a8fdecbe385822091e7cb56c96183f4",
       "/models/weapons/m4.glb": "200 e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
-      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
-      "/models/anims/porte.glb": "404 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "/models/anims/porte.glb": "404 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e"
     },
     "quadros": 40,
     "png": "40db6b0c49050da4ac9ad445653c98955c1643059890124f21c6d837f2f0a988"
@@ -189,10 +189,10 @@
     "lod": 0,
     "residualMm": 1.17,
     "hashes": {
-      "/js/glbchars.js": "200 fb81f43b729ecb1476c36d550e941ce9bf8f5a04937bd0cc735d7475b848dc82",
+      "/js/glbchars.js": "200 9823a4b746eb45ab3f411a8ff5b85419eed5d7bdd8dfb913bb633feb38aaae6b",
       "/models/weapons/m4.glb": "200 e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
-      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
-      "/models/anims/porte.glb": "404 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "/models/anims/porte.glb": "404 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e"
     },
     "quadros": 40,
     "png": "2c72ec557d88d9d2cbc0536d8f23ceab916ae4339c3b13d264d5a9286cd52b87"
@@ -207,10 +207,10 @@
     "lod": 0,
     "residualMm": 1.17,
     "hashes": {
-      "/js/glbchars.js": "200 fb81f43b729ecb1476c36d550e941ce9bf8f5a04937bd0cc735d7475b848dc82",
+      "/js/glbchars.js": "200 9823a4b746eb45ab3f411a8ff5b85419eed5d7bdd8dfb913bb633feb38aaae6b",
       "/models/weapons/m4.glb": "200 e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
-      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
-      "/models/anims/porte.glb": "404 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "/models/anims/porte.glb": "404 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/packs/character/corisco/0.2.0/model/corisco.glb": "200 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e"
     },
     "quadros": 40,
     "png": "097d18522d31e223161a803f4917a5ceabeae449bf2b92fdc7d6b62a01dee9ba"

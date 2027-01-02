@@ -1128,7 +1128,7 @@
     "studio:pack:install": "node scripts/studio-pack.mjs install",
     "eval:studiopack": "node --test tests/studio-pack.test.mjs",
     "eval:chupa-support-contact": "node --test tools/eval/chupa-support-contact.test.mjs",
-    "//eval:corisco-stock-fit": "Corisco/M4 com o ajuste de coronha: zero quadros com braço ou tronco dentro da M4, palma de apoio a até 7,56 mm do guarda-mão na caminhada (o máximo do controle sem a coronha) e punho direito colado à pega; corpo Studio do pack fixado — pede STUDIO_PACK_ROOT (CI: action studio-packs do job sem-dono; local: `npm run studio:pack:install`) e FALHA sem ele, não pula. Os mutantes sem-coronha e poucas-passadas rodam dentro do próprio teste e precisam escapar.",
+    "//eval:corisco-stock-fit": "Corisco/M4 com o ajuste de coronha: zero quadros com braço ou tronco dentro da M4, palma de apoio a até 7,56 mm do guarda-mão na caminhada (o máximo do controle sem a coronha), punho direito colado à pega, e o orçamento de 32 passadas não muda a caminhada do Tiradentes/carbina; corpos Studio do pack fixado — pede STUDIO_PACK_ROOT (CI: action studio-packs do job sem-dono; local: `npm run studio:pack:install`) e FALHA sem ele, não pula. Os mutantes sem-coronha, poucas-passadas e budget-vaza rodam dentro do próprio teste e precisam escapar.",
     "eval:corisco-stock-fit": "node --test tools/eval/corisco-stock-fit.test.mjs",
     "//gen:corisco-stock-fit-captura": "Recortes antes/depois do Corisco/M4 no mounttest.html (com e sem porte.glb) para docs/evidencias/corisco-stock-fit; pede STUDIO_PACK_ROOT, CHROME_BIN e os módulos antes/controle: `-- <antes.mjs> <controle.mjs>`.",
     "gen:corisco-stock-fit-captura": "sh tools/eval/with-browser-lock.sh node tools/eval/corisco-stock-fit-captura.mjs",

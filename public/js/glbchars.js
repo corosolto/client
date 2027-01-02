@@ -2319,7 +2319,7 @@ class CharController {
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
       this.tpMount?.guarda?.(ik.chain);
-      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : this.tpMount?.stockIk ?? (this.tpMount?.quique ? 12 : 8), endOffset: ik.endOffset });
+      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : (this.tpMount?.stockIk ?? (this.tpMount?.quique ? 12 : 8)), endOffset: ik.endOffset });
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */
