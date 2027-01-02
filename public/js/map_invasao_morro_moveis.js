@@ -33,8 +33,8 @@ function sofa(b) {
 function tijolos(b, sorte) {
   const s = (i) => sorteDe(sorte * 9 + i, i * 1.7) - 0.5, A = 0.19;
   for (let i = 0; i < 5; i++) b.caixa(s(i) * 0.03, s(i + 9) * 0.03, i * A, 2.17, 1.07, A, semFundo(telha), 'solido');
-  for (let i = 0; i < 5; i++) b.caixa(-0.41 + i * 0.295, 0.27 + s(i + 20) * 0.04, 5 * A, 0.285, 0.5, A, semFundo(telha), 'solido');
-  for (let i = 0; i < 4; i++) b.caixa(-0.1 + i * 0.295, -0.26 + s(i + 30) * 0.05, 5 * A, 0.285, 0.5, A, semFundo(telha), 'solido');
+  for (let i = 0; i < 5; i++) b.caixa(-0.41 + i * 0.295, 0.27 + s(i + 20) * 0.04, 5 * A, 0.3, 0.56, A, semFundo(telha), 'solido');
+  for (let i = 0; i < 5; i++) b.caixa(-0.41 + i * 0.295, -0.26 + s(i + 30) * 0.05, 5 * A, 0.3, 0.56, A, semFundo(telha), 'solido');
 }
 
 function sinuca(b) {
@@ -48,7 +48,7 @@ function sinuca(b) {
 /* Saco de areia: travesseiro de boca amarrada. Três fiadas, a de cima mais curta. */
 function areia(b, sorte) {
   const s = (i) => sorteDe(sorte * 7 + i, i * 2.3) - 0.5, fatia = (v, w, h, a) => [[v - w * 0.4, h], [v + w * 0.4, h], [v + w / 2, h + a * 0.5], [v + w * 0.26, h + a], [v - w * 0.26, h + a], [v - w / 2, h + a * 0.5]];
-  for (const [f, n, A] of [[0, 4, 0.36], [1, 4, 0.35], [2, 3, 0.34]]) for (const lado of [-1, 1]) for (let i = 0; i < n; i++) {
+  for (const [f, n, A] of [[0, 4, 0.36], [1, 4, 0.35], [2, 4, 0.34]]) for (const lado of [-1, 1]) for (let i = 0; i < n; i++) {
     const w = f ? 0.6 : 0.63, k = f * 20 + i * 2 + (lado + 1) / 2, u = (i - (n - 1) / 2) * w + s(k) * 0.05, v = lado * (0.22 - f * 0.03) + s(k + 5) * 0.03, h = [0, 0.33, 0.67][f], L = w * 0.55, tinta = s(k + 11) > 0 ? saco : sacoVelho, cor = (q) => (q === 0 || (f < 2 && q === (lado > 0 ? 5 : 1)) ? null : tinta);
     b.casca([[u - L, fatia(v, 0.3, h + 0.08, A * 0.55)], [u - L * 0.72, fatia(v, 0.45, h, A)], [u + L * 0.72, fatia(v, 0.45, h, A * 0.96)], [u + L, fatia(v, 0.3, h + 0.08, A * 0.55)]], cor, 'solido', true, ([a, c, z]) => [(a - u) * 0.9, (c - v) * 1.5, (z - h - A * 0.42) * 2]);
   }
