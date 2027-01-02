@@ -24,7 +24,6 @@ const MAP_CATS = {
   distrito_rural: ['CIDADES', 'AI'], vila_da_mata: ['CIDADES', 'AI'],
   operacao_flavio: ['CIDADES', 'AI'],
   penitenciaria: ['ARENA', 'COMUNIDADE'],
-  upa_24h: ['ARENA', 'COMUNIDADE'],
   obras_prefeitura: ['ARENA', 'COMUNIDADE'],
 };
 const MAP_AUTOR = {
@@ -39,7 +38,7 @@ const MAP_AUTOR = {
   velho_oeste: 'Ubiracy Santos', penitenciaria: 'Ubiracy Santos',
   invasao_javaporcos: 'Ruben Marcus', distrito_rural: 'Ruben Marcus', vila_da_mata: 'Ruben Marcus',
   operacao_flavio: 'Ruben Marcus',
-  upa_24h: 'Emerson Garrido', obras_prefeitura: 'Emerson Garrido',
+  obras_prefeitura: 'Emerson Garrido',
 };
 const MAP_DATA = {
   amazonia: '06/09/2026',
@@ -51,7 +50,7 @@ const MAP_DATA = {
   velho_oeste: '17/08/2026', penitenciaria: '17/08/2026',
   invasao_javaporcos: '28/10/2026', distrito_rural: '31/10/2026', vila_da_mata: '31/10/2026',
   operacao_flavio: '28/10/2026',
-  upa_24h: '13/08/2026', obras_prefeitura: '13/08/2026',
+  obras_prefeitura: '13/08/2026',
 };
 const CAT_DESC = {
   TODOS: 'O acervo inteiro, do mais jogado ao menos jogado.',

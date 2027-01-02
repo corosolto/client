@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { THREE, Game, MAPS, initTextures } from './harness.mjs';
 import { grafiteNoDedicado } from '../../public/js/graffiti_pass.js';
-import { UPA_PROPS } from '../../public/js/map_upa.js';
+import ficha from '../../public/js/mapas/upa_24h/ficha.js';
 import { loadUpaGeometry } from './upa-mint-fixture.mjs';
 
 const arg = process.argv.find(a => a.startsWith('--mutante='));
@@ -31,8 +31,8 @@ if (process.argv.includes('--self-test')) {
 }
 
 grafiteNoDedicado(true);
-const mint = process.argv.includes('--mint') || process.argv.some(value => value.startsWith('--asset-manifest=')) || UPA_PROPS.every(id => existsSync(new URL(`../../public/models/props/${id}.glb`, import.meta.url)));
-console.log(`UPA-STRUCTURE fonte ${mint ? (await loadUpaGeometry(UPA_PROPS)).mode : 'procedural-fallback'}`);
+const mint = process.argv.includes('--mint') || process.argv.some(value => value.startsWith('--asset-manifest=')) || ficha.props.every(id => existsSync(new URL(`../../public/models/props/${id}.glb`, import.meta.url)));
+console.log(`UPA-STRUCTURE fonte ${mint ? (await loadUpaGeometry(ficha.props)).mode : 'procedural-fallback'}`);
 const world = MAPS.upa_24h.build(new THREE.Scene(), await initTextures());
 world.root.updateMatrixWorld(true);
 

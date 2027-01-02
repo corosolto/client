@@ -84,11 +84,6 @@ export const ARTE_POR_MAPA = Object.freeze({
     "/img/decals/peca-bolha.png",
     "/posters/or-show-funk.jpg",
   ]),
-  "upa_24h": Object.freeze([
-    "/posters/3300c39038dd97ad6a20342038c008b0.jpg",
-    "/posters/26268061ca13b4dc4a871c1163cbeb6d.jpg",
-    "/posters/New Project (3).png",
-  ]),
   "quebrada": Object.freeze([
     "/img/decals/bandeira-vira-lata.png",
     "/img/decals/folha-person-01.png",

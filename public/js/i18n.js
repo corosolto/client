@@ -484,8 +484,6 @@ const DICT = {
     'A duel in the dusty town: saloon, bank, wagons and tumbleweeds crossing three routes between wooden houses.',
   'Rebelião no pátio: celas abertas, concreto gasto, guaritas e barricadas policiais entre três rotas de confronto.':
     'Yard riot: open cells, worn concrete, watchtowers and police barricades across three routes.',
-  'Pronto-socorro lotado: salas de verdade, corredor em cruz e treta no fluorescente — 100% interno.':
-    'A packed emergency room: real wards, a cross-shaped corridor and a fight under fluorescent light — fully indoors.',
   'Canteiro de obra eterna: terreno ondulado, buracos de escavação, tapumes e a treta do desvio de verba.':
     'An eternal construction site: uneven ground, dig pits, hoardings and the fight over the missing budget.',
   // personagem / config / como jogar
@@ -947,10 +945,10 @@ const DICT = {
    do HTML vira uma sobra em PT no meio do EN (foi o que a varredura de 21/08 achou). */
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 const DICT_NORM = {};
+for (const k of Object.keys(DICT)) DICT_NORM[norm(k)] = DICT[k];
+
 /* Texto que mora fora daqui, como a ficha de um mapa em pasta. */
 export const ensina = (pt, en) => { if (en) DICT[pt] = DICT_NORM[norm(pt)] = en; };
-
-for (const k of Object.keys(DICT)) DICT_NORM[norm(k)] = DICT[k];
 
 export const tr = (s) => {
   if (LANG !== 'en' || typeof s !== 'string') return s;

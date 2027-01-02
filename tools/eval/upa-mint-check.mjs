@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { THREE, Game, MAPS, initTextures } from './harness.mjs';
-import { UPA_PROPS } from '../../public/js/map_upa.js';
+import ficha from '../../public/js/mapas/upa_24h/ficha.js';
 import { placeProp, registerPropTemplate, hasProp } from '../../public/js/mapprops.js';
 import { grafiteNoDedicado } from '../../public/js/graffiti_pass.js';
 import { loadUpaGeometry } from './upa-mint-fixture.mjs';
@@ -59,14 +59,14 @@ function witness(world, object, geometry, empty) {
   return null;
 }
 
-// O inventário esperado vem do registro de procedência dos GLBs, não do map_upa.js.
+// O inventário esperado vem do registro de procedência dos GLBs, não da ficha.
 const registry = JSON.parse(readFileSync(new URL('../../public/models/props/upa-mint-assets.json', import.meta.url), 'utf8'));
 const expected = registry.assets.map(asset => asset.id).filter(id => /^upa_[a-z_]+$/.test(id));
 if (expected.length !== 9) throw new Error('Registro UPA não permite medir o inventário clínico de nove props');
 const checks = [];
 const shotWitnesses = [];
 const add = (id, pass, note) => checks.push([id, pass, note]);
-add('UPAM1', expected.every(id => UPA_PROPS.includes(id)), `preload clínico ${UPA_PROPS.length}/${expected.length}; faltam ${expected.filter(id => !UPA_PROPS.includes(id)).join(', ') || '0'}`);
+add('UPAM1', expected.every(id => ficha.props.includes(id)), `preload clínico ${ficha.props.length}/${expected.length}; faltam ${expected.filter(id => !ficha.props.includes(id)).join(', ') || '0'}`);
 let loaded = true;
 let receipt;
 try {
@@ -179,7 +179,7 @@ if (loaded) {
 for (const [id, pass, note] of checks) console.log(`${pass ? '✓' : '✗'} ${id} ${note}`);
 const output = process.argv.find(value => value.startsWith('--receipt='));
 if (output) {
-  const source = ['public/js/map_upa.js', 'tools/eval/upa-mint-check.mjs', 'tools/eval/upa-mint-fixture.mjs'].map(path => ({ path, sha256: createHash('sha256').update(readFileSync(new URL(`../../${path}`, import.meta.url))).digest('hex') }));
+  const source = ['public/js/mapas/upa_24h/cena.js', 'tools/eval/upa-mint-check.mjs', 'tools/eval/upa-mint-fixture.mjs'].map(path => ({ path, sha256: createHash('sha256').update(readFileSync(new URL(`../../${path}`, import.meta.url))).digest('hex') }));
   writeFileSync(output.slice('--receipt='.length), JSON.stringify({ ...receipt, mutation: mutation || null, source, checks, shotWitnesses }, null, 2) + '\n');
 }
 if (checks.some(([, pass]) => !pass)) process.exit(1);
