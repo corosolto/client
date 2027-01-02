@@ -1,7 +1,7 @@
 /* RÉGUA DO PASSO DE SIMULAÇÃO — o que pode e o que não pode rodar num passo que NÃO desenha.
 
    O laço do navegador fatia um frame longo em até 4 passos de ≤ 50 ms e **só o último desenha**
-   (`public/js/main.js`, PASSO_TETO). O comentário que criou esse desenho diz para o que ele
+   (`public/js/loop-partida.js`, PASSO_TETO). O comentário que criou esse desenho diz para o que ele
    serve: não multiplicar o custo de GPU em FPS baixo. Só que o corte protege apenas o render —
    tudo que acontece ANTES do `if (!render) return` roda de novo a cada passo.
 
@@ -14,41 +14,46 @@
    Esta régua cobra a fronteira: o que é DESENHO fica depois do gate; o que é ESTADO fica antes.
 
    Uso: node tools/eval/passo-sim-check.mjs
+        node tools/eval/passo-sim-check.mjs --base=<ref-anterior-à-extração>
         node tools/eval/passo-sim-check.mjs --mutar=antes-do-portao   # devolve o estado anterior
         node tools/eval/passo-sim-check.mjs --mutar=sem-render-teto
+        node tools/eval/passo-sim-check.mjs --mutar=sem-relogio-objetivo
 */
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game, initTextures, montaHud, renderer, sfx, PCHAR, seedRandom } from './harness.mjs';
+import { avancarQuadro } from '../../public/js/loop-partida.js';
 
 const MUTAR = (process.argv.slice(2).find((a) => a.startsWith('--mutar=')) || '').split('=')[1] || '';
 
 let ok = 0, falhas = 0;
 const cobra = (c, m) => { if (c) { ok++; console.log(`  ok   ${m}`); } else { falhas++; console.log(`  FALHA ${m}`); } };
 
-const mainSrc = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
-const teto = Number(mainSrc.match(/const PASSO_TETO = (\d+);/)?.[1]);
-const inicio = mainSrc.indexOf('    let resto = dtReal;');
-const fim = mainSrc.indexOf('\n  } else if (!game)', inicio);
-if (inicio < 0 || fim < 0 || !Number.isFinite(teto)) throw new Error('Laço de produção não encontrado');
-let loopSrc = mainSrc.slice(inicio, fim);
+let quadro = avancarQuadro;
 if (MUTAR === 'sem-render-teto') {
-  loopSrc = loopSrc.replace('resto <= 1e-6 || n === PASSO_TETO - 1', 'resto <= 1e-6');
+  const loopSrc = readFileSync(new URL('../../public/js/loop-partida.js', import.meta.url), 'utf8');
+  const teto = loopSrc.match(/^const PASSO_TETO = \d+;/m)?.[0];
+  const original = avancarQuadro.toString();
+  const alterado = original.replace('resto <= 1e-6 || n === PASSO_TETO - 1', 'resto <= 1e-6');
+  if (!teto || alterado === original) throw new Error('Mutação sem-render-teto não aplicada');
+  quadro = new Function(teto + '\nreturn (' + alterado + ');')();
   console.log('\n  [MUTANTE: sem-render-teto] — a régua TEM que reprovar');
 }
-const quadro = new Function('game', 'dtReal', 'PASSO_TETO', loopSrc);
 const casos = [
   [0, []], [1e-7, []], [0.016, [0.016]], [0.05, [0.05]],
   [0.1, [0.05, 0.05]], [0.12, [0.05, 0.05, 0.02]],
   [0.2, [0.05, 0.05, 0.05, 0.05]],
   [0.201, [0.05, 0.05, 0.05, 0.05]],
   [0.3, [0.05, 0.05, 0.05, 0.05]],
-  [0.8, [0.05, 0.05, 0.05, 0.05]],
+  [0.8, [0.05, 0.05, 0.05, 0.05]], [1, [0.05, 0.05, 0.05, 0.05]],
 ];
 console.log('\n· laço de produção: desenho no último passo, inclusive ao esgotar o teto');
-cobra(teto === 4, `PASSO5 · orçamento físico original de quatro passos (${teto})`);
+let passosNoTeto = 0;
+quadro(0.8, () => { passosNoTeto++; });
+cobra(passosNoTeto === 4, `PASSO5 · orçamento físico original de quatro passos (${passosNoTeto})`);
 for (const [dt, esperado] of casos) {
   const chamadas = [];
-  quadro({ update: (passo, render) => chamadas.push({ passo, render }) }, dt, teto);
+  quadro(dt, (passo, render) => chamadas.push({ passo, render }));
   const renders = chamadas.filter((c) => c.render).length;
   cobra(chamadas.length === esperado.length && chamadas.every((c, i) => Math.abs(c.passo - esperado[i]) < 1e-12),
     `PASSO6 · dt=${dt}s mantém os passos físicos [${chamadas.map((c) => c.passo.toFixed(3)).join(', ')}]`);
@@ -57,18 +62,21 @@ for (const [dt, esperado] of casos) {
 }
 
 const TEX = initTextures();
-seedRandom(4242);
-
-const game = new Game({
-  renderer, textures: TEX, sfx, montaHud,
-  settings: { bots: 5, quality: 'low', difficulty: 'normal', sens: 1 },
-  playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
-  nickname: 'REGUA', mapId: 'praca_poderes', ctf: false, testMode: true,
-  onQuit() {}, onMatchEnd() {},
-});
-game._ensureDolly = () => {};
-game.start ? game.start() : game._startRound();
-game.scene.updateMatrixWorld(true); game.world.root.updateMatrixWorld(true);
+function novaPartida(Classe) {
+  seedRandom(4242);
+  const partida = new Classe({
+    renderer, textures: TEX, sfx, montaHud,
+    settings: { bots: 5, quality: 'low', difficulty: 'normal', sens: 1 },
+    playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
+    nickname: 'REGUA', mapId: 'praca_poderes', ctf: false, testMode: true,
+    onQuit() {}, onMatchEnd() {},
+  });
+  partida._ensureDolly = () => {};
+  partida.start ? partida.start() : partida._startRound();
+  partida.scene.updateMatrixWorld(true); partida.world.root.updateMatrixWorld(true);
+  return partida;
+}
+const game = novaPartida(Game);
 
 /* CONTADORES. Envolve os dois métodos e o contexto 2d do radar; o stub de canvas do harness já
    é um Proxy de no-ops, então contar chamada nele é de graça e não muda o que o jogo faz. */
@@ -139,7 +147,19 @@ cobra(total.radar >= 1 && total.desenho > 0,
 
 zera();
 const tempo0 = game.time, frames0 = game._rafFrames || 0;
-quadro(game, 0.3, teto);
+const main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+const ramoDoNavegador = (fonte) => fonte.match(/^  if \(game && !game\.preparando && !csOpen[^\n]*[\s\S]*?(?= else if \(!game\))/m)?.[0];
+let adaptador = main.match(/^function atualizarPartida\([^\n]*\) \{[\s\S]*?^\}/m)?.[0];
+const ramo = ramoDoNavegador(main);
+if (!adaptador || !ramo) throw new Error('Ramo de partida do navegador não encontrado');
+if (MUTAR === 'sem-relogio-objetivo') {
+  const alterado = adaptador.replace('game.update(dt, render, dtObjetivo);', 'game.update(dt, render, dt);');
+  if (alterado === adaptador) throw new Error('Mutação sem-relogio-objetivo não aplicada');
+  adaptador = alterado;
+}
+const quadroDoNavegador = new Function('game', 'dtReal', 'avancarQuadro', 'csOpen', 'hdPartida', adaptador + '\n' + ramo);
+const avancarNoNavegador = (dt) => quadroDoNavegador(game, dt, quadro, false, { segura: false });
+avancarNoNavegador(0.3);
 cobra(Math.abs(game.time - tempo0 - 0.2) < 1e-12,
   `PASSO8 · frame de 300ms simula só os 200ms originais (${(game.time - tempo0).toFixed(3)}s)`);
 cobra(game._rafFrames - frames0 === 1 && conta.hud === 1 && conta.radar === 1 && conta.desenho > 0,
@@ -152,12 +172,58 @@ game.objective = {
   updateBot() { return true; },
   updatePresentation() {},
 };
-quadro(game, 0.8, teto);
-cobra(deltasObjetivo.length === 4 && Math.abs(deltasObjetivo.reduce((soma, dt) => soma + dt, 0) - 0.8) < 1e-12,
-  `PASSO10 · o objetivo recebe os 800 ms reais uma vez (${deltasObjetivo.join(', ')}s)`);
+avancarNoNavegador(0.8);
+const esperadoObjetivo = [0.05, 0.05, 0.05, 0.65];
+cobra(deltasObjetivo.length === esperadoObjetivo.length
+  && deltasObjetivo.every((dt, i) => Math.abs(dt - esperadoObjetivo[i]) < 1e-12),
+  `PASSO10 · o objetivo recebe os 800 ms reais com o excedente no último passo (${deltasObjetivo.join(', ')}s)`);
 game.setPaused(true);
-quadro(game, 0.8, teto);
+avancarNoNavegador(0.8);
 cobra(deltasObjetivo.length === 4, 'PASSO11 · quadro em pausa não avança o objetivo');
+
+const base = process.argv.find((arg) => arg.startsWith('--base='))?.slice(7);
+if (base) {
+  const { execFileSync } = await import('node:child_process');
+  const { copiaDoJogo } = await import('./lib/codigo-do-jogo.mjs');
+  const { criarHorda, passoHorda } = await import('../../public/js/mode_javaporcos.js');
+  const original = (file) => execFileSync('git', ['show', `${base}:public/js/${file}`], { encoding: 'utf8' });
+  const mainOriginal = original('main.js');
+  const ramoOriginal = ramoDoNavegador(mainOriginal);
+  const tetoOriginal = mainOriginal.match(/^const PASSO_TETO = \d+;/m)?.[0];
+  assert.ok(ramoOriginal && tetoOriginal, 'ramo anterior à extração');
+  const quadroOriginal = new Function('game', 'dtReal', 'avancarQuadro', 'csOpen', 'hdPartida', tetoOriginal + '\n' + ramoOriginal);
+  const gameAtual = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+  const importarOriginal = copiaDoJogo([[gameAtual, original('game.js')]], ['loop-partida.js']);
+  const { Game: GameOriginal } = await importarOriginal('partida-na-tela.js');
+  const medir = (Classe, avancar) => {
+    const partida = novaPartida(Classe);
+    try {
+      partida.state = 'live';
+      const state = criarHorda();
+      const passos = [];
+      partida.objective = {
+        state,
+        update(dt, dtObjetivo) {
+          passos.push({ dt, dtObjetivo });
+          passoHorda(state, dt, dtObjetivo);
+        },
+        updateBot: () => true,
+        updatePresentation() {},
+      };
+      return casos.map(([dtReal]) => {
+        const tempo = partida.time, relogio = state.clock, frames = partida._rafFrames || 0;
+        avancar(partida, dtReal, quadro, false, { segura: false });
+        return { dtReal, fisica: partida.time - tempo, objetivo: state.clock - relogio,
+          renders: (partida._rafFrames || 0) - frames, passos: passos.splice(0) };
+      });
+    } finally { partida.dispose(); }
+  };
+  const antes = medir(GameOriginal, quadroOriginal), depois = medir(Game, quadroDoNavegador);
+  assert.deepEqual(depois, antes, 'A/B preserva os deltas de física e objetivo e o número de renders');
+  for (const { dtReal, fisica, objetivo, renders, passos } of depois) {
+    console.log(`A/B ${dtReal}s · física ${fisica.toFixed(7)}s · objetivo ${objetivo.toFixed(7)}s · ${renders} render · deltas [${passos.map(({ dtObjetivo }) => Number(dtObjetivo.toFixed(7))).join(', ')}]s`);
+  }
+}
 
 console.log(`\n${falhas ? 'REPROVADO' : 'APROVADO'} — ${ok} ok, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);

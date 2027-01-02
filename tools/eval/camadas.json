@@ -82,6 +82,7 @@
         "javaporcos_direcao.js",
         "javaporcos_ondas.js",
         "javaporcos_partida.js",
+        "loop-partida.js",
         "mode_javaporcos.js",
         "mode_operacao_flavio.js",
         "movimento.js",

@@ -169,7 +169,7 @@ jobs:
       # aqui verde. O runner roda todas e só reprova no fim (PI3 cobra esta lista).
       - name: Réguas de workflow, release, privacidade e escolha (node puro)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: node tools/eval/runner.mjs eval:wfsecret eval:wflocal eval:wftimeout eval:wfconcurrency eval:deploygate eval:autofix eval:mutcega eval:portaointeiro eval:release eval:privacy eval:noescolha eval:contagens-pr eval:mergequeue eval:sondafilho eval:wfpurge
+        run: node tools/eval/runner.mjs eval:wfsecret eval:wflocal eval:wftimeout eval:wfconcurrency eval:deploygate eval:autofix eval:mutcega eval:portaointeiro eval:release eval:privacy eval:noescolha eval:contagens-pr eval:mergequeue eval:sondafilho eval:wfpurge eval:checkoutleitura
       # Alerta #17: task record do Tripo com link de CloudFront assinado entrou versionado.
       # Varre todo arquivo versionado (node puro, sem dist) e prova o mutante.
       - name: Link pré-assinado de CDN não entra versionado (com mutante)
@@ -1387,16 +1387,15 @@ jobs:
   dco:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      GIT_HTTP_LOW_SPEED_LIMIT: '1000'
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     steps:
-      # Leve: o dco lê mensagem de commit (`git log`/`git show -s`), nunca blob (CL1).
+      # Leve: história sem blob e só as réguas de CI no disco (CL1 e CL4).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 10
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout: scripts/ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'
