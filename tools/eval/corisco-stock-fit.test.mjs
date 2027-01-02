@@ -11,9 +11,11 @@
    (`buildCharacterModel`, 3P, LOD0, 60 Hz). Corisco/M4 nos estados parado, caminhada, corrida,
    agachado, agachado-andando, salto, tiro, lateral, costas e arriba/abaixo. Por quadro:
      CS1 INTERSEÇÃO  vértices de pele de braços e tronco dentro da M4 (paridade de 6 raios) — zero
-     CS2 APOIO       palma de apoio → triângulos do guarda-mão (±10 cm do ponto de apoio) ≤ 7,56 mm
-                     na caminhada: o máximo do controle sem o ajuste de coronha (base cb706184e7,
-                     sonda da lane, PR #1948)
+     CS2 APOIO       palma de apoio → triângulos do guarda-mão (±10 cm do ponto de apoio) na caminhada: não
+                     mais longe do que SEM o ajuste de coronha — o controle é medido na mesma execução, com o
+                     hash esperado do corpo trocado (na base cb706184e7 dá 7,56 mm, o número do PR #1948); e o
+                     próprio controle tem de estar dentro de TETO_APOIO_M (lib/grip-tolerancia.mjs, item 153),
+                     para o teto relativo não legitimar um controle que já estava longe
      CS3 PUNHO       palma direita colada à pega (≤ 0,01 mm), como na sonda de estoque
      CS4 ESCOPO      Tiradentes/carbina em caminhada: o orçamento de 32 passadas é do Corisco/M4 e não
                      pode mudar a pose do par que já tinha o ajuste de coronha — a caminhada do
@@ -33,10 +35,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { createCharacterRuntime } from './character-model-node.mjs';
 import { characterAssets } from './character-assets-node.mjs';
+import { TETO_APOIO_M } from './lib/grip-tolerancia.mjs';
 
 const root = process.env.CORISCO_GAME_ROOT || process.cwd();
 const packRoot = process.env.STUDIO_PACK_ROOT;
-const APOIO_MAX_M = 0.00756;
 const PUNHO_MAX_MM = 0.01;
 const FASES = ['idle', 'walk', 'run', 'crouch', 'crouchwalk', 'jump', 'shoot', 'strafe', 'backward', 'up-walk', 'down-walk'];
 const MUTANTES = {
@@ -185,18 +187,21 @@ test('Corisco/M4: coronha fora do corpo, palma de apoio no guarda-mão e punho c
   // Falha de propósito sem o pacote, como cotovelo-3p e reloadclips: pular deixaria a régua verde sem medir.
   assert.ok(packRoot && fs.existsSync(packRoot), 'STUDIO_PACK_ROOT ausente ou inválido: provisione os packs Studio (local `npm run studio:pack:install`; no CI a action studio-packs)');
   const real = await medir(null);
+  const semCoronha = await medir('sem-coronha');
   const total = Object.values(real.corisco).reduce((s, r) => s + r.intersecoes, 0);
   assert.equal(total, 0, `quadros com interseção: ${Object.entries(real.corisco).filter(([, r]) => r.intersecoes).map(([f, r]) => `${f}=${r.intersecoes}`).join(' ')}`);
-  assert.ok(real.corisco.walk.apoioMm[1] <= APOIO_MAX_M * 1000, `caminhada: palma de apoio a ${real.corisco.walk.apoioMm[1].toFixed(3)} mm do guarda-mão (teto ${APOIO_MAX_M * 1000})`);
+  // O teto é relativo ao controle medido aqui, não um literal: a coronha não pode deixar a mão de apoio pior do que estava.
+  const tetoMm = semCoronha.corisco.walk.apoioMm[1];
+  assert.ok(tetoMm <= TETO_APOIO_M * 1000, `controle sem coronha já estava longe: ${tetoMm.toFixed(3)} mm (teto canônico ${TETO_APOIO_M * 1000} mm)`);
+  assert.ok(real.corisco.walk.apoioMm[1] <= tetoMm, `caminhada: palma de apoio a ${real.corisco.walk.apoioMm[1].toFixed(3)} mm do guarda-mão, controle sem coronha ${tetoMm.toFixed(3)} mm`);
   for (const [fase, r] of Object.entries(real.corisco)) assert.ok(r.punhoMm[1] <= PUNHO_MAX_MM, `${fase}: punho a ${r.punhoMm[1].toFixed(4)} mm da pega`);
   assert.ok(real.tiradentes.walk.apoioMm, 'Tiradentes/carbina: caminhada sem amostra de apoio');
 
-  const semCoronha = await medir('sem-coronha');
   const totalSem = Object.values(semCoronha.corisco).reduce((s, r) => s + r.intersecoes, 0);
   assert.ok(semCoronha.corisco.walk.intersecoes > 0 && totalSem > 0, `sem-coronha escapou: ${totalSem} quadros com interseção`);
 
   const poucas = await medir('poucas-passadas');
-  assert.ok(poucas.corisco.walk.apoioMm[1] > APOIO_MAX_M * 1000, `poucas-passadas escapou: ${poucas.corisco.walk.apoioMm[1].toFixed(3)} mm`);
+  assert.ok(poucas.corisco.walk.apoioMm[1] > tetoMm, `poucas-passadas escapou: ${poucas.corisco.walk.apoioMm[1].toFixed(3)} mm contra o controle ${tetoMm.toFixed(3)} mm`);
   assert.equal(Object.values(poucas.corisco).reduce((s, r) => s + r.intersecoes, 0), 0, 'poucas-passadas não deveria reabrir interseções');
   assert.deepEqual(poucas.tiradentes, real.tiradentes, 'o orçamento do Corisco/M4 não pode mexer no Tiradentes/carbina');
 
