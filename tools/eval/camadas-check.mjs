@@ -15,7 +15,8 @@
      CM3 furo pago sai de `dividas`. A lista só diminui.
      CM4 nenhum módulo lê o idioma do i18n durante o próprio import: `tr()`/`frase()` chamados
          ou `LANG` lida fora de qualquer função, antes do `montarIdioma` do próprio módulo. Onde
-         a porta não montou (/jogo/, arnês) isso vira PT em silêncio (ADR 0009).
+         a porta não montou (/jogo/, arnês) isso vira PT em silêncio (ADR 0009). Nem re-exporta
+         o idioma: quem importa de outro módulo ficaria fora desta régua.
 
    Uso: node tools/eval/camadas-check.mjs [--mutantes] [--anota]
         --anota regrava `dividas` com os furos de hoje. Só para apagar dívida paga:
@@ -53,7 +54,7 @@ const moduloDe = (fonte) => (fonte.type === 'Literal' ? fonte.value : fonte.type
    quando é local: um parâmetro `location` esconderia a `location` do arquivo inteiro.
    CM4 vai junto: o que o módulo lê do i18n fora de qualquer função, e onde ele monta o idioma. */
 function pedidos(nome, fonte) {
-  const imports = new Set(), pagina = new Set(), leituras = [];
+  const imports = new Set(), pagina = new Set(), leituras = [], reexportacoes = [];
   const arvore = parse(fonte, { ecmaVersion: 'latest', sourceType: 'module' });
   const resolve = (alvo) => (alvo.startsWith('.') ? path.posix.join(path.posix.dirname(nome), alvo) : alvo);
   const funcoes = new Set(), valores = new Set(), espacos = new Set(), montagens = new Set();
@@ -72,6 +73,9 @@ function pedidos(nome, fonte) {
     if (no.type === 'ImportExpression') imports.add(moduloDe(no.source) || `(${fonte.slice(no.source.start, no.source.end)})`);
     else if (/^(Import|ExportNamed|ExportAll)Declaration$/.test(no.type) && no.source) imports.add(no.source.value);
     else if (no.type === 'MemberExpression' && ehGlobalThis(no.object) && !no.computed) { if (PAGINA.has(no.property.name)) pagina.add(no.property.name); }
+    // Re-exportar o idioma por outro módulo esconderia de CM4 quem o lê: importe de i18n.js.
+    if (no.type === 'ExportNamedDeclaration' && no.source && resolve(no.source.value) === 'i18n.js' && no.specifiers.some((s) => ['tr', 'frase', 'LANG'].includes(s.local.name))) reexportacoes.push(no.specifiers.filter((s) => ['tr', 'frase', 'LANG'].includes(s.local.name)).map((s) => s.local.name).join(', '));
+    else if (no.type === 'ExportAllDeclaration' && no.source && resolve(no.source.value) === 'i18n.js') reexportacoes.push('*');
     if (leIdioma && !escopo) {
       if (no.type === 'ExpressionStatement' && no.expression.type === 'CallExpression' && no.expression.callee.type === 'Identifier' && montagens.has(no.expression.callee.name)) montadoEm = Math.min(montadoEm, no.start);
       const soNome = (pai && ehNomeDeCampo(pai, campo)) || campo === 'label' || pai?.type === 'ImportSpecifier' || pai?.type === 'ExportSpecifier';
@@ -85,7 +89,7 @@ function pedidos(nome, fonte) {
     if (PAGINA.has(no.name)) pagina.add(no.name);
     else if (no.name === 'globalThis' && !(pai.type === 'MemberExpression' && campo === 'object' && !pai.computed)) pagina.add(no.name);
   });
-  return { imports: [...imports].map(resolve), pagina: [...pagina], idiomaNoTopo: leituras.filter(([inicio]) => inicio < montadoEm).map(([, oQue]) => oQue) };
+  return { imports: [...imports].map(resolve), pagina: [...pagina], idiomaNoTopo: leituras.filter(([inicio]) => inicio < montadoEm).map(([, oQue]) => oQue), reexportacoes };
 }
 
 function mede(fontes, tabela) {
@@ -111,6 +115,7 @@ function mede(fontes, tabela) {
     if (!pagina) for (const global of pede.pagina) achados.push(`página: ${global}`);
     if (achados.length) furos[nome] = achados.sort();
     for (const leitura of pede.idiomaNoTopo) falhas.push(`CM4 ${nome} lê ${leitura} durante o import, antes do seu montarIdioma: onde a porta não montou (/jogo/, arnês) o texto vira PT em silêncio`);
+    for (const nomes of pede.reexportacoes) falhas.push(`CM4 ${nome} re-exporta ${nomes} do i18n.js: importe de i18n.js, senão o CM4 não vê quem lê o idioma no import`);
   }
   for (const nome of new Set([...Object.keys(furos), ...Object.keys(tabela.dividas)])) {
     const hoje = furos[nome] || [], aceito = tabela.dividas[nome] || [];
@@ -162,6 +167,7 @@ if (process.argv.includes('--mutantes')) {
     'módulo lê LANG no topo': ['CM4', com('tp/loja.js', (f) => `const X = LANG === 'en';\n${f}`)],
     'módulo lê o i18n por namespace no topo': ['CM4', com('placar.js', (f) => `import * as I from './i18n.js';\nconst X = I.tr('JOGAR');\n${f}`)],
     'main lê tr antes de montar o idioma': ['CM4', com('main.js', (f) => f.replace('// O i18n não lê a página (ADR 0009)', "tr('JOGAR');\n// O i18n não lê a página (ADR 0009)"))],
+    'módulo re-exporta o idioma': ['CM4', com('placar.js', (f) => `${f}\nexport { LANG } from './i18n.js';\n`)],
   };
   for (const [nome, [clausula, arvore]] of Object.entries(MUTANTES)) {
     const novas = mede(arvore, tabela).falhas.filter((f) => !falhas.includes(f));
