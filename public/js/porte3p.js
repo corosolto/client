@@ -112,6 +112,7 @@ export class Porte3P {
 
   // atirar parado não troca de clipe: fica na pose de mira, com o coice que já existe para quem anda
   get tiroPorCima() { return this.pronto && !!this._deMira; }
+  get mira() { return this._mira; }
   get recarregando() { return this.pronto && !!this._camada && this.ctrl._reloadDur > 0; }
 
   /* Antes de escolher o clipe do quadro. */

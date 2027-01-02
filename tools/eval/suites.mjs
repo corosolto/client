@@ -417,6 +417,7 @@ eval:vm-luz-mao
 eval:vm-relevo-luva
 eval:vm-mao
 eval:porteelenco
+eval:portepouso
 eval:bordaperto
 eval:ci-sem-dono
 eval:mutantes-do-diff
@@ -743,6 +744,7 @@ eval:tpporte
 eval:look
 eval:bracocolete
 eval:porteelenco
+eval:portepouso
 `);
 
 const JOGO = unicos(semBrowser(DEPLOY).filter((p) => !CORE.includes(p) && !CAROS.includes(p)));
