@@ -1,7 +1,7 @@
 # Host-gated standalone UI and reloads
 
 - Base: lane A, PR #1954, is merged; `origin/staging` was merged into this branch without rewriting history.
-- Scheduling: orchestration assigned lane B a test slot. After local green, make one push and open a draft PR to `staging`. Do not merge the PR.
+- Scheduling: orchestration assigned lane B a test slot and requested a draft PR after one push, with every fast-suite failure compared against the requested staging base. PR body: `Owner: rubenmarcus`. Do not merge the PR.
 - Contract and routing decisions: [ADR 0010](../adr/0010-host.md) and [ADR 0008](../adr/0008-rotas-fixas.md).
 - The site keeps its full host. Standalone navigation, lobby panels and pause shortcuts require the corresponding offer. Static entry rejects unavailable section queries before loading the menu.
 - Static screen URLs retain `/jogo/` or its prefixed/index.html form. Result Lobby and Other map remove scenario launch parameters and the consumed room invitation; Again uses the existing launch handler. Settings remain accessible through MAIS in landscape.
