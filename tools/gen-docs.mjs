@@ -139,21 +139,8 @@ function medir() {
   /* ---- mapas: o REGISTRO é a verdade. Arquivo map_*.js no disco não implica mapa
          jogável — o map_piscinao_ramos.js está no disco e fora do menu de propósito. ---- */
   const msrc = ler('public/js/maps.js');
-  const mbloco = msrc.slice(msrc.indexOf('export const MAPS'), msrc.indexOf('\n};', msrc.indexOf('export const MAPS')));
-  const importsDeMapa = new Map();
-  for (const m of msrc.matchAll(/import\s+\{([^}]+)\}\s+from\s+'\.\/(map_[\w]+\.js)'/g))
-    for (const nome of m[1].split(',').map((x) => x.trim()).filter(Boolean)) importsDeMapa.set(nome, m[2]);
-  const mapas = [];
-  for (const l of mbloco.split('\n')) {
-    const m = /^\s{2}([a-z0-9_]+):\s*\{.*?name:\s*'([^']+)'/.exec(l);
-    const build = /build:\s*([A-Za-z0-9_]+)/.exec(l)?.[1];
-    if (m) mapas.push({ id: m[1], nome: m[2], ctf: /ctfMode:\s*true/.test(l), arquivo: build ? importsDeMapa.get(build) || null : null });
-  }
-  const pausados = new Set(
-    (msrc.match(/export const MAPAS_PARADOS = new Set\(\[([\s\S]*?)\]\)/)?.[1] || '')
-      .match(/'([^']+)'/g)?.map((id) => id.slice(1, -1)) || [],
-  );
-  const mapasJogaveis = mapas.filter((m) => !pausados.has(m.id));
+  const mapas = JSON.parse(ler('public/jogo/catalogo.json')).mapas.map((m) => ({ id: m.id, nome: m.nome, ctf: m.modo === 'ctf', arquivo: null, parado: m.parado }));
+  const mapasJogaveis = mapas.filter((m) => !m.parado);
   /* "Fora do registro" = existe no disco e NINGUÉM o importa em maps.js. É o caso do
      map_piscinao_ramos.js (o "Piscinão"), e a distinção importa: arquivo de mapa em
      public/js/ não implica mapa jogável — quem decide é o objeto MAPS. */
